@@ -87,6 +87,7 @@ Mobile-first, single column, max width about 480px and centered on desktop. A to
     - Commentary card: the current line as text, with audio playing.
     - Actions: "Talk to coach" (mic) and "Pause".
     - Third umpire strip: shows the verdict on a borderline rep.
+    - Before each exercise: a short demo with spoken instructions, then one practice rep done together with the figure (not counted), then the real round. It moves on without a tap and can be skipped.
 3. **Scores:** the scorecard after a match (reps, clean-form percentage, comparison with last session) and a short history.
 
 The Duel tab shows a short "coming soon" state in Phase 1.

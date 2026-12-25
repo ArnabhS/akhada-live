@@ -13,6 +13,8 @@ is nothing to install and no account to create.
 ## What works
 
 - **Rep counting and form checks** for squats, jumping jacks and arm raises, from the camera.
+- **A demo before every exercise.** Watch the move, do one practice rep with the figure, then the
+  count starts.
 - **Live commentary** written and spoken as you move, in 10 Indian languages and English.
 - **Third umpire** for reps too close to call.
 - **Combo.** A clean rep is worth 10 points. From the fifth in a row it is worth 20 and the
@@ -107,6 +109,8 @@ numbers and fixed names, such as "squats, rep 7, knees". Matches are kept in the
 - **A miss of up to 12 degrees goes to the umpire,** because the camera itself is not exact. If the
   umpire cannot be reached, the rep is not counted as clean.
 - **Commentary drops lines it cannot keep up with,** so the voice never falls behind the body.
+- **The demo moves on by itself,** because the player is standing too far from the phone to tap. It
+  comes before every round, and can be skipped.
 - **A rival's final score is fixed by the length of the match,** at 50%, 70% or 85% clean reps. Their
   pace only shapes the race on screen, so rushing never wins. A draw is not a win.
 - **English is the default language.** The choice is remembered on the device.

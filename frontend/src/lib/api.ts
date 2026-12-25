@@ -13,6 +13,8 @@ export type Moment = {
   faults: Check[];
   /** Clean reps in a row with this one, or the run that this bad rep ended. */
   combo: number;
+  /** Before a round, to explain the move. */
+  demo?: boolean;
   /** The bot rival and their clean reps in the whole match, with the player's own. */
   rival?: { id: RivalId; clean: number; player: number };
 };

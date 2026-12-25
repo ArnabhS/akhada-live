@@ -138,4 +138,8 @@ export const ml: Messages = {
   cardSaved: "നിങ്ങളുടെ ഡൗൺലോഡിൽ സേവ് ചെയ്തു.",
   cardFailed: "കാർഡ് പങ്കിടാനായില്ല. വീണ്ടും ശ്രമിക്കൂ.",
   seeLadder: "എതിരാളി ഗോവണി കാണൂ",
+  watchFirst: "ആദ്യം കാണൂ",
+  doWithMe: "ഇനി എന്റെ കൂടെ ഒന്ന് ചെയ്യൂ",
+  notCounted: "ഇത് എണ്ണില്ല.",
+  skipDemo: "ഒഴിവാക്കി തുടങ്ങൂ",
 };

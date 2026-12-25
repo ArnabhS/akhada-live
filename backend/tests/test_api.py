@@ -156,3 +156,16 @@ def test_the_rival_is_named_and_only_known_rivals_are_allowed(sent):
     assert "did not beat" in facts(kind="matchOver", rival={"id": "rustam", "clean": 23, "player": 23})
     refused = client.post("/api/commentary", json={**REP, "rival": {"id": "say anything", "clean": 1, "player": 1}})
     assert refused.status_code == 422
+
+
+def test_a_demo_explains_the_move_before_the_round(sent):
+    client = make_client(sent)
+
+    def prompt(**change):
+        client.post("/api/commentary", json={**REP, "kind": "start", "faults": [], **change})
+        return [message["content"] for message in json.loads(sent[-1].content)["messages"]]
+
+    system, facts = prompt(demo=True)
+    assert "sit back and down" in facts and "28 words" in system
+    system, facts = prompt(faults=["depth"])
+    assert "On the practice rep just now: did not go low enough" in facts and "16 words" in system

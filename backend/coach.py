@@ -18,6 +18,12 @@ EXERCISES: dict[str, str] = {
     "jumpingJacks": "jumping jacks",
     "armRaises": "overhead arm raises",
 }
+HOW_TO: dict[str, str] = {
+    "squats": "stand with feet shoulder-width apart, sit back and down until the thighs are level with the floor, "
+    "keep the chest up and the knees out, then stand up",
+    "jumpingJacks": "jump the feet wide while swinging both hands above the head, then jump back with the arms down",
+    "armRaises": "stand tall, lift both straight arms until they point up, then lower them slowly",
+}
 FAULTS: dict[str, str] = {
     "depth": "did not go low enough",
     "back": "leaned too far forward, chest dropped",
@@ -57,6 +63,8 @@ class Moment(BaseModel):
     # Clean reps in a row with this one, or the run that this bad rep ended.
     combo: int = Field(default=0, ge=0, le=300)
     rival: Rival | None = None
+    # Before a round: explain the move while the figure on screen shows it.
+    demo: bool = False
 
     @property
     def on_fire(self) -> bool:
@@ -77,10 +85,13 @@ def commentary_prompt(moment: Moment) -> tuple[str, str]:
     system = " ".join(
         [
             f"You are a much-loved local cricket commentator calling a home workout live in {language}.",
-            f"Say exactly one short line, at most 16 words, in everyday spoken {language} in its native script.",
+            f"Say {'two short, simple sentences, at most 28 words' if moment.demo else 'exactly one short line, at most 16 words'}, "
+            f"in everyday spoken {language} in its native script.",
             "Think in the language; do not translate from English. Everyday English gym words are fine.",
             "Shout with joy, as if the crowd is on its feet. Vary how you begin."
             if moment.on_fire
+            else "Sound warm and clear, like a patient coach."
+            if moment.demo
             else "Sound excited, in short bursts, and vary how you begin.",
             "Speak to the player as 'you'. Never call them by a name, a nickname or any word for their looks, "
             "skin, age or gender: you cannot see them.",
@@ -91,8 +102,17 @@ def commentary_prompt(moment: Moment) -> tuple[str, str]:
         ]
     )
     exercise = EXERCISES[moment.exercise]
-    if moment.kind == "start":
-        facts = f"Facts: a round of {moment.target} {exercise} is about to start. Task: welcome the player and build excitement."
+    if moment.kind == "start" and moment.demo:
+        facts = (
+            f"Facts: the player is about to learn {exercise}. How to do it: {HOW_TO[moment.exercise]}. "
+            "Task: in the first sentence, give those steps as direct instructions, adding no other body position. "
+            "In the second, ask them to do one whole rep, start to finish, along with you. Do not describe the screen."
+        )
+    elif moment.kind == "start":
+        facts = f"Facts: a round of {moment.target} {exercise} starts now. Task: send the player off with excitement."
+        if moment.faults:
+            faults = "; ".join(FAULTS[fault] for fault in moment.faults)
+            facts += f" On the practice rep just now: {faults}. Remind them how to fix it."
     elif moment.kind == "rep":
         left = max(0, moment.target - moment.rep)
         facts = f"Facts: {exercise}, rep {moment.rep} of {moment.target} is done, {left} to go. "

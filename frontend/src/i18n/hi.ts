@@ -138,4 +138,8 @@ export const hi: Messages = {
   cardSaved: "आपके डाउनलोड में सेव हो गया।",
   cardFailed: "कार्ड शेयर नहीं हो सका। फिर कोशिश करें।",
   seeLadder: "प्रतिद्वंद्वी सीढ़ी देखें",
+  watchFirst: "पहले देखें",
+  doWithMe: "अब एक मेरे साथ करें",
+  notCounted: "यह गिना नहीं जाएगा।",
+  skipDemo: "छोड़ें और शुरू करें",
 };

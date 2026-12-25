@@ -136,6 +136,10 @@ export const en = {
   cardSaved: "Saved to your downloads.",
   cardFailed: "The card could not be shared. Try again.",
   seeLadder: "See the rival ladder",
+  watchFirst: "Watch first",
+  doWithMe: "Now do one with me",
+  notCounted: "This one is not counted.",
+  skipDemo: "Skip and start",
 };
 
 export type Messages = typeof en;

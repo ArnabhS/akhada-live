@@ -138,4 +138,8 @@ export const gu: Messages = {
   cardSaved: "તમારા ડાઉનલોડમાં સેવ થયું.",
   cardFailed: "કાર્ડ શેર થઈ શક્યું નહીં. ફરી પ્રયાસ કરો.",
   seeLadder: "હરીફની સીડી જુઓ",
+  watchFirst: "પહેલાં જુઓ",
+  doWithMe: "હવે એક મારી સાથે કરો",
+  notCounted: "આ ગણાશે નહીં.",
+  skipDemo: "છોડીને શરૂ કરો",
 };

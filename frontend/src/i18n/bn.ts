@@ -138,4 +138,8 @@ export const bn: Messages = {
   cardSaved: "আপনার ডাউনলোডে সেভ হয়েছে।",
   cardFailed: "কার্ড শেয়ার করা যায়নি। আবার চেষ্টা করুন।",
   seeLadder: "প্রতিদ্বন্দ্বীর সিঁড়ি দেখুন",
+  watchFirst: "আগে দেখুন",
+  doWithMe: "এবার একটা আমার সঙ্গে করুন",
+  notCounted: "এটা গোনা হবে না।",
+  skipDemo: "বাদ দিয়ে শুরু করুন",
 };

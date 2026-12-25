@@ -138,4 +138,8 @@ export const kn: Messages = {
   cardSaved: "ನಿಮ್ಮ ಡೌನ್‌ಲೋಡ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ.",
   cardFailed: "ಕಾರ್ಡ್ ಹಂಚಿಕೊಳ್ಳಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   seeLadder: "ಎದುರಾಳಿ ಏಣಿ ನೋಡಿ",
+  watchFirst: "ಮೊದಲು ನೋಡಿ",
+  doWithMe: "ಈಗ ನನ್ನ ಜೊತೆ ಒಂದು ಮಾಡಿ",
+  notCounted: "ಇದು ಲೆಕ್ಕಕ್ಕಿಲ್ಲ.",
+  skipDemo: "ಬಿಟ್ಟು ಆರಂಭಿಸಿ",
 };

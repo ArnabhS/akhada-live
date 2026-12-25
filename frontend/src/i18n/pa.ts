@@ -138,4 +138,8 @@ export const pa: Messages = {
   cardSaved: "ਤੁਹਾਡੇ ਡਾਊਨਲੋਡ ਵਿੱਚ ਸੇਵ ਹੋ ਗਿਆ।",
   cardFailed: "ਕਾਰਡ ਸਾਂਝਾ ਨਹੀਂ ਹੋ ਸਕਿਆ। ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
   seeLadder: "ਵਿਰੋਧੀ ਪੌੜੀ ਦੇਖੋ",
+  watchFirst: "ਪਹਿਲਾਂ ਦੇਖੋ",
+  doWithMe: "ਹੁਣ ਇੱਕ ਮੇਰੇ ਨਾਲ ਕਰੋ",
+  notCounted: "ਇਹ ਗਿਣਿਆ ਨਹੀਂ ਜਾਵੇਗਾ।",
+  skipDemo: "ਛੱਡੋ ਤੇ ਸ਼ੁਰੂ ਕਰੋ",
 };

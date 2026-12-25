@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Akhada Live: Match</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&family=Anek+Devanagari:wght@400..800&family=Anek+Tamil:wght@400..800&display=swap">
+<style>
+body{margin:0;font-family:'Anek Latin','Anek Devanagari','Anek Tamil',system-ui,sans-serif;color:#2B1608;background:#F6E7D3}
+a{color:#14584A;text-decoration:none}a:hover{color:#A3361A}
+button{font-family:inherit;cursor:pointer}
+.dot{animation:blink 1s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+.bar{animation:bar .7s ease-in-out infinite alternate;transform-origin:center}
+@keyframes bar{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){.dot,.bar{animation:none}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F6E7D3;display:flex;flex-direction:column;gap:12px;padding:16px 16px 18px;overflow:hidden">
+  <div style="display:flex;align-items:center;gap:10px">
+    <a href="Main.dc.html" aria-label="Back to today" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:14px;background:#EBD3B2"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2B1608" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <div style="flex-grow:1"><div style="font-size:20px;font-weight:800;text-transform:uppercase">Squats</div><div style="font-size:13px;color:#6B4E3A">Round 2 of 3</div></div>
+    <div style="display:flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:10px;background:#A3361A;color:#FFFFFF;font-weight:800"><span class="dot" style="width:8px;height:8px;border-radius:4px;background:#fff"></span>LIVE {{ clock }}</div>
+  </div>
+  <div style="position:relative;height:430px;border-radius:28px;overflow:hidden;background:linear-gradient(#F1DFC1,#E9D0AC)">
+    <svg width="100%" height="100%" viewBox="0 0 358 430" role="img" aria-label="Your body outline doing squats">
+      <path d="M0 362H358M40 430L130 362M318 430L228 362" stroke="#C9A97F" stroke-width="2"></path>
+      <path d="{{ body }}" fill="none" stroke="#2B1608" stroke-opacity=".22" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"></path>
+      <path d="{{ body }}" fill="none" stroke="#14584A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path>
+      <circle cx="{{ headX }}" cy="{{ headY }}" r="26" fill="#2B1608" opacity=".9"></circle>
+      <circle cx="{{ hipX }}" cy="{{ hipY }}" r="8" fill="#14584A"></circle>
+      <circle cx="{{ kneeX }}" cy="{{ kneeY }}" r="8" fill="#14584A"></circle>
+      <circle cx="{{ shX }}" cy="{{ shY }}" r="8" fill="#14584A"></circle>
+      <circle cx="200" cy="360" r="8" fill="#14584A"></circle>
+    </svg>
+    <div style="position:absolute;left:16px;top:12px;text-shadow:0 2px 12px #F6E7D3"><div style="font-size:96px;line-height:.95;font-weight:800;color:#14584A">{{ reps }}</div><div style="font-size:15px">of 12 clean reps</div></div>
+    <div style="position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:8px;justify-content:center;font-size:14px;font-weight:700">
+      <span style="padding:7px 14px;border-radius:999px;background:{{ depthBg }};color:{{ depthFg }}">Depth</span>
+      <span style="padding:7px 14px;border-radius:999px;background:#14584A;color:#FFFFFF">Back straight</span>
+      <span style="padding:7px 14px;border-radius:999px;background:#14584A;color:#FFFFFF">Knees out</span>
+    </div>
+  </div>
+  <div style="border-radius:22px;background:#FFFFFF;color:#2B1608;padding:14px 18px;height:132px;box-sizing:border-box">
+    <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:#A3361A;text-transform:uppercase">Commentary
+      <svg width="70" height="18" viewBox="0 0 70 18" aria-hidden="true" fill="#A3361A"><rect class="bar" x="0" width="4" height="18" rx="2"></rect><rect class="bar" style="animation-delay:.2s" x="11" width="4" height="18" rx="2"></rect><rect class="bar" style="animation-delay:.45s" x="22" width="4" height="18" rx="2"></rect><rect class="bar" style="animation-delay:.1s" x="33" width="4" height="18" rx="2"></rect><rect class="bar" style="animation-delay:.35s" x="44" width="4" height="18" rx="2"></rect><rect class="bar" style="animation-delay:.6s" x="55" width="4" height="18" rx="2"></rect></svg>
+    </div>
+    <div style="font-size:21px;line-height:1.35;font-weight:700;margin-top:6px">{{ line }}</div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <sc-for list="{{ langs }}" as="l" hint-placeholder-count="3">
+      <button onClick="{{ l.pick }}" aria-pressed="{{ l.on }}" style="flex:1;height:44px;border-radius:14px;border:1px solid #D9BE97;font-size:15px;font-weight:700;background:{{ l.bg }};color:{{ l.fg }}">{{ l.label }}</button>
+    </sc-for>
+  </div>
+  <div style="display:flex;gap:10px;margin-top:auto">
+    <a href="Ustad.dc.html" style="flex:1;height:60px;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:20px;background:#A3361A;color:#FFFFFF;font-size:19px;font-weight:800">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM5 11a7 7 0 0014 0M12 18v3"></path></svg>Ask Drona
+    </a>
+    <button onClick="{{ toggle }}" style="width:110px;height:60px;border-radius:20px;border:1px solid #D9BE97;background:#EBD3B2;color:#2B1608;font-size:17px;font-weight:700">{{ pauseLabel }}</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = { t: 0, lang: 0, paused: false };
+  componentDidMount() {
+    this.mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.timer = setInterval(() => {
+      if (!this.state.paused && !this.mq.matches) this.setState((s) => ({ t: s.t + 1 }));
+    }, 80);
+  }
+  componentWillUnmount() { clearInterval(this.timer); }
+  renderVals() {
+    const t = this.state.t;
+    const d = (1 - Math.cos((t % 30) / 30 * Math.PI * 2)) / 2;
+    const mix = (a, b) => Math.round(a + (b - a) * d);
+    const knee = [mix(198, 236), mix(278, 288)];
+    const hip = [mix(194, 150), mix(204, 278)];
+    const sh = [mix(198, 186), mix(116, 192)];
+    const elbow = [mix(212, 238), mix(170, 212)];
+    const hand = [mix(216, 292), mix(222, 200)];
+    const reps = 6 + Math.floor(t / 30) % 7;
+    const text = [
+      ['रेप ' + reps + '! गहराई शानदार!', 'क्या बात है, ' + reps + ' रेप पूरे! रुकना मत!'],
+      ['ரெப் ' + reps + '! அருமையான ஆழம்!', reps + ' ரெப் முடிந்தது! நிறுத்தாதே!'],
+      ['Rep ' + reps + '! What a deep one!', reps + ' in the bag, and the crowd is up!']
+    ];
+    const good = d > 0.75;
+    return {
+      reps: reps,
+      clock: '01:' + String(59 - Math.floor(t / 12) % 60).padStart(2, '0'),
+      body: 'M200 360L' + knee.join(' ') + 'L' + hip.join(' ') + 'L' + sh.join(' ') + 'L' + elbow.join(' ') + 'L' + hand.join(' '),
+      kneeX: knee[0], kneeY: knee[1], hipX: hip[0], hipY: hip[1], shX: sh[0], shY: sh[1],
+      headX: sh[0] + 8, headY: sh[1] - 40,
+      depthBg: good ? '#14584A' : '#EBD3B2', depthFg: good ? '#FFFFFF' : '#2B1608',
+      line: text[this.state.lang][Math.floor(t / 30) % 2],
+      langs: ['हिन्दी', 'தமிழ்', 'English'].map((label, i) => ({
+        label: label, on: i === this.state.lang,
+        bg: i === this.state.lang ? '#14584A' : 'transparent',
+        fg: i === this.state.lang ? '#FFFFFF' : '#2B1608',
+        pick: () => this.setState({ lang: i })
+      })),
+      pauseLabel: this.state.paused ? 'Resume' : 'Pause',
+      toggle: () => this.setState((s) => ({ paused: !s.paused }))
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,11 +1,14 @@
 "use client";
 
-import { Check as CheckIcon, Pause, Play, X } from "lucide-react";
+import { Check as CheckIcon, X } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Athlete } from "@/components/athlete";
 import { CommentaryCard } from "@/components/commentary-card";
+import { Drona } from "@/components/drona";
 import { useLanguage } from "@/components/language-provider";
+import { LanguageRow } from "@/components/language-picker";
 import { askUmpire } from "@/lib/api";
 import { nextRounds, type Round, type RoundResult } from "@/match/history";
 import { useCommentator } from "@/match/use-commentator";
@@ -29,6 +32,13 @@ const cleanCount = (reps: ScoredRep[]) => reps.filter((rep) => rep.clean).length
 
 const clock = (seconds: number) =>
   `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+
+/** The most frequent fault so far, or the first thing to watch in this exercise. */
+function checkForDrona(reps: ScoredRep[], exercise: Round["exercise"]): Check {
+  const faults = reps.flatMap((rep) => rep.faults).filter((check) => CHECKS[exercise].includes(check));
+  const count = (check: Check) => faults.filter((fault) => fault === check).length;
+  return [...CHECKS[exercise]].sort((a, b) => count(b) - count(a))[0];
+}
 
 function toResult(round: Round, reps: ScoredRep[]): RoundResult {
   const faults: RoundResult["faults"] = {};
@@ -54,6 +64,7 @@ export default function MatchPage() {
   const [restLeft, setRestLeft] = useState(REST_SECONDS);
   const [ruling, setRuling] = useState<Ruling | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [askingDrona, setAskingDrona] = useState(false);
 
   const rounds = plan ?? nextRounds(matches);
   const round = rounds[roundIndex];
@@ -224,17 +235,56 @@ export default function MatchPage() {
   }
 
   const inMatch = phase !== "ready" && phase !== "loading";
-  return (
-    <>
-      <div className="flex items-center justify-between gap-3 pt-1 pb-3">
-        <h1 className="min-w-0 leading-tight">
-          <span className="block text-muted">{t("round", { n: roundIndex + 1, total: rounds.length })}</span>
-          <span className="text-2xl leading-tight font-bold tracking-tight">{t(round.exercise)}</span>
-        </h1>
-        <p className="score shrink-0 rounded-xl bg-ink px-3 py-3 text-3xl text-white">{clock(seconds)}</p>
-      </div>
+  const canPause = phase === "playing" || phase === "rest";
+  const live = phase === "playing" && !paused && !problem;
+  const broken = cameraLost || trackerFailed;
 
-      <div className="relative h-[clamp(19rem,46dvh,32rem)] overflow-hidden rounded-[1.75rem] bg-cam">
+  function openDrona() {
+    if (canPause) setPaused(true);
+    setAskingDrona(true);
+  }
+  function closeDrona() {
+    setAskingDrona(false);
+    setPaused(false);
+  }
+
+  const backIcon = (
+    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden className="fill-none stroke-ink" strokeWidth="2.5" strokeLinecap="round">
+      <path d="M15 5l-7 7 7 7" />
+    </svg>
+  );
+  const backStyle = "press grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-sand";
+
+  return (
+    <div className="flex flex-1 flex-col gap-3 pt-4">
+      <header className="flex items-center gap-2.5">
+        {canPause ? (
+          // Leaving would lose the reps, so this pauses and offers to finish.
+          <button type="button" onClick={() => setPaused(true)} aria-label={t("pause")} className={backStyle}>
+            {backIcon}
+          </button>
+        ) : (
+          <Link href="/" aria-label={t("backToToday")} className={backStyle}>
+            {backIcon}
+          </Link>
+        )}
+        <div className="min-w-0 flex-1">
+          <h1 className="text-xl leading-tight font-extrabold uppercase">{t(round.exercise)}</h1>
+          <p className="text-[0.82rem] leading-tight text-muted">
+            {t("round", { n: roundIndex + 1, total: rounds.length })}
+          </p>
+        </div>
+        <p
+          className={`flex h-9 shrink-0 items-center gap-2 rounded-[10px] px-3.5 font-extrabold uppercase tabular-nums ${
+            live ? "bg-clay text-white" : "bg-sand"
+          }`}
+        >
+          {live && <span aria-hidden className="dot h-2 w-2 rounded-full bg-white" />}
+          {live && t("live")} {clock(seconds)}
+        </p>
+      </header>
+
+      <div className="ground relative min-h-72 flex-1 overflow-hidden rounded-[28px]">
         <video
           ref={videoRef}
           autoPlay
@@ -249,22 +299,24 @@ export default function MatchPage() {
         />
 
         {!inMatch && (
-          <div className="absolute inset-0 flex flex-col bg-cam p-5">
+          <div className="ground absolute inset-0 flex flex-col p-4 text-center">
             {problem ? (
               <p role="alert" className="my-auto text-xl leading-snug font-bold">
                 {problem}
               </p>
             ) : (
               <>
-                <Athlete exercise={round.exercise} className="mx-auto min-h-0 flex-1" />
-                <p className="mt-3 text-center text-lg leading-snug font-semibold">{t("cameraIntro")}</p>
+                <Athlete exercise={round.exercise} className="min-h-0 w-full flex-1" />
+                <p className="mt-2 text-lg leading-snug font-bold">{t("cameraIntro")}</p>
               </>
             )}
+            <p className="mt-1 text-sm leading-snug text-muted">{t("cameraPrivacy")}</p>
             <button
               type="button"
               onClick={begin}
               disabled={phase === "loading"}
-              className="press mt-4 min-h-15 rounded-2xl bg-orange px-4 text-xl leading-tight font-bold text-white disabled:bg-ink"
+              data-testid="start-camera"
+              className="press mt-3 min-h-15 shrink-0 rounded-[20px] bg-green px-4 text-[1.2rem] leading-tight font-extrabold text-white disabled:bg-muted"
             >
               {phase === "loading"
                 ? t(camera === "starting" ? "cameraStarting" : "loadingTracker")
@@ -275,49 +327,65 @@ export default function MatchPage() {
 
         {phase === "playing" && (
           <>
-            <div className="absolute top-4 left-4 rounded-2xl bg-white px-4 pt-4 pb-2.5">
-              <p key={reps.length} className={`score text-7xl ${reps.length ? "rep-landed" : ""}`} aria-live="polite">
+            {/* The backing keeps the count readable over any room. */}
+            <div className="absolute top-3 left-3 rounded-[22px] bg-mitti/85 px-4 pt-2.5 pb-2">
+              <p
+                key={reps.length}
+                data-testid="rep-count"
+                className={`score text-[6rem] text-green ${reps.length ? "rep-landed" : ""}`}
+                aria-live="polite"
+              >
                 {reps.length}
               </p>
-              <p className="mt-2.5 text-muted">{t("ofReps", { n: round.target })}</p>
+              <p className="text-[0.95rem] leading-tight">{t("ofReps", { n: round.target })}</p>
             </div>
-            {(problem || (!inView && !paused)) && (
-              <p role="status" className="absolute inset-x-4 top-1/2 rounded-2xl bg-ink px-4 py-3 text-center text-lg leading-snug font-semibold text-white">
-                {problem ?? t("stepBack")}
+            {!inView && !paused && !problem && (
+              <p role="status" className="absolute inset-x-4 top-1/2 rounded-2xl bg-ink px-4 py-3 text-center text-lg leading-snug font-bold text-white">
+                {t("stepBack")}
               </p>
             )}
-            <ul className="absolute inset-x-3 bottom-3 flex flex-wrap gap-1.5">
-              {CHECKS[round.exercise].map((check) => {
-                const fault = lastRep?.faults.includes(check);
-                const Icon = fault ? X : CheckIcon;
-                return (
-                  <li
-                    key={check}
-                    className={`flex items-center gap-1 rounded-full px-3 py-1.5 leading-tight font-semibold ${
-                      !lastRep ? "bg-white/90 text-muted" : fault ? "bg-bad text-bad-ink" : "bg-good text-good-ink"
-                    }`}
-                  >
-                    {t(check)}
-                    {lastRep && <Icon aria-hidden size={17} strokeWidth={3} />}
-                    {lastRep && <span className="sr-only">{t(fault ? "fix" : "good")}</span>}
-                  </li>
-                );
-              })}
-            </ul>
+            <div className="absolute inset-x-2.5 bottom-2.5 flex flex-col items-center gap-2">
+              {ruling && (
+                <p role="status" className="rounded-2xl bg-white px-3.5 py-2 text-center text-[0.95rem] leading-snug">
+                  <span className="font-extrabold text-clay">{t("thirdUmpire")}: </span>
+                  {ruling.state === "decided"
+                    ? t(ruling.clean ? "repCounts" : "repNotClean", { n: ruling.rep, percent: ruling.percent })
+                    : t(ruling.state === "checking" ? "umpireChecking" : "umpireFailed", { n: ruling.rep })}
+                </p>
+              )}
+              <ul className="flex flex-wrap justify-center gap-2">
+                {CHECKS[round.exercise].map((check) => {
+                  const fault = lastRep?.faults.includes(check);
+                  const Icon = fault ? X : CheckIcon;
+                  return (
+                    <li
+                      key={check}
+                      className={`flex items-center gap-1 rounded-full px-3.5 py-1.5 text-sm leading-tight font-bold ${
+                        !lastRep ? "bg-sand" : fault ? "bg-clay text-white" : "bg-green text-white"
+                      }`}
+                    >
+                      {t(check)}
+                      {lastRep && <Icon aria-hidden size={15} strokeWidth={3.5} />}
+                      {lastRep && <span className="sr-only">{t(fault ? "fix" : "good")}</span>}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           </>
         )}
 
         {phase === "rest" && (
-          <div className="absolute inset-0 flex flex-col justify-end gap-4 bg-ink/85 p-5 text-white">
-            <p className="text-xl">{t("rest")}</p>
-            <p className="score text-[8rem]">{restLeft}</p>
-            <p className="text-xl leading-snug font-bold">
+          <div className="absolute inset-0 flex flex-col justify-end gap-3 bg-mitti/90 p-5">
+            <p className="text-xl font-bold text-muted">{t("rest")}</p>
+            <p className="score text-[7rem] text-green">{restLeft}</p>
+            <p className="text-xl leading-snug font-extrabold">
               {t("nextUp", { name: t(rounds[roundIndex + 1].exercise) })}
             </p>
             <button
               type="button"
               onClick={() => startRound(roundIndex + 1, rounds)}
-              className="press min-h-15 rounded-2xl bg-white px-4 text-xl font-bold text-ink"
+              className="press min-h-15 rounded-[20px] bg-green px-4 text-[1.2rem] font-extrabold text-white"
             >
               {t("skipRest")}
             </button>
@@ -325,15 +393,27 @@ export default function MatchPage() {
         )}
 
         {phase === "done" && (
-          <div className="absolute inset-0 flex flex-col justify-end gap-4 bg-ink/85 p-5 text-white">
-            <p className="score text-[8rem]">{cleanCount(scored.flat())}</p>
-            <p className="text-2xl leading-snug font-bold">
-              {t("cleanReps", { n: cleanCount(scored.flat()) })}
+          <div className="absolute inset-0 flex flex-col justify-end gap-2 bg-mitti/90 p-5">
+            <p className="score text-[8rem] text-green">{cleanCount(scored.flat())}</p>
+            <p className="text-2xl leading-snug font-extrabold">{t("cleanRepsLabel")}</p>
+          </div>
+        )}
+
+        {canPause && (paused || problem) && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-mitti/90 p-5 text-center">
+            <p role="status" className="text-2xl leading-snug font-extrabold">
+              {problem ?? t("countPaused")}
             </p>
+            <button
+              type="button"
+              onClick={finishEarly}
+              className="press min-h-14 rounded-[20px] bg-green px-8 text-[1.15rem] font-extrabold text-white"
+            >
+              {t("finishMatch")}
+            </button>
           </div>
         )}
       </div>
-      {!inMatch && <p className="mt-2 text-sm leading-snug text-muted">{t("cameraPrivacy")}</p>}
 
       <CommentaryCard
         line={commentator.line}
@@ -342,41 +422,34 @@ export default function MatchPage() {
         muted={commentator.muted}
         onToggleMuted={commentator.toggleMuted}
       />
+      <LanguageRow />
 
-      {ruling && (
-        <p role="status" className="mt-3 rounded-2xl border border-line bg-white px-4 py-3 leading-snug">
-          <span className="font-bold">{t("thirdUmpire")}: </span>
-          {ruling.state === "decided"
-            ? t(ruling.clean ? "repCounts" : "repNotClean", { n: ruling.rep, percent: ruling.percent })
-            : t(ruling.state === "checking" ? "umpireChecking" : "umpireFailed", { n: ruling.rep })}
-        </p>
-      )}
-
-      {(phase === "playing" || phase === "rest") && (
-        <div className="mt-3 grid grid-cols-2 gap-3">
+      <div className="flex shrink-0 gap-2.5">
+        <button
+          type="button"
+          onClick={openDrona}
+          disabled={phase === "loading" || phase === "done"}
+          className="press flex min-h-15 min-w-0 flex-1 items-center justify-center gap-2.5 rounded-[20px] bg-clay px-3 text-[1.2rem] leading-tight font-extrabold text-white disabled:bg-muted"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden className="shrink-0 fill-none stroke-current" strokeWidth="2.5" strokeLinecap="round">
+            <path d="M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM5 11a7 7 0 0014 0M12 18v3" />
+          </svg>
+          {t("askDrona")}
+        </button>
+        {canPause && (
           <button
             type="button"
-            onClick={cameraLost || trackerFailed ? () => location.reload() : () => setPaused(!paused)}
-            className="press flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-ink px-3 text-lg leading-tight font-bold text-white"
+            onClick={broken ? () => location.reload() : () => setPaused(!paused)}
+            className="press min-h-15 w-32 shrink-0 rounded-[20px] border border-line bg-sand px-2 text-[1.05rem] leading-tight font-bold"
           >
-            {cameraLost || trackerFailed ? (
-              t("tryAgain")
-            ) : (
-              <>
-                {paused ? <Play aria-hidden size={20} /> : <Pause aria-hidden size={20} />}
-                {t(paused ? "resume" : "pause")}
-              </>
-            )}
+            {t(broken ? "tryAgain" : paused ? "resume" : "pause")}
           </button>
-          <button
-            type="button"
-            onClick={finishEarly}
-            className="press min-h-14 rounded-2xl border border-line bg-white px-3 text-lg leading-tight font-bold"
-          >
-            {t("finishMatch")}
-          </button>
-        </div>
+        )}
+      </div>
+
+      {askingDrona && (
+        <Drona check={checkForDrona(scored.flat(), round.exercise)} inMatch={canPause} onClose={closeDrona} />
       )}
-    </>
+    </div>
   );
 }

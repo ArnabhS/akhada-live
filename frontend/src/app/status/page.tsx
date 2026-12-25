@@ -23,18 +23,18 @@ export default function StatusPage() {
 
   return (
     <>
-      <h1 className="pt-2 text-[2rem] leading-[1.1] font-bold tracking-tight">Sarvam status</h1>
+      <h1 className="headline pt-5">Sarvam status</h1>
       <p className="mt-2 text-muted">Calls each Sarvam product once with a tiny input. This uses a little credit.</p>
       <button
         type="button"
         onClick={run}
         disabled={checking}
-        className="press mt-5 min-h-15 rounded-2xl bg-orange px-5 text-xl font-bold text-white disabled:bg-ink"
+        className="press mt-5 min-h-15 rounded-[20px] bg-clay px-5 text-xl font-extrabold text-white disabled:bg-muted"
       >
         {checking ? "Checking…" : "Run checks"}
       </button>
       <div aria-live="polite">
-        {problem && <p className="mt-5 text-bad-ink">{problem}</p>}
+        {problem && <p className="mt-5 font-bold text-clay">{problem}</p>}
         <ul className="mt-4 divide-y divide-line">
           {results.map(({ product, model, ok, detail, ms }) => (
             <li key={product} className="py-4">
@@ -42,7 +42,7 @@ export default function StatusPage() {
                 <p>
                   <span className="font-bold">{product}</span> <span className="text-muted">{model}</span>
                 </p>
-                <p className={`shrink-0 rounded-full px-3 py-1 font-bold ${ok ? "bg-good text-good-ink" : "bg-bad text-bad-ink"}`}>
+                <p className={`shrink-0 rounded-full px-3 py-1 font-bold ${ok ? "bg-green text-white" : "bg-clay text-white"}`}>
                   {ok ? "Pass" : "Fail"}, {(ms / 1000).toFixed(1)}s
                 </p>
               </div>

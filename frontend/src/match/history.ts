@@ -72,6 +72,10 @@ export function recordClean(matches: Match[]): number {
   return Math.max(0, ...matches.map(totalClean));
 }
 
+/** Every planned round was played to its target. */
+export const isWon = (match: Match) =>
+  match.rounds.length === FIRST_TARGETS.length && match.rounds.every((round) => round.reps >= round.target);
+
 /** The form fault that came up most often in a match. */
 export function topFault(match: Match): Check | null {
   const totals = new Map<Check, number>();

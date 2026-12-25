@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Akhada Live: Dangal duel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&display=swap">
+<style>
+body{margin:0;font-family:'Anek Latin',system-ui,sans-serif;color:#2B1608;background:#F6E7D3}
+a{color:#14584A;text-decoration:none}a:hover{color:#A3361A}
+button{font-family:inherit;cursor:pointer}
+.you{animation:grow 1.4s cubic-bezier(.2,.8,.3,1) both}
+.foe{animation:grow 2s cubic-bezier(.2,.8,.3,1) both}
+@keyframes grow{from{width:0}}
+.l{animation:inl .6s ease-out both}.r{animation:inr .6s ease-out both}
+@keyframes inl{from{transform:translateX(-60px);opacity:0}}
+@keyframes inr{from{transform:translateX(60px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.you,.foe,.l,.r{animation:none}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F6E7D3;display:flex;flex-direction:column;padding:20px 16px 14px;gap:16px;overflow:hidden">
+  <div><h1 style="margin:0;font-size:44px;line-height:1;font-weight:800;font-stretch:80%;text-transform:uppercase">Dangal</h1><div style="color:#6B4E3A">60 seconds. Only clean reps count.</div></div>
+  <div style="position:relative;display:flex;gap:10px">
+    <div class="l" style="flex:1;border-radius:24px;background:#A3361A;color:#FFFFFF;padding:20px 16px;text-align:center">
+      <div style="font-size:18px;font-weight:800">YOU</div><div style="font-size:88px;font-weight:800;line-height:1">14</div><div style="font-size:14px;font-weight:700">clean reps</div>
+    </div>
+    <div class="r" style="flex:1;border-radius:24px;background:#14584A;color:#FFFFFF;padding:20px 16px;text-align:center">
+      <div style="font-size:18px;font-weight:800">PEHELWAN BOT</div><div style="font-size:88px;font-weight:800;line-height:1">12</div><div style="font-size:14px;font-weight:700">ghost rival</div>
+    </div>
+    <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:27px;background:#FFFFFF;border:3px solid #14584A;color:#14584A;font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center">VS</div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <div style="height:16px;border-radius:8px;background:#EBD3B2"><div class="you" style="width:70%;height:16px;border-radius:8px;background:#A3361A"></div></div>
+    <div style="height:16px;border-radius:8px;background:#EBD3B2"><div class="foe" style="width:60%;height:16px;border-radius:8px;background:#14584A"></div></div>
+  </div>
+  <div style="border-radius:22px;background:#FFFFFF;color:#2B1608;padding:16px 18px">
+    <div style="font-size:13px;font-weight:800;color:#A3361A;text-transform:uppercase">Commentary</div>
+    <div style="font-size:21px;font-weight:700;line-height:1.35">You pull two ahead! The bot is wobbling, and there are ten seconds left!</div>
+  </div>
+  <button style="margin-top:auto;height:60px;border:0;border-radius:20px;background:#14584A;color:#FFFFFF;font-size:19px;font-weight:800">Invite a friend with a link</button>
+  <button style="height:52px;border:1px solid #D9BE97;border-radius:18px;background:transparent;color:#2B1608;font-size:17px;font-weight:700">Rematch the ghost</button>
+  <nav style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid #EBD3B2;padding-top:6px;text-align:center;font-size:14px;font-weight:700">
+    <a href="Main.dc.html" style="height:44px;line-height:44px;color:#6B4E3A">Today</a><a href="Match.dc.html" style="height:44px;line-height:44px;color:#6B4E3A">Match</a><a href="Scores.dc.html" style="height:44px;line-height:44px;color:#6B4E3A">Scores</a><a href="Duel.dc.html" style="height:44px;line-height:44px;color:#14584A">Duel</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {}
+</script>
+</body>
+</html>

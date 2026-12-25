@@ -1,16 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Athlete } from "@/components/athlete";
-import { Gada } from "@/components/gada";
 import { useLanguage } from "@/components/language-provider";
+import { Medal } from "@/components/medal";
 import { TopBar } from "@/components/top-bar";
+import { Face } from "@/components/wrestler";
 import { nextRounds, recordClean } from "@/match/history";
 import { ladder, standing } from "@/match/rivals";
+import { cupSecondsLeft, timeLeft } from "@/match/tournament";
 import { useMatches } from "@/match/use-matches";
 
+const never = () => () => {};
+// To the minute, so that it stays the same between two renders. Unknown while the page is being built.
+const readTimeLeft = () => cupSecondsLeft(Math.floor(Date.now() / 60_000) * 60_000);
+
 export default function TodayPage() {
+  const secondsLeft = useSyncExternalStore(never, readTimeLeft, () => null);
   const { t } = useLanguage();
   const matches = useMatches();
   const rounds = nextRounds(matches);
@@ -38,7 +45,7 @@ export default function TodayPage() {
           <p className="score text-[4rem] text-green">{current.target}</p>
           <p className="text-sm text-muted">{t("reps")}</p>
         </div>
-        <Athlete key={current.exercise} exercise={current.exercise} className="h-[clamp(13rem,34dvh,17.5rem)] w-full" />
+        <Athlete key={current.exercise} exercise={current.exercise} className="h-[clamp(12rem,30dvh,17.5rem)] w-full" />
         <div className="flex gap-1.5" role="group" aria-label={t("todaysMatch")}>
           {rounds.map(({ exercise }, index) => (
             <button
@@ -66,20 +73,19 @@ export default function TodayPage() {
         {t("startMatch")}
       </Link>
 
-      <Link
-        href="/ladder"
-        className="press mt-3 flex min-h-12 items-center justify-center rounded-[18px] bg-green px-4 py-2 text-center text-[1.05rem] leading-tight font-extrabold text-white"
-      >
-        {nextRival ? t("rankAndRival", { rank, name: t(nextRival.id) }) : t("ladderDone", { rank })}
-      </Link>
-
-      <Link
-        href="/tournament"
-        className="press mt-3 flex min-h-12 items-center justify-center gap-2.5 rounded-[18px] bg-sand px-4 py-2 text-center text-[1.05rem] leading-tight font-extrabold"
-      >
-        <Gada className="h-6 w-6 shrink-0 text-clay" />
-        {t("fiveDayTournament")}
-      </Link>
+      <div className="mt-3 grid grid-cols-2 gap-3">
+        <EventCard href="/tournament" className="bg-white" badge={<Medal metal="gold" place={1} className="h-14 w-14" />} title={t("fiveDayTournament")}>
+          {secondsLeft !== null && t("endsIn", timeLeft(secondsLeft))}
+        </EventCard>
+        <EventCard
+          href="/ladder"
+          className="bg-green text-white"
+          badge={nextRival ? <Face name={nextRival.id} className="h-14 w-14" /> : <Medal metal="gold" stars={4} className="h-14 w-14" />}
+          title={rank}
+        >
+          {nextRival ? t("nextUp", { name: t(nextRival.id) }) : t("rivalLadder")}
+        </EventCard>
+      </div>
 
       <section className="mt-3 flex items-center gap-3 rounded-[18px] border border-line px-4 py-3">
         <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden className="shrink-0 fill-none stroke-green" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -91,5 +97,17 @@ export default function TodayPage() {
         </p>
       </section>
     </div>
+  );
+}
+
+function EventCard({ href, className, badge, title, children }: { href: string; className: string; badge: React.ReactNode; title: string; children: React.ReactNode }) {
+  return (
+    <Link href={href} className={`press flex flex-col items-start gap-2 rounded-[22px] p-3 ${className}`}>
+      {badge}
+      <span className="min-w-0 leading-tight">
+        <span className="block text-[1.05rem] font-extrabold">{title}</span>
+        <span className="mt-0.5 block min-h-[1.2em] text-[0.9rem]">{children}</span>
+      </span>
+    </Link>
   );
 }

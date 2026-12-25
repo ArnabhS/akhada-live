@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Match } from "./history.ts";
-import { parseEntry, timeLeft, toScore, unsent } from "./tournament.ts";
+import { cupSecondsLeft, parseEntry, timeLeft, toScore, unsent } from "./tournament.ts";
 
 const NOW = Date.parse("2026-12-25T12:00:00.000Z");
 const match = (minutesAgo: number): Match => ({
@@ -31,6 +31,12 @@ test("the countdown never says zero", () => {
   assert.deepEqual(timeLeft(2 * 86400 + 20.5 * 3600), { days: 2, hours: 21 });
   assert.deepEqual(timeLeft(86400 - 60), { days: 1, hours: 0 });
   assert.deepEqual(timeLeft(5), { days: 0, hours: 1 });
+});
+
+test("the calendar matches the server: 25 to 29 December in India, then again", () => {
+  assert.equal(cupSecondsLeft(Date.parse("2026-12-24T18:30:00Z")), 5 * 86400);
+  assert.equal(cupSecondsLeft(Date.parse("2026-12-29T18:29:00Z")), 60);
+  assert.equal(cupSecondsLeft(Date.parse("2026-12-29T18:30:00Z")), 5 * 86400);
 });
 
 test("a damaged entry counts as not joined", () => {

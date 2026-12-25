@@ -150,7 +150,6 @@ export const en = {
   boardClosed: "The tournament is not open right now. Your matches are still saved on this phone.",
   boardEmpty: "Nobody is on the board yet. Be the first!",
   todayEmpty: "No scores yet today. Be the first!",
-  playingAs: "You are playing as {name}.",
   playToEnter: "You are in as {name}. Play a match to get on the board.",
   casualBoard: "Points come from clean reps only. It is a friendly board, just for fun.",
   yourName: "Your name on the board",
@@ -175,6 +174,9 @@ export const en = {
   fiveDayTournament: "5-day tournament",
   allDays: "All 5 days",
   lastTop: "Last tournament's top 3",
+  toPlace: "{n} more points to pass place {rank}",
+  leading: "You are in front. Stay there!",
+  openSpot: "Open",
 };
 
 export type Messages = typeof en;

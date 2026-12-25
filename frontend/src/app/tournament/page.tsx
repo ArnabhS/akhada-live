@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Gada } from "@/components/gada";
 import { useLanguage } from "@/components/language-provider";
-import { PageTitle } from "@/components/top-bar";
+import { Medal, placeMetal } from "@/components/medal";
+import { Poster } from "@/components/poster";
+import { Face, OnPodium } from "@/components/wrestler";
 import type { Messages } from "@/i18n/en";
 import { getBoard, suggestName } from "@/lib/api";
 import { timeLeft, type Board, type BoardRow } from "@/match/tournament";
@@ -44,9 +46,10 @@ export default function TournamentPage() {
   if (board === "loading" || board === "closed") {
     return (
       <div className="flex flex-1 flex-col gap-4">
-        <PageTitle title={t("tournament")} />
-        <div role="status" className="my-auto flex flex-col items-center gap-5 py-8 text-center">
-          <Gada className="h-24 w-24 text-bar" />
+        <Poster title={t("tournament")} className="bg-clay pb-8">
+          <Gada className={`mx-auto mt-6 h-28 w-28 ${board === "loading" ? "swing" : "opacity-50"}`} />
+        </Poster>
+        <div role="status" className="my-auto flex flex-col items-center gap-3 px-2 py-6 text-center">
           <p className="text-xl leading-snug font-bold">{t(board === "closed" ? "boardClosed" : "boardLoading")}</p>
           {board === "closed" && (
             <button
@@ -67,49 +70,75 @@ export default function TournamentPage() {
   }
 
   const rows = board[view];
+  const mine = rows.find(({ me }) => me);
+  const rest = rows.filter(({ rank }) => rank > 3 && rank <= 10);
   return (
     <div className="flex flex-1 flex-col gap-3.5">
-      <PageTitle title={t("tournament")} note={t("endsIn", timeLeft(board.secondsLeft))} />
-
-      <div role="group" aria-label={t("tournament")} className="grid grid-cols-2 gap-1.5 rounded-[20px] bg-sand p-1.5">
-        {(["all", "today"] as const).map((key) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={view === key}
-            onClick={() => setView(key)}
-            className={`min-h-11 rounded-[15px] px-2 py-1 leading-tight font-bold ${view === key ? "bg-white" : ""}`}
-          >
-            {t(key === "all" ? "allDays" : "today")}
-          </button>
-        ))}
-      </div>
-
-      {rows.length ? (
-        <ol className="flex flex-col">
-          {rows.map((row, index) => (
-            <Row key={row.rank} row={row} gap={index > 0 && row.rank > rows[index - 1].rank + 1} />
+      <Poster
+        title={t("tournament")}
+        note={
+          <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[0.95rem] leading-tight font-bold text-ink">
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden className="shrink-0 fill-none stroke-clay" strokeWidth="2.8" strokeLinecap="round">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" />
+            </svg>
+            {t("endsIn", timeLeft(board.secondsLeft))}
+          </p>
+        }
+        className="bg-clay"
+      >
+        <div role="group" aria-label={t("tournament")} className="mx-auto mt-4 grid w-full max-w-72 grid-cols-2 rounded-full bg-black/25 p-1">
+          {(["all", "today"] as const).map((key) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={view === key}
+              onClick={() => setView(key)}
+              className={`min-h-11 rounded-full px-2 py-1 text-[0.95rem] leading-tight font-bold ${view === key ? "bg-white text-ink" : "text-white"}`}
+            >
+              {t(key === "all" ? "allDays" : "today")}
+            </button>
           ))}
-        </ol>
-      ) : (
-        <div className="flex flex-col items-center gap-3 rounded-[28px] bg-panel px-5 py-8 text-center">
-          <Gada className="h-20 w-20 text-clay" />
-          <p className="text-xl leading-snug font-bold">{t(view === "all" ? "boardEmpty" : "todayEmpty")}</p>
         </div>
-      )}
+        {!rows.length && (
+          <p className="mt-5 px-6 text-center text-[1.3rem] leading-snug font-extrabold">{t(view === "all" ? "boardEmpty" : "todayEmpty")}</p>
+        )}
+        <Podium key={view} rows={rows} />
+      </Poster>
 
       {board.name && !renaming ? (
         <section className="flex flex-col gap-2">
-          <p className="text-center leading-snug font-bold">
-            {t(board.all.some(({ me }) => me) ? "playingAs" : "playToEnter", { name: board.name })}
-          </p>
+          {mine ? (
+            <MyPlace row={mine} above={rows[rows.indexOf(mine) - 1]} />
+          ) : (
+            <p className="px-2 text-center leading-snug font-bold">{t("playToEnter", { name: board.name })}</p>
+          )}
           <Link href="/match" className={main}>
             {t("startMatch")}
           </Link>
-          <Manage onRename={() => setRenaming(true)} onLeft={refresh} />
         </section>
       ) : (
         <NameForm current={renaming ? board.name : null} onDone={refresh} />
+      )}
+
+      {rest.length > 0 && (
+        <ol start={4} className="flex flex-col gap-1.5">
+          {rest.map((row) => (
+            <li
+              key={row.rank}
+              aria-current={row.me || undefined}
+              className={`flex items-center gap-3 rounded-[20px] py-2 pr-4 pl-2.5 ${row.me ? "bg-green text-white" : "bg-white"}`}
+            >
+              <Medal metal={placeMetal(row.rank)} place={row.rank} className="h-10 w-10 shrink-0" />
+              <Face name={row.name} className="h-11 w-11 shrink-0" />
+              <span className="min-w-0 flex-1 leading-tight">
+                <span className="block font-extrabold">{row.name}</span>
+                <span className={`text-sm ${row.me ? "" : "text-muted"}`}>{t("cleanReps", { n: row.clean })}</span>
+              </span>
+              <span className="score shrink-0 text-[1.3rem]">{row.points}</span>
+            </li>
+          ))}
+        </ol>
       )}
 
       {board.champions.length > 0 && (
@@ -117,8 +146,8 @@ export default function TournamentPage() {
           <h2 className="font-extrabold">{t("lastTop")}</h2>
           <ol className="mt-1 divide-y divide-line">
             {board.champions.map((row) => (
-              <li key={row.rank} className="flex items-baseline gap-3 py-2 leading-tight">
-                <span className="w-4 font-extrabold text-clay">{row.rank}</span>
+              <li key={row.rank} className="flex items-center gap-3 py-2 leading-tight">
+                <Medal metal={placeMetal(row.rank)} place={row.rank} className="h-9 w-9 shrink-0" />
                 <span className="min-w-0 flex-1 font-bold">{row.name}</span>
                 <span className="text-muted tabular-nums">{row.points}</span>
               </li>
@@ -127,6 +156,7 @@ export default function TournamentPage() {
         </section>
       )}
 
+      {board.name && !renaming && <Manage onRename={() => setRenaming(true)} onLeft={refresh} />}
       <p className="text-center text-sm leading-snug text-muted">{t("casualBoard")}</p>
       <BackLink />
     </div>
@@ -142,27 +172,75 @@ function BackLink() {
   );
 }
 
-function Row({ row, gap }: { row: BoardRow; gap: boolean }) {
+/** Second, first and third place, as on a real podium. Free spots stay open instead of showing made-up players. */
+function Podium({ rows }: { rows: BoardRow[] }) {
   const { t } = useLanguage();
-  const first = row.rank === 1;
-  const look = first
-    ? "mb-2 rounded-[22px] bg-clay py-3.5 text-white"
-    : row.me
-      ? "my-1 rounded-[18px] bg-green py-2.5 text-white"
-      : "border-b border-line py-2.5";
+  const steps = [
+    { place: 2, height: "min-h-28", figure: "h-28" },
+    { place: 1, height: "min-h-36", figure: "h-36" },
+    { place: 3, height: "min-h-24", figure: "h-28" },
+  ];
   return (
-    <li className={`flex items-center gap-3 px-4 ${look} ${gap ? "mt-4" : ""}`} aria-current={row.me || undefined}>
-      <span className={`score w-8 shrink-0 ${first ? "text-[2.4rem]" : "text-[1.5rem]"}`}>{row.rank}</span>
-      <span className="min-w-0 flex-1 leading-tight">
-        <span className={`block font-extrabold ${first ? "text-[1.3rem]" : "text-[1.05rem]"}`}>{row.name}</span>
-        <span className={`text-sm ${first || row.me ? "" : "text-muted"}`}>
-          {row.me ? `${t("you")}, ` : ""}
-          {t("cleanReps", { n: row.clean })}
-        </span>
+    <ol className="relative mt-4 -mb-px flex items-end justify-center gap-1.5">
+      {rows.some(({ me, rank }) => me && rank <= 3) && <Confetti />}
+      {steps.map(({ place, height, figure }, index) => {
+        const row = rows.find(({ rank }) => rank === place);
+        return (
+          <li key={place} className={`flex min-w-0 flex-1 flex-col items-center ${place === 1 ? "order-2" : place === 2 ? "order-1" : "order-3"}`}>
+            {row ? (
+              <span className="stand flex justify-center" style={{ animationDelay: `${0.5 - index * 0.15}s` }}>
+                <OnPodium name={row.name} champion={place === 1} className={figure} />
+              </span>
+            ) : (
+              <span aria-hidden className="mb-2 flex h-16 w-16 items-center justify-center rounded-full border-2 border-dashed border-white/60 text-2xl font-extrabold">
+                ?
+              </span>
+            )}
+            <div className={`flex w-full flex-col items-center rounded-t-[18px] px-1.5 pt-2 pb-3 text-center text-ink ${height} ${row?.me ? "bg-[#cfe3d6]" : "bg-mitti"}`}>
+              <Medal metal={placeMetal(place)} place={place} className="h-11 w-11 shrink-0" />
+              {row ? (
+                <>
+                  <p className="mt-1 text-[0.92rem] leading-tight font-extrabold">{row.name}</p>
+                  {row.me && <p className="text-sm leading-tight font-bold text-green">{t("you")}</p>}
+                  <p className="score mt-1 text-[1.35rem] text-clay">{row.points}</p>
+                </>
+              ) : (
+                <p className="mt-1 text-sm leading-tight font-bold text-muted">{t("openSpot")}</p>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function Confetti() {
+  return (
+    <svg viewBox="0 0 358 230" preserveAspectRatio="none" aria-hidden className="pointer-events-none absolute inset-0 h-full w-full">
+      {[24, 78, 131, 190, 246, 301, 340].map((x, i) => (
+        <rect key={x} className="fall" x={x} y={(i * 7) % 20} width="7" height="12" fill={["#F0B441", "#FFFFFF", "#BFD3C4"][i % 3]} style={{ animationDelay: `${(i * 0.7) % 2.4}s` }} />
+      ))}
+    </svg>
+  );
+}
+
+function MyPlace({ row, above }: { row: BoardRow; above?: BoardRow }) {
+  const { t } = useLanguage();
+  return (
+    <div className="flex items-center gap-3 rounded-[24px] bg-green py-3 pr-4 pl-3 text-white">
+      <span className="relative shrink-0">
+        <Face name={row.name} className="h-16 w-16" />
+        <Medal metal={placeMetal(row.rank)} place={row.rank} className="absolute -right-2.5 -bottom-2 h-10 w-10" />
       </span>
-      {first && <Gada className="h-8 w-8 shrink-0" />}
-      <span className="score shrink-0 text-[1.4rem]">{row.points}</span>
-    </li>
+      <div className="min-w-0 flex-1 pl-2 leading-tight">
+        <p className="text-[1.15rem] font-extrabold">{row.name}</p>
+        <p className="mt-0.5 text-[0.95rem]">
+          {above ? t("toPlace", { n: above.points - row.points + 10, rank: above.rank }) : t("leading")}
+        </p>
+      </div>
+      <p className="score shrink-0 text-[1.8rem]">{row.points}</p>
+    </div>
   );
 }
 
@@ -198,10 +276,13 @@ function NameForm({ current, onDone }: { current: string | null; onDone: () => v
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-2.5 rounded-[22px] bg-white px-4 py-4">
-      <label htmlFor="name" className="text-[1.15rem] leading-tight font-extrabold">
-        {t("yourName")}
-      </label>
+    <form onSubmit={submit} className="flex flex-col gap-2.5 rounded-[24px] bg-white px-4 py-4">
+      <div className="flex items-center gap-3">
+        <Face name={name} className="h-14 w-14 shrink-0" />
+        <label htmlFor="name" className="text-[1.25rem] leading-tight font-extrabold">
+          {t("yourName")}
+        </label>
+      </div>
       <div className="flex gap-2">
         <input
           id="name"

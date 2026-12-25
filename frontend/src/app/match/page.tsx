@@ -16,6 +16,7 @@ import { findRival, rivalFinal, rivalNow } from "@/match/rivals";
 import { useCommentator } from "@/match/use-commentator";
 import { useDemoSetting } from "@/match/use-demo-setting";
 import { saveMatch, useMatches } from "@/match/use-matches";
+import { sendScores } from "@/match/use-tournament";
 import { CHECKS, type Check } from "@/tracking/exercises";
 import type { Rep } from "@/tracking/rep-counter";
 import { useCamera } from "@/tracking/use-camera";
@@ -295,14 +296,15 @@ function LiveMatch() {
     savedRef.current = true;
     const played = rounds.map((item, i) => toResult(item, scored[i])).filter((item) => item.reps > 0);
     const { best, points } = tally(scored.flat());
-    if (played.length)
-      saveMatch({
-        at: new Date().toISOString(),
-        rounds: played,
-        points,
-        bestCombo: best,
-        rival: rival ? { id: rival.id, clean: rivalFinal(rival, totalTarget) } : undefined,
-      });
+    if (!played.length) return;
+    saveMatch({
+      at: new Date().toISOString(),
+      rounds: played,
+      points,
+      bestCombo: best,
+      rival: rival ? { id: rival.id, clean: rivalFinal(rival, totalTarget) } : undefined,
+    });
+    void sendScores();
   });
   useEffect(() => {
     if (phase !== "done" || !settled) return;

@@ -35,7 +35,7 @@ Out of scope for Phase 1: body tracking, real rep counting, form checks, voice i
 - Camera through `getUserMedia`; body tracking later with MediaPipe Pose Landmarker running in the browser
 - Progress and settings in `localStorage`, wrapped in try/catch
 - Deploy on Render
-- No database and no login in Phase 1
+- No login. MongoDB holds only the tournament
 
 ## Sarvam API
 
@@ -151,6 +151,17 @@ Points come from clean reps only, never from speed. Screens: `design/Match.dc.ht
 
 **Build order:** combo, rival ladder, share card, then gada meter, ranks, daily challenge, voices.
 
+## Five-day tournament (built)
+
+A board of real players at `/tournament`, alongside the bot rival ladder. Code: `backend/tournament.py`, `backend/names.py`, `frontend/src/match/tournament.ts`.
+
+- Score: points from clean reps, using the combo rules. Each tournament lasts 5 days, India time: the first is 25 to 29 December 2026, then a new one starts every 5 days. Also shows today's scores and the last tournament's top 3. Never show made-up players.
+- Names: no accounts. A random wrestler nickname (for example "Toofani Tiger 42") with a reroll button, or a typed one of 3 to 20 letters. Sarvam-105B writes the random ones in batches, with a word list as backup. Prism checks typed ones for abuse.
+- Joining is opt-in from the scorecard; later matches then count by themselves. Send only the device id, name, points, reps and exercise. Never video. Leaving deletes everything.
+- Storage: MongoDB (Atlas on the live site through `MONGODB_URI`, a local container in Docker Compose). Without it the page says it is not open and matches still work. Keep it that way.
+- Cheating: the backend rejects impossible points, matches sent too fast, repeats and more than 40 matches a day. Call it a casual board.
+- Any new kind of stored data must be added to the Privacy section of the README.
+
 ## How the real thing will work (for later phases)
 
 - **Body tracking:** MediaPipe Pose Landmarker in the browser gives joint positions per frame. Video never leaves the device.
@@ -171,7 +182,7 @@ Check what already exists before starting an item.
 1. Game layer: combo, rival ladder, share card.
 2. Commentary engine with the cached phrase bank and live lines; Drona coach interventions; voice talk-back.
 3. Dynamic exercises; sample mode; workout diary with Sarvam Dictate.
-4. Dangal ghost mode, then live two-player rooms.
+4. Dangal ghost mode, then live two-player rooms. (The tournament is built.)
 5. Third umpire with Prism; streaks and records; polish; demo video; README update; product feedback notes for Sarvam.
 
 ## Working rules

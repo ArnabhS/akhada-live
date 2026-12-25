@@ -37,5 +37,6 @@ Anek Latin for English. Use the matching Anek family for Devanagari, Tamil and o
 Buttons 56-64px high, radius 20-22px. Cards radius 22-28px. Copy the CSS keyframes from each screen. Respect `prefers-reduced-motion`.
 
 ## Rules
+- Tournament and ranks: a poster with rays on top (clay for the tournament, green for ranks), a podium or medals, and a drawn face for every player (`wrestler.tsx`). Gold, silver and bronze are only for medals and the gada, never for text.
 - Sample numbers, the ghost rival and commentary lines are placeholders, not real data.
 - Text and camera features follow CLAUDE.md. Do not build later phases just because a screen shows them; show "coming soon" or mock data.

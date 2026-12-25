@@ -10,12 +10,26 @@ services:
         required: false
     environment:
       TRUSTED_PROXY_HOPS: "1" # the frontend's nginx
+      LOCAL_MONGODB_URI: mongodb://mongo:27017 # used unless MONGODB_URI is set
+    depends_on:
+      mongo:
+        condition: service_healthy
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000" # for `npm run dev`; the frontend does not need it
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
       interval: 5s
       retries: 10
+
+  # The tournament board. The live site uses MongoDB Atlas instead.
+  mongo:
+    image: mongo:7 # 8 does not start on the newest Linux kernels (SERVER-121912)
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 3s
+      retries: 10
+    volumes:
+      - mongo:/data/db
 
   frontend:
     build: ./frontend
@@ -27,3 +41,6 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+
+volumes:
+  mongo:

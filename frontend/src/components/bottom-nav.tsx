@@ -12,7 +12,7 @@ const TABS = [
 ] as const;
 
 /** These fill the screen and have their own way back. */
-const WITHOUT_NAV = ["/match", "/ladder", "/share"];
+const WITHOUT_NAV = ["/match", "/ladder", "/share", "/tournament"];
 
 export function BottomNav() {
   const pathname = usePathname();

@@ -9,11 +9,14 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
+from pymongo.errors import PyMongoError
 
 from .coach import CloseCall, Moment, backup_line, commentary_prompt, umpire_question
 from .languages import LANGUAGES
 from .limits import Limits
+from .names import BadName, Names
 from .sarvam import Sarvam, SarvamError
+from .tournament import Join, Player, Refused, Score, Tournament, Viewer
 
 MAX_KEPT_LINES = 500
 LOUD = 1.6  # Bulbul takes 0.1 to 2.5; 1.0 is normal
@@ -21,9 +24,13 @@ STATUS_KEPT_SECONDS = 300
 CHAT_SECONDS = 6  # a line later than this is stale; it normally takes under one second
 
 
-def create_app(sarvam: Sarvam | None = None) -> FastAPI:
+def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = None) -> FastAPI:
     client = sarvam or Sarvam()
     limits = Limits()
+    cup = tournament or Tournament(Names(client))
+    # Looking at the board costs no Sarvam credits, so it has its own, wider limits.
+    board_limits = Limits(per_minute=60, per_day=50_000, per_day_each=3000)
+    join_limits = Limits(per_minute=30, per_day=2000, per_day_each=300)  # many players can share one Wi-Fi
     # Speech is only made for lines written here, so nobody can send their own text.
     lines: OrderedDict[str, tuple[str, str, float]] = OrderedDict()
 
@@ -54,6 +61,7 @@ def create_app(sarvam: Sarvam | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         yield
+        await cup.close()
         await client.close()
 
     app = FastAPI(title="Akhada Live", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
@@ -74,6 +82,22 @@ def create_app(sarvam: Sarvam | None = None) -> FastAPI:
     @app.exception_handler(SarvamError)
     async def sarvam_failed(_: Request, error: SarvamError) -> JSONResponse:
         return JSONResponse({"detail": error.message}, status_code=error.status)
+
+    @app.exception_handler(PyMongoError)
+    async def database_failed(_: Request, __: PyMongoError) -> JSONResponse:
+        return JSONResponse({"detail": "The tournament is not open right now."}, status_code=503)
+
+    @app.exception_handler(BadName)
+    async def bad_name(_: Request, error: BadName) -> JSONResponse:
+        return JSONResponse({"detail": error.reason}, status_code=422 if error.reason != "nameTaken" else 409)
+
+    @app.exception_handler(Refused)
+    async def refused(_: Request, error: Refused) -> JSONResponse:
+        return JSONResponse({"detail": str(error)}, status_code=409)
+
+    def must_be_open() -> None:
+        if not cup.is_set_up:
+            raise HTTPException(503, "The tournament is not open right now.")
 
     @app.get("/api/health")
     async def health() -> dict[str, bool]:
@@ -104,6 +128,37 @@ def create_app(sarvam: Sarvam | None = None) -> FastAPI:
         chance = await client.probability(**umpire_question(call))
         clean = chance >= 0.5
         return {"clean": clean, "percent": round((chance if clean else 1 - chance) * 100)}
+
+    # Device ids travel in the body, so they never end up in an address or a log.
+    @app.post("/api/tournament")
+    async def board(viewer: Viewer, request: Request) -> dict:
+        board_limits.spend(request)
+        return await cup.board(viewer) if cup.is_set_up else {"open": False}
+
+    @app.post("/api/tournament/name")
+    async def suggest_name(request: Request) -> dict[str, str]:
+        board_limits.spend(request)
+        return {"name": cup.names.suggest(lambda calls: limits.spend(request, calls))}
+
+    @app.post("/api/tournament/join")
+    async def join(join: Join, request: Request) -> dict[str, str]:
+        must_be_open()
+        join_limits.spend(request)
+        return {"name": await cup.join(join, lambda calls: limits.spend(request, calls))}
+
+    @app.post("/api/tournament/leave")
+    async def leave(player: Player, request: Request) -> dict[str, bool]:
+        must_be_open()
+        board_limits.spend(request)
+        await cup.leave(player)
+        return {"ok": True}
+
+    @app.post("/api/tournament/score")
+    async def add_score(score: Score, request: Request) -> dict[str, bool]:
+        must_be_open()
+        board_limits.spend(request)
+        await cup.add(score)
+        return {"ok": True}
 
     @app.post("/api/status")
     async def status(request: Request) -> list[dict]:

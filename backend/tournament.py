@@ -11,7 +11,7 @@ from pymongo import AsyncMongoClient, DESCENDING
 from pymongo.errors import DuplicateKeyError
 
 from .coach import Exercise
-from .names import BadName, Names
+from .names import BadName, Names, skeleton
 
 INDIA = timezone(timedelta(hours=5, minutes=30))  # no daylight saving, so a fixed offset is right
 SHOWN = 10
@@ -93,7 +93,7 @@ class Tournament:
         if not self._ready:
             await db.players.create_index("key", unique=True)
             await db.scores.create_index([("week", DESCENDING)])
-            await db.scores.create_index([("player", 1), ("at", DESCENDING)])
+            await db.scores.create_index("player")
             self._ready = True
         return db
 
@@ -105,14 +105,14 @@ class Tournament:
     def _id(device: str) -> str:
         return hashlib.sha256(device.encode()).hexdigest()
 
-    async def join(self, join: Join) -> str:
+    async def join(self, join: Join, spend: Callable[[int], None]) -> str:
         """Joins, or changes the name. Raises BadName."""
-        name = await self.names.check(join.name)
+        name = await self.names.check(join.name, spend)
         db = await self._db()
         try:
             await db.players.update_one(
                 {"_id": self._id(join.device)},
-                {"$set": {"name": name, "key": name.casefold()}, "$setOnInsert": {"joined": self._now()}},
+                {"$set": {"name": name, "key": skeleton(name)}, "$setOnInsert": {"joined": self._now()}},
                 upsert=True,
             )
         except DuplicateKeyError:
@@ -133,11 +133,19 @@ class Tournament:
             return
         week, day, _ = week_of(now)
         reps = sum(played.reps for played in score.rounds)
-        last = await db.scores.find_one({"player": player}, sort=[("at", DESCENDING)])
-        if last and (now - last["at"].replace(tzinfo=timezone.utc)).total_seconds() < reps * FASTEST_REP:
-            raise Refused("That was too fast to be a real match.")
-        if await db.scores.count_documents({"player": player, "day": day}) >= MATCHES_A_DAY:
-            raise Refused("That is enough matches for one day. Take a rest.")
+        # Checked and counted in one step, so scores sent at the same moment cannot all pass.
+        allowed = await db.players.find_one_and_update(
+            {
+                "_id": player,
+                "$and": [
+                    {"$or": [{"last": None}, {"last": {"$lte": now - timedelta(seconds=reps * FASTEST_REP)}}]},
+                    {"$or": [{"day": {"$ne": day}}, {"matches": {"$lt": MATCHES_A_DAY}}]},
+                ],
+            },
+            [{"$set": {"last": now, "day": day, "matches": {"$cond": [{"$eq": ["$day", day]}, {"$add": ["$matches", 1]}, 1]}}}],
+        )
+        if not allowed:
+            raise Refused("That was too fast, or too many matches for one day.")
         try:
             await db.scores.insert_one({
                 "_id": entry, "player": player, "week": week, "day": day, "at": now, "points": score.points,

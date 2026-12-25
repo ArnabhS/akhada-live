@@ -138,13 +138,13 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
     @app.post("/api/tournament/name")
     async def suggest_name(request: Request) -> dict[str, str]:
         board_limits.spend(request)
-        return {"name": cup.names.suggest()}
+        return {"name": cup.names.suggest(lambda calls: limits.spend(request, calls))}
 
     @app.post("/api/tournament/join")
     async def join(join: Join, request: Request) -> dict[str, str]:
         must_be_open()
         join_limits.spend(request)
-        return {"name": await cup.join(join)}
+        return {"name": await cup.join(join, lambda calls: limits.spend(request, calls))}
 
     @app.post("/api/tournament/leave")
     async def leave(player: Player, request: Request) -> dict[str, bool]:

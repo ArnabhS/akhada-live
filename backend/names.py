@@ -4,13 +4,18 @@ import asyncio
 import json
 import random
 import re
+import time
 import unicodedata
 from collections import OrderedDict
+from collections.abc import Callable
+
+from fastapi import HTTPException
 
 from .sarvam import Sarvam, SarvamError
 
 BATCH = 20
 REFILL_BELOW = 6
+REFILL_GAP = 60  # seconds between batches, so a failing one is not asked for again and again
 MAX_LENGTH = 20
 RUDE = 0.4  # Prism: how likely a name is rude before we refuse it
 
@@ -20,7 +25,7 @@ SECOND = "Tiger Pehelwan Cheetah Mongoose Ustaad Sitara Falcon Rocket Yoddha Pea
 
 # The worst words, for when Prism is not needed to tell.
 BLOCKED = re.compile(
-    r"fuck|shit|bitch|cunt|nigg|fagg|rape|porn|penis|vagina|slut|whore|nazi|hitler"
+    r"fuck|bitch|cunt|nigg|fagg|porn|penis|vagina|slut|whore|nazi|hitler"
     r"|chutiy|chutia|madarc|behenc|bhenc|bhosd|gaand|gandu|randi|lund|harami|kamin"
     r"|चूति|मादर|बहनच|भोस|गांड|गांडू|रंडी|लंड|हराम",
     re.IGNORECASE,
@@ -65,8 +70,19 @@ class BadName(Exception):
         self.reason = reason
 
 
+# English letters and digits, or one Indian script. Mixing scripts is how look-alike names are made.
+SCRIPTS = re.compile("[A-Za-z0-9 ]+|" + "|".join(f"[0-9 {chr(first)}-{chr(first + 0x7F)}]+" for first in range(0x0900, 0x0D80, 0x80)))
+LOOKALIKES = str.maketrans("01357", "oiest")
+
+
 def tidy(name: str) -> str:
-    return " ".join(unicodedata.normalize("NFC", name).split())
+    # Phone keyboards add invisible joiners to Indian scripts. They would make two names look the same.
+    return " ".join(unicodedata.normalize("NFKC", name).replace("\u200c", "").replace("\u200d", "").split())
+
+
+def skeleton(name: str) -> str:
+    """The same for names that read the same, such as "Toofani Tiger" and "T00fani tiger"."""
+    return name.casefold().replace(" ", "").translate(LOOKALIKES)
 
 
 class Names:
@@ -74,13 +90,22 @@ class Names:
         self._sarvam = sarvam
         self._ready: list[str] = []
         self._refilling: asyncio.Task | None = None
+        self._refilled_at = -float(REFILL_GAP)
         # Names we made ourselves need no second check when they come back.
         self._ours: OrderedDict[str, None] = OrderedDict()
 
-    def suggest(self) -> str:
-        """A name straight away. More are written in the background when few are left."""
-        if len(self._ready) < REFILL_BELOW and (not self._refilling or self._refilling.done()):
-            self._refilling = asyncio.create_task(self._refill())
+    def suggest(self, spend: Callable[[int], None]) -> str:
+        """A name straight away. More are written in the background when few are left.
+
+        `spend` counts Sarvam calls and raises when the limit is used up.
+        """
+        if len(self._ready) < REFILL_BELOW and time.monotonic() - self._refilled_at >= REFILL_GAP:
+            try:
+                spend(2)
+                self._refilled_at = time.monotonic()
+                self._refilling = asyncio.create_task(self._refill())  # kept, so it is not thrown away half done
+            except HTTPException:
+                pass  # the word list is free
         words = self._ready.pop() if self._ready else f"{random.choice(FIRST)} {random.choice(SECOND)}"
         # Two players can share the words, so the number tells them apart.
         name = f"{words} {random.randint(10, 99)}"
@@ -111,21 +136,23 @@ class Names:
             no="They are all harmless nicknames.",
         )
 
-    async def check(self, typed: str) -> str:
-        """The name to show, or BadName."""
+    async def check(self, typed: str, spend: Callable[[int], None]) -> str:
+        """The name to show, or BadName. Names from suggest() cost nothing."""
         name = tidy(typed)
         if name in self._ours:
             return name
         if not 3 <= len(name) <= MAX_LENGTH:
             raise BadName("nameLength")
-        # Letters of any script, their vowel signs, numbers and spaces. No links, emoji or phone numbers.
-        if not all(char == " " or unicodedata.category(char)[0] in "LMN" for char in name) or sum(map(str.isdigit, name)) > 4:
+        # No links, emoji or phone numbers.
+        real = all(char == " " or unicodedata.category(char)[0] in "LMN" for char in name)
+        if not real or not SCRIPTS.fullmatch(name) or sum(map(str.isdigit, name)) > 4:
             raise BadName("nameLetters")
-        if BLOCKED.search(name.replace(" ", "")):
+        if BLOCKED.search(skeleton(name)):
             raise BadName("nameRude")
         try:
+            spend(1)
             rude = await self._rude(name)
-        except SarvamError:
+        except (SarvamError, HTTPException):
             raise BadName("nameUnchecked") from None
         if rude >= RUDE:
             raise BadName("nameRude")

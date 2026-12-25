@@ -1,5 +1,6 @@
 import json
 import os
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
@@ -134,13 +135,46 @@ def test_impossible_scores_are_refused(cup):
     assert board(app)["week"][0]["points"] == 200
 
 
+def test_scores_sent_at_the_same_moment_count_once(cup):
+    app = cup()
+    join(app, A, "Toofani Tiger")
+    app.clock.wait(minutes=3)
+
+    def send(number):
+        body = {"device": A, "match": f"2026-12-25T06:3{number}:00.000Z", "points": 100, "rounds": [{"exercise": "squats", "reps": 10, "clean": 10}]}
+        return app.post("/api/tournament/score", json=body).status_code
+
+    with ThreadPoolExecutor(8) as pool:
+        assert sorted(pool.map(send, range(8))) == [200] + [409] * 7
+    assert board(app)["week"][0]["points"] == 100
+
+
+def test_there_is_a_daily_cap(cup):
+    app = cup()
+    join(app, A, "Toofani Tiger")
+    app.clock.now = datetime(2026, 12, 25, 1, tzinfo=timezone.utc)
+    assert [play(app, A, clean=1).status_code for _ in range(41)] == [200] * 40 + [409]
+    app.clock.wait(days=1)
+    assert play(app, A).status_code == 200
+
+
+def test_name_checks_count_as_sarvam_calls(cup, monkeypatch):
+    monkeypatch.setenv("CALLS_PER_MINUTE", "1")
+    app = cup()
+    assert join(app, A, "Dhakad Rani").status_code == 200
+    assert join(app, B, "Bijli Rani").json() == {"detail": "nameUnchecked"}
+    name = app.post("/api/tournament/name").json()["name"]  # the free word list
+    assert join(app, B, name).status_code == 200
+
+
 def test_names_are_checked(cup):
     app = cup()
     assert join(app, A, "  बिजली   रानी ").json() == {"name": "बिजली रानी"}
     assert join(app, A, "Dhakad Rani").json() == {"name": "Dhakad Rani"}  # a change of name
     assert board(app, A)["name"] == "Dhakad Rani"
     for typed, reason in (("dhakad rani", "nameTaken"), ("ab", "nameLength"), ("x" * 21, "nameLength"), ("me@home.com", "nameLetters"),
-                          ("Call 98765", "nameLetters"), ("F uck you", "nameRude")):
+                          ("Call 98765", "nameLetters"), ("F uck you", "nameRude"), ("DHAKADRAN1", "nameTaken"),
+                          ("Dh\u0430kad Rani", "nameLetters"), ("Dhakad\u3164Rani", "nameLetters"), ("Dhakad रानी", "nameLetters")):
         assert join(app, B, typed).json() == {"detail": reason}
     assert join(cup(rude=0.9), B, "Something Mean").json() == {"detail": "nameRude"}
     assert join(cup(rude=None), B, "Cannot Check").json() == {"detail": "nameUnchecked"}

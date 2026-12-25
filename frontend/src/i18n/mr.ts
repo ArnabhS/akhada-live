@@ -141,5 +141,9 @@ export const mr: Messages = {
   watchFirst: "आधी पाहा",
   doWithMe: "आता एक माझ्यासोबत करा",
   notCounted: "हा मोजला जाणार नाही.",
-  skipDemo: "सोडून सुरू करा",
+  skip: "वगळा",
+  continue: "पुढे जा",
+  practiceGood: "अगदी बरोबर!",
+  practiceAgain: "अजून बरोबर नाही. पुन्हा करा.",
+  demoSetting: "प्रत्येक व्यायामाआधी डेमो दाखवा",
 };

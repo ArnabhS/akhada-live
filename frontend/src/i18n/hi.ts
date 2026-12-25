@@ -141,5 +141,9 @@ export const hi: Messages = {
   watchFirst: "पहले देखें",
   doWithMe: "अब एक मेरे साथ करें",
   notCounted: "यह गिना नहीं जाएगा।",
-  skipDemo: "छोड़ें और शुरू करें",
+  skip: "छोड़ें",
+  continue: "आगे बढ़ें",
+  practiceGood: "बिल्कुल सही!",
+  practiceAgain: "अभी सही नहीं हुआ। फिर करें।",
+  demoSetting: "हर एक्सरसाइज़ से पहले डेमो दिखाएँ",
 };

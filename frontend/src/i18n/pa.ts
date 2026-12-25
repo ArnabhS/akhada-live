@@ -141,5 +141,9 @@ export const pa: Messages = {
   watchFirst: "ਪਹਿਲਾਂ ਦੇਖੋ",
   doWithMe: "ਹੁਣ ਇੱਕ ਮੇਰੇ ਨਾਲ ਕਰੋ",
   notCounted: "ਇਹ ਗਿਣਿਆ ਨਹੀਂ ਜਾਵੇਗਾ।",
-  skipDemo: "ਛੱਡੋ ਤੇ ਸ਼ੁਰੂ ਕਰੋ",
+  skip: "ਛੱਡੋ",
+  continue: "ਅੱਗੇ ਵਧੋ",
+  practiceGood: "ਬਿਲਕੁਲ ਸਹੀ!",
+  practiceAgain: "ਅਜੇ ਸਹੀ ਨਹੀਂ ਹੋਇਆ। ਫਿਰ ਕਰੋ।",
+  demoSetting: "ਹਰ ਕਸਰਤ ਤੋਂ ਪਹਿਲਾਂ ਡੈਮੋ ਦਿਖਾਓ",
 };

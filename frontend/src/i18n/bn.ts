@@ -141,5 +141,9 @@ export const bn: Messages = {
   watchFirst: "আগে দেখুন",
   doWithMe: "এবার একটা আমার সঙ্গে করুন",
   notCounted: "এটা গোনা হবে না।",
-  skipDemo: "বাদ দিয়ে শুরু করুন",
+  skip: "বাদ দিন",
+  continue: "এগিয়ে যান",
+  practiceGood: "একদম ঠিক!",
+  practiceAgain: "এখনও ঠিক হয়নি। আবার করুন।",
+  demoSetting: "প্রতিটি ব্যায়ামের আগে ডেমো দেখান",
 };

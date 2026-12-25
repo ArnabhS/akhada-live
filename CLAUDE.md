@@ -85,9 +85,9 @@ Mobile-first, single column, max width about 480px and centered on desktop. A to
     - Camera view with a joint overlay and a large rep counter.
     - Form chips for the current exercise (for squats: depth, back, knees).
     - Commentary card: the current line as text, with audio playing.
-    - Actions: "Talk to coach" (mic) and "Pause".
+    - Actions: "Ask Drona" (mic, disabled with "Coming soon" until voice is built) and "Pause".
     - Third umpire strip: shows the verdict on a borderline rep.
-    - Before each exercise: a short demo with spoken instructions, then one practice rep done together with the figure (not counted), then the real round. It moves on without a tap and can be skipped.
+    - Before each exercise: a short demo with spoken instructions, then practice reps with the figure (not counted). Two buttons: Skip, and Continue, which unlocks only after a rep with the right form and then goes by itself after 5 seconds. A setting turns the demo off.
 3. **Scores:** the scorecard after a match (reps, clean-form percentage, comparison with last session) and a short history.
 
 The Duel tab shows a short "coming soon" state in Phase 1.

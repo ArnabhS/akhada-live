@@ -141,5 +141,9 @@ export const ta: Messages = {
   watchFirst: "முதலில் பாருங்கள்",
   doWithMe: "இப்போது என்னுடன் ஒன்று செய்யுங்கள்",
   notCounted: "இது கணக்கில் சேராது.",
-  skipDemo: "தவிர்த்துத் தொடங்கு",
+  skip: "தவிர்",
+  continue: "தொடரவும்",
+  practiceGood: "மிகச் சரி!",
+  practiceAgain: "இன்னும் சரியாக இல்லை. மீண்டும் செய்யுங்கள்.",
+  demoSetting: "ஒவ்வொரு பயிற்சிக்கும் முன் டெமோ காட்டு",
 };

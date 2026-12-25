@@ -13,8 +13,9 @@ is nothing to install and no account to create.
 ## What works
 
 - **Rep counting and form checks** for squats, jumping jacks and arm raises, from the camera.
-- **A demo before every exercise.** Watch the move, do one practice rep with the figure, then the
-  count starts.
+- **A demo before every exercise.** The figure shows the move while the commentator explains it.
+  Then you practise with it: Continue unlocks once a rep has the right form, and a wrong rep tells
+  you what to fix. Practice reps are not counted. Skip any demo, or turn them off before a match.
 - **Live commentary** written and spoken as you move, in 10 Indian languages and English.
 - **Third umpire** for reps too close to call.
 - **Combo.** A clean rep is worth 10 points. From the fifth in a row it is worth 20 and the
@@ -26,9 +27,9 @@ is nothing to install and no account to create.
 - **Scorecard, streak and record** from your own matches, saved on your device. Targets rise
   when a round goes well.
 
-**Shown as a preview:** the Dangal duel screen uses sample numbers and says so. Drona, the coach,
-shows the right position for your most frequent fault, but voice questions and practice reps are
-not built yet. Neither is a sample mode for trying the app without a camera.
+**Coming soon, and marked so in the app:** asking Drona, the coach, by voice, live duels (the Dangal
+screen uses sample numbers), the daily challenge and extra commentator voices. A sample mode for
+trying the app without a camera is not built yet either.
 
 ## Sarvam products used
 
@@ -97,7 +98,8 @@ The look is the Mitti (akhada clay) theme. The screens it follows and its colour
 ## Privacy
 
 Camera video is handled on the device and is never uploaded or saved. The backend receives only
-numbers and fixed names, such as "squats, rep 7, knees". Matches are kept in the browser.
+numbers and fixed names, such as "squats, rep 7, knees". Matches and settings are kept in
+the browser.
 
 ## Decisions
 
@@ -109,8 +111,9 @@ numbers and fixed names, such as "squats, rep 7, knees". Matches are kept in the
 - **A miss of up to 12 degrees goes to the umpire,** because the camera itself is not exact. If the
   umpire cannot be reached, the rep is not counted as clean.
 - **Commentary drops lines it cannot keep up with,** so the voice never falls behind the body.
-- **The demo moves on by itself,** because the player is standing too far from the phone to tap. It
-  comes before every round, and can be skipped.
+- **Practice needs one rep with the right form.** The round then starts by itself after 5 seconds,
+  because the player may be too far from the phone to tap Continue. A rep too close to call passes,
+  since the camera is not exact and practice scores nothing.
 - **A rival's final score is fixed by the length of the match,** at 50%, 70% or 85% clean reps. Their
   pace only shapes the race on screen, so rushing never wins. A draw is not a win.
 - **English is the default language.** The choice is remembered on the device.

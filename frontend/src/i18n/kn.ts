@@ -141,5 +141,9 @@ export const kn: Messages = {
   watchFirst: "ಮೊದಲು ನೋಡಿ",
   doWithMe: "ಈಗ ನನ್ನ ಜೊತೆ ಒಂದು ಮಾಡಿ",
   notCounted: "ಇದು ಲೆಕ್ಕಕ್ಕಿಲ್ಲ.",
-  skipDemo: "ಬಿಟ್ಟು ಆರಂಭಿಸಿ",
+  skip: "ಬಿಟ್ಟುಬಿಡಿ",
+  continue: "ಮುಂದುವರಿಸಿ",
+  practiceGood: "ಸರಿಯಾಗಿದೆ!",
+  practiceAgain: "ಇನ್ನೂ ಸರಿಯಾಗಿಲ್ಲ. ಮತ್ತೆ ಮಾಡಿ.",
+  demoSetting: "ಪ್ರತಿ ವ್ಯಾಯಾಮದ ಮೊದಲು ಡೆಮೊ ತೋರಿಸಿ",
 };

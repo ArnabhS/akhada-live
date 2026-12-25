@@ -167,5 +167,7 @@ def test_a_demo_explains_the_move_before_the_round(sent):
 
     system, facts = prompt(demo=True)
     assert "sit back and down" in facts and "28 words" in system
-    system, facts = prompt(faults=["depth"])
-    assert "On the practice rep just now: did not go low enough" in facts and "16 words" in system
+    system, facts = prompt(demo=True, faults=["depth"])
+    assert "form was not right: did not go low enough" in facts and "one more try" in facts
+    system, facts = prompt()
+    assert "starts now" in facts and "16 words" in system

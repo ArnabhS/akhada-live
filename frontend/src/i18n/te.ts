@@ -141,5 +141,9 @@ export const te: Messages = {
   watchFirst: "ముందు చూడండి",
   doWithMe: "ఇప్పుడు నాతో ఒకటి చేయండి",
   notCounted: "ఇది లెక్కలోకి రాదు.",
-  skipDemo: "వదిలేసి మొదలుపెట్టండి",
+  skip: "వదిలేయండి",
+  continue: "కొనసాగించండి",
+  practiceGood: "సరిగ్గా చేశారు!",
+  practiceAgain: "ఇంకా సరిగ్గా లేదు. మళ్లీ చేయండి.",
+  demoSetting: "ప్రతి వ్యాయామానికి ముందు డెమో చూపించు",
 };

@@ -141,5 +141,9 @@ export const ml: Messages = {
   watchFirst: "ആദ്യം കാണൂ",
   doWithMe: "ഇനി എന്റെ കൂടെ ഒന്ന് ചെയ്യൂ",
   notCounted: "ഇത് എണ്ണില്ല.",
-  skipDemo: "ഒഴിവാക്കി തുടങ്ങൂ",
+  skip: "ഒഴിവാക്കുക",
+  continue: "തുടരുക",
+  practiceGood: "വളരെ ശരി!",
+  practiceAgain: "ശരിയായില്ല. വീണ്ടും ചെയ്യൂ.",
+  demoSetting: "ഓരോ വ്യായാമത്തിനും മുമ്പ് ഡെമോ കാണിക്കുക",
 };

@@ -139,7 +139,11 @@ export const en = {
   watchFirst: "Watch first",
   doWithMe: "Now do one with me",
   notCounted: "This one is not counted.",
-  skipDemo: "Skip and start",
+  skip: "Skip",
+  continue: "Continue",
+  practiceGood: "That's it! Good form.",
+  practiceAgain: "Not quite. Try again.",
+  demoSetting: "Show a demo before each exercise",
 };
 
 export type Messages = typeof en;

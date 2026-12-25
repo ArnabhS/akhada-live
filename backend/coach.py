@@ -63,7 +63,7 @@ class Moment(BaseModel):
     # Clean reps in a row with this one, or the run that this bad rep ended.
     combo: int = Field(default=0, ge=0, le=300)
     rival: Rival | None = None
-    # Before a round: explain the move while the figure on screen shows it.
+    # Before a round: explain the move or, with faults, how to fix the practice rep.
     demo: bool = False
 
     @property
@@ -102,7 +102,14 @@ def commentary_prompt(moment: Moment) -> tuple[str, str]:
         ]
     )
     exercise = EXERCISES[moment.exercise]
-    if moment.kind == "start" and moment.demo:
+    if moment.kind == "start" and moment.demo and moment.faults:
+        faults = "; ".join(FAULTS[fault] for fault in moment.faults)
+        facts = (
+            f"Facts: the player just did a practice rep of {exercise}, and the form was not right: {faults}. "
+            f"The right way: {HOW_TO[moment.exercise]}. "
+            "Task: in the first sentence, tell them kindly how to fix only that mistake. In the second, ask for one more try."
+        )
+    elif moment.kind == "start" and moment.demo:
         facts = (
             f"Facts: the player is about to learn {exercise}. How to do it: {HOW_TO[moment.exercise]}. "
             "Task: in the first sentence, give those steps as direct instructions, adding no other body position. "
@@ -110,9 +117,6 @@ def commentary_prompt(moment: Moment) -> tuple[str, str]:
         )
     elif moment.kind == "start":
         facts = f"Facts: a round of {moment.target} {exercise} starts now. Task: send the player off with excitement."
-        if moment.faults:
-            faults = "; ".join(FAULTS[fault] for fault in moment.faults)
-            facts += f" On the practice rep just now: {faults}. Remind them how to fix it."
     elif moment.kind == "rep":
         left = max(0, moment.target - moment.rep)
         facts = f"Facts: {exercise}, rep {moment.rep} of {moment.target} is done, {left} to go. "

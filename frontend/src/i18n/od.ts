@@ -141,5 +141,9 @@ export const od: Messages = {
   watchFirst: "ପ୍ରଥମେ ଦେଖନ୍ତୁ",
   doWithMe: "ଏବେ ମୋ ସହ ଗୋଟିଏ କରନ୍ତୁ",
   notCounted: "ଏହା ଗଣାଯିବ ନାହିଁ।",
-  skipDemo: "ଛାଡ଼ି ଆରମ୍ଭ କରନ୍ତୁ",
+  skip: "ଛାଡ଼ନ୍ତୁ",
+  continue: "ଆଗକୁ ବଢ଼ନ୍ତୁ",
+  practiceGood: "ଏକଦମ୍ ଠିକ୍!",
+  practiceAgain: "ଏପର୍ଯ୍ୟନ୍ତ ଠିକ୍ ହୋଇନାହିଁ। ପୁଣି କରନ୍ତୁ।",
+  demoSetting: "ପ୍ରତି ବ୍ୟାୟାମ ପୂର୍ବରୁ ଡେମୋ ଦେଖାନ୍ତୁ",
 };

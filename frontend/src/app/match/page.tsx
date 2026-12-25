@@ -4,9 +4,9 @@ import { Check as CheckIcon, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useEffectEvent, useRef, useState } from "react";
+import { AskDrona } from "@/components/ask-drona";
 import { Athlete } from "@/components/athlete";
 import { CommentaryCard } from "@/components/commentary-card";
-import { Drona } from "@/components/drona";
 import { useLanguage } from "@/components/language-provider";
 import { LanguageRow } from "@/components/language-picker";
 import { askUmpire } from "@/lib/api";
@@ -14,6 +14,7 @@ import { COMBO_AT, tally } from "@/match/combo";
 import { nextRounds, type Round, type RoundResult } from "@/match/history";
 import { findRival, rivalFinal, rivalNow } from "@/match/rivals";
 import { useCommentator } from "@/match/use-commentator";
+import { useDemoSetting } from "@/match/use-demo-setting";
 import { saveMatch, useMatches } from "@/match/use-matches";
 import { CHECKS, type Check } from "@/tracking/exercises";
 import type { Rep } from "@/tracking/rep-counter";
@@ -23,10 +24,12 @@ import { loadTracker, useTracker } from "@/tracking/use-tracker";
 const REST_SECONDS = 15;
 // The demo lasts until the commentator has explained the move, within these limits.
 const DEMO_SECONDS = { least: 6, most: 14 };
+// After a correct practice rep the round starts by itself, as the player may be far from the phone.
+const CONTINUE_SECONDS = 5;
 
 /**
- * Each round goes demo (watch the move), together (one practice rep with the figure),
- * then playing. Only reps in `playing` count.
+ * Each round goes demo (watch the move), together (practise with the figure until one rep
+ * has the right form), then playing. Only reps in `playing` count.
  */
 type Phase = "ready" | "loading" | "demo" | "together" | "playing" | "rest" | "done";
 /** `clean` is null while the umpire is deciding. */
@@ -40,13 +43,6 @@ const cleanCount = (reps: ScoredRep[]) => reps.filter((rep) => rep.clean).length
 
 const clock = (seconds: number) =>
   `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
-
-/** The most frequent fault so far, or the first thing to watch in this exercise. */
-function checkForDrona(reps: ScoredRep[], exercise: Round["exercise"]): Check {
-  const faults = reps.flatMap((rep) => rep.faults).filter((check) => CHECKS[exercise].includes(check));
-  const count = (check: Check) => faults.filter((fault) => fault === check).length;
-  return [...CHECKS[exercise]].sort((a, b) => count(b) - count(a))[0];
-}
 
 function toResult(round: Round, reps: ScoredRep[]): RoundResult {
   const faults: RoundResult["faults"] = {};
@@ -79,10 +75,12 @@ function LiveMatch() {
   const [seconds, setSeconds] = useState(0);
   const [restLeft, setRestLeft] = useState(REST_SECONDS);
   const [demoFor, setDemoFor] = useState(0);
-  const [practiceFaults, setPracticeFaults] = useState<Check[] | null>(null);
+  const [demoOn, setDemoOn] = useDemoSetting();
+  // What was wrong with the latest practice rep. Empty means the form was right.
+  const [practice, setPractice] = useState<Check[] | null>(null);
+  const [continueIn, setContinueIn] = useState(CONTINUE_SECONDS);
   const [ruling, setRuling] = useState<Ruling | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [askingDrona, setAskingDrona] = useState(false);
 
   const rounds = plan ?? nextRounds(matches);
   const round = rounds[roundIndex];
@@ -91,12 +89,8 @@ function LiveMatch() {
   const rival = findRival(useSearchParams().get("vs"), matches);
   const totalTarget = rounds.reduce((sum, item) => sum + item.target, 0);
   // Nothing to show on the form chips until the umpire has ruled.
-  // Before the first rep they show how the practice rep went.
-  const lastRep = reps.length
-    ? reps.at(-1)?.clean === null
-      ? undefined
-      : reps.at(-1)
-    : practiceFaults && { faults: practiceFaults };
+  const lastRep = reps.at(-1)?.clean === null ? undefined : reps.at(-1);
+  const practiced = practice?.length === 0;
   const moving = phase === "together" || phase === "playing";
   const tracking = moving && !paused && camera === "on";
   const { inView, failed: trackerFailed } = useTracker({
@@ -145,8 +139,10 @@ function LiveMatch() {
   function startRound(index: number, from: Round[]) {
     setRoundIndex(index);
     setRuling(null);
+    if (!demoOn) return startCounting(index, from);
     setPaused(false);
-    setPracticeFaults(null);
+    setPractice(null);
+    setContinueIn(CONTINUE_SECONDS);
     setDemoFor(0);
     setPhase("demo");
     const { exercise, target } = from[index];
@@ -156,22 +152,30 @@ function LiveMatch() {
     );
   }
 
-  /** Starts counting, after the practice rep or when the player skips it. */
-  function startCounting(faults: Check[] = []) {
+  /** Starts counting: after a correct practice rep, or when the player skips the demo. */
+  function startCounting(index = roundIndex, from = rounds) {
     setPaused(false);
-    setPracticeFaults(faults.length ? faults : null);
     setPhase("playing");
-    const { exercise, target } = round;
+    const { exercise, target } = from[index];
     // The rival is introduced once, before the first round.
-    const intro = roundIndex === 0 ? race(0) : undefined;
+    const intro = index === 0 ? race(0) : undefined;
     void commentator.say(
-      { kind: "start", exercise, target, rep: 0, clean: 0, faults, combo: 0, rival: intro },
+      { kind: "start", exercise, target, rep: 0, clean: 0, faults: [], combo: 0, rival: intro },
       true,
     );
   }
 
+  /** A close call passes: the camera could be wrong, and practice scores nothing. */
+  function handlePractice(faults: Check[]) {
+    if (practiced) return;
+    setPractice(faults);
+    if (!faults.length) return;
+    const { exercise, target } = round;
+    void commentator.say({ kind: "start", demo: true, exercise, target, rep: 0, clean: 0, faults, combo: 0 });
+  }
+
   function handleRep({ faults, closeCall }: Rep) {
-    if (phase === "together") return startCounting(faults);
+    if (phase === "together") return handlePractice(faults);
     if (reps.length >= round.target) return;
     const index = roundIndex;
     const { exercise, target } = round;
@@ -240,6 +244,12 @@ function LiveMatch() {
       setDemoFor(demoFor + 1);
       const explained = demoFor >= DEMO_SECONDS.least && !commentator.speaking;
       if (explained || demoFor >= DEMO_SECONDS.most) setPhase("together");
+      return;
+    }
+    if (phase === "together") {
+      if (!practiced) return;
+      if (continueIn > 1) setContinueIn(continueIn - 1);
+      else startCounting();
       return;
     }
     if (phase !== "rest") return;
@@ -313,15 +323,6 @@ function LiveMatch() {
   const { run } = tally(scored.flat());
   const doubled = run >= COMBO_AT;
   const broken = cameraLost || trackerFailed;
-
-  function openDrona() {
-    if (canPause) setPaused(true);
-    setAskingDrona(true);
-  }
-  function closeDrona() {
-    setAskingDrona(false);
-    setPaused(false);
-  }
 
   const backIcon = (
     <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden className="fill-none stroke-ink" strokeWidth="2.5" strokeLinecap="round">
@@ -428,7 +429,6 @@ function LiveMatch() {
                 <li key={check}>{t(`advice_${check}`)}</li>
               ))}
             </ul>
-            <SkipButton onClick={() => startCounting()} label={t("skipDemo")} />
           </div>
         )}
 
@@ -437,16 +437,18 @@ function LiveMatch() {
             <div className="ground absolute top-3 right-3 w-[34%] rounded-[18px] border-2 border-green p-1.5">
               <Athlete exercise={round.exercise} className="w-full" />
             </div>
-            <div className="absolute inset-x-3 bottom-3 flex items-center gap-3 rounded-[22px] bg-mitti/90 p-3">
-              <div className="min-w-0 flex-1">
-                <p role="status" className="text-[1.2rem] leading-tight font-extrabold text-green">
-                  {t(inView ? "doWithMe" : "stepBack")}
-                </p>
-                <p className="mt-0.5 text-sm leading-tight">{t("notCounted")}</p>
-              </div>
-              <div className="max-w-[42%]">
-                <SkipButton onClick={() => startCounting()} label={t("skipDemo")} />
-              </div>
+            <div
+              role="status"
+              className={`absolute inset-x-3 bottom-3 rounded-[22px] p-3 text-center leading-tight ${
+                practiced ? "bg-green text-white" : practice && inView ? "bg-clay text-white" : "bg-mitti/90"
+              }`}
+            >
+              <p className="text-[1.3rem] leading-tight font-extrabold">
+                {t(practiced ? "practiceGood" : !inView ? "stepBack" : practice ? "practiceAgain" : "doWithMe")}
+              </p>
+              {!practiced && inView && (
+                <p className="mt-1">{practice ? t(`advice_${practice[0]}`) : t("notCounted")}</p>
+              )}
             </div>
           </>
         )}
@@ -558,20 +560,43 @@ function LiveMatch() {
         muted={commentator.muted}
         onToggleMuted={commentator.toggleMuted}
       />
-      <LanguageRow />
+      {phase === "demo" || phase === "together" ? (
+        <div className="flex shrink-0 gap-2.5">
+          <button
+            type="button"
+            onClick={() => startCounting()}
+            className="press min-h-13 min-w-0 flex-1 rounded-[18px] border border-line bg-sand px-3 text-[1.05rem] leading-tight font-bold"
+          >
+            {t("skip")}
+          </button>
+          <button
+            type="button"
+            onClick={() => startCounting()}
+            disabled={!practiced}
+            className="press min-h-13 min-w-0 flex-1 rounded-[18px] bg-green px-3 text-[1.05rem] leading-tight font-extrabold text-white disabled:bg-sand disabled:text-muted"
+          >
+            {t("continue")}
+            {practiced && ` (${continueIn})`}
+          </button>
+        </div>
+      ) : (
+        <LanguageRow />
+      )}
+      {!inMatch && (
+        <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-3 rounded-[18px] bg-white px-4 py-2 leading-tight font-bold">
+          <span className="min-w-0 flex-1">{t("demoSetting")}</span>
+          <input
+            type="checkbox"
+            role="switch"
+            checked={demoOn}
+            onChange={(event) => setDemoOn(event.target.checked)}
+            className="h-6 w-6 shrink-0 accent-green"
+          />
+        </label>
+      )}
 
       <div className="flex shrink-0 gap-2.5">
-        <button
-          type="button"
-          onClick={openDrona}
-          disabled={phase === "loading" || phase === "done"}
-          className="press flex min-h-15 min-w-0 flex-1 items-center justify-center gap-2.5 rounded-[20px] bg-clay px-3 text-[1.2rem] leading-tight font-extrabold text-white disabled:bg-muted"
-        >
-          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden className="shrink-0 fill-none stroke-current" strokeWidth="2.5" strokeLinecap="round">
-            <path d="M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM5 11a7 7 0 0014 0M12 18v3" />
-          </svg>
-          {t("askDrona")}
-        </button>
+        <AskDrona />
         {canPause && (
           <button
             type="button"
@@ -583,21 +608,6 @@ function LiveMatch() {
         )}
       </div>
 
-      {askingDrona && (
-        <Drona check={checkForDrona(scored.flat(), round.exercise)} inMatch={canPause} onClose={closeDrona} />
-      )}
     </div>
-  );
-}
-
-function SkipButton({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="press min-h-12 max-w-full shrink-0 rounded-[18px] border border-line bg-sand px-4 text-[1.05rem] leading-tight font-bold"
-    >
-      {label}
-    </button>
   );
 }

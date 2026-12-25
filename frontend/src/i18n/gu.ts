@@ -141,5 +141,9 @@ export const gu: Messages = {
   watchFirst: "પહેલાં જુઓ",
   doWithMe: "હવે એક મારી સાથે કરો",
   notCounted: "આ ગણાશે નહીં.",
-  skipDemo: "છોડીને શરૂ કરો",
+  skip: "છોડો",
+  continue: "આગળ વધો",
+  practiceGood: "એકદમ બરાબર!",
+  practiceAgain: "હજી બરાબર નથી. ફરી કરો.",
+  demoSetting: "દરેક કસરત પહેલાં ડેમો બતાવો",
 };

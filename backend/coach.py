@@ -29,7 +29,21 @@ FAULTS: dict[str, str] = {
 }
 
 
+RIVALS: dict[str, str] = {
+    "chhotu": "Chhotu Chela, a cheeky beginner who blames luck",
+    "bijli": "Bijli Bai, a lightning-quick show-off",
+    "rustam": "Rustam, a proud old champion of few words",
+}
+
 COMBO_AT = 5  # the same number as in frontend/src/match/combo.ts
+
+
+class Rival(BaseModel):
+    """The bot rival's clean reps in the whole match, and the player's own."""
+
+    id: Literal["chhotu", "bijli", "rustam"]
+    clean: int = Field(ge=0, le=300)
+    player: int = Field(ge=0, le=300)
 
 
 class Moment(BaseModel):
@@ -42,6 +56,7 @@ class Moment(BaseModel):
     faults: list[Check] = Field(default_factory=list, max_length=3)
     # Clean reps in a row with this one, or the run that this bad rep ended.
     combo: int = Field(default=0, ge=0, le=300)
+    rival: Rival | None = None
 
     @property
     def on_fire(self) -> bool:
@@ -100,7 +115,22 @@ def commentary_prompt(moment: Moment) -> tuple[str, str]:
         )
     else:
         facts = f"Facts: the whole match is over with {moment.clean} clean reps. Task: close the show and congratulate the player."
-    return system, facts
+    return system, facts + _rival_facts(moment)
+
+
+def _rival_facts(moment: Moment) -> str:
+    rival = moment.rival
+    if not rival:
+        return ""
+    name = RIVALS[rival.id]
+    if moment.kind == "start":
+        return f" The player is up against a made-up bot rival: {name}. Name the rival."
+    score = f"{rival.player} clean reps for the player, {rival.clean} for the rival"
+    if moment.kind == "matchOver":
+        result = "The player beat" if rival.player > rival.clean else "The player did not beat"
+        return f" {result} the bot rival {name}: {score}. Say who won and name the rival."
+    lead = "ahead of" if rival.player > rival.clean else "behind" if rival.player < rival.clean else "level with"
+    return f" In the whole match the player is {lead} the bot rival {name}: {score}. You may mention the race."
 
 
 def umpire_question(call: CloseCall) -> dict[str, str]:

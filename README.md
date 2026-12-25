@@ -17,6 +17,8 @@ is nothing to install and no account to create.
 - **Third umpire** for reps too close to call.
 - **Combo.** A clean rep is worth 10 points. From the fifth in a row it is worth 20 and the
   commentator gets louder. A bad rep ends the run.
+- **Rival ladder.** Beat Chhotu Chela, Bijli Bai and Rustam in order. They are bots, and each beaten
+  one opens the next. Points also raise your rank, from Chela to Hind Kesari.
 - **Scorecard, streak and record** from your own matches, saved on your device. Targets rise
   when a round goes well.
 
@@ -103,6 +105,8 @@ numbers and fixed names, such as "squats, rep 7, knees". Matches are kept in the
 - **A miss of up to 12 degrees goes to the umpire,** because the camera itself is not exact. If the
   umpire cannot be reached, the rep is not counted as clean.
 - **Commentary drops lines it cannot keep up with,** so the voice never falls behind the body.
+- **A rival's final score is fixed by the length of the match,** at 50%, 70% or 85% clean reps. Their
+  pace only shapes the race on screen, so rushing never wins. A draw is not a win.
 - **English is the default language.** The choice is remembered on the device.
 - **Interface text was machine-written** and still needs checking by fluent speakers.
 - **Body tracking files are served by us,** not a CDN: MediaPipe Pose Landmarker (Apache 2.0).

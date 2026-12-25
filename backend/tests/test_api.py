@@ -142,3 +142,17 @@ def test_a_run_of_clean_reps_is_called_louder(sent):
     assert "ended a run of 6" in facts and loudness == 1
     facts, loudness = call(faults=[])  # an older page that does not send a combo
     assert "in a row" not in facts and loudness == 1
+
+
+def test_the_rival_is_named_and_only_known_rivals_are_allowed(sent):
+    client = make_client(sent)
+
+    def facts(**change):
+        client.post("/api/commentary", json={**REP, "faults": [], **change})
+        return json.loads(sent[-1].content)["messages"][1]["content"]
+
+    assert "behind the bot rival Bijli Bai" in facts(rival={"id": "bijli", "clean": 9, "player": 6})
+    assert "The player beat the bot rival Rustam" in facts(kind="matchOver", rival={"id": "rustam", "clean": 23, "player": 24})
+    assert "did not beat" in facts(kind="matchOver", rival={"id": "rustam", "clean": 23, "player": 23})
+    refused = client.post("/api/commentary", json={**REP, "rival": {"id": "say anything", "clean": 1, "player": 1}})
+    assert refused.status_code == 422

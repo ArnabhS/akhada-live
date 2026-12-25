@@ -1,5 +1,6 @@
 import type { Check, Exercise } from "@/tracking/exercises";
 import type { CloseCall } from "@/tracking/rep-counter";
+import type { RivalId } from "@/match/rivals";
 import type { LanguageCode } from "./languages";
 
 export type Moment = {
@@ -12,6 +13,8 @@ export type Moment = {
   faults: Check[];
   /** Clean reps in a row with this one, or the run that this bad rep ended. */
   combo: number;
+  /** The bot rival and their clean reps in the whole match, with the player's own. */
+  rival?: { id: RivalId; clean: number; player: number };
 };
 
 export type ProductStatus = { product: string; model: string; ok: boolean; detail: string; ms: number };

@@ -2,8 +2,8 @@
 
 import { Check as CheckIcon, X } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useEffectEvent, useRef, useState } from "react";
 import { Athlete } from "@/components/athlete";
 import { CommentaryCard } from "@/components/commentary-card";
 import { Drona } from "@/components/drona";
@@ -12,6 +12,7 @@ import { LanguageRow } from "@/components/language-picker";
 import { askUmpire } from "@/lib/api";
 import { COMBO_AT, tally } from "@/match/combo";
 import { nextRounds, type Round, type RoundResult } from "@/match/history";
+import { findRival, rivalFinal, rivalNow } from "@/match/rivals";
 import { useCommentator } from "@/match/use-commentator";
 import { saveMatch, useMatches } from "@/match/use-matches";
 import { CHECKS, type Check } from "@/tracking/exercises";
@@ -48,6 +49,14 @@ function toResult(round: Round, reps: ScoredRep[]): RoundResult {
 }
 
 export default function MatchPage() {
+  return (
+    <Suspense>
+      <LiveMatch />
+    </Suspense>
+  );
+}
+
+function LiveMatch() {
   const { language, t } = useLanguage();
   const router = useRouter();
   const matches = useMatches();
@@ -70,6 +79,9 @@ export default function MatchPage() {
   const rounds = plan ?? nextRounds(matches);
   const round = rounds[roundIndex];
   const reps = scored[roundIndex];
+  // `?vs=` names a rival from the ladder. Locked ones are ignored.
+  const rival = findRival(useSearchParams().get("vs"), matches);
+  const totalTarget = rounds.reduce((sum, item) => sum + item.target, 0);
   // Nothing to show on the form chips until the umpire has ruled.
   const lastRep = reps.at(-1)?.clean === null ? undefined : reps.at(-1);
   const tracking = phase === "playing" && !paused && camera === "on";
@@ -89,6 +101,12 @@ export default function MatchPage() {
         : loadFailed || trackerFailed
           ? t("trackerFailed")
           : null;
+
+  /** Both sides' clean reps in the whole match, for the commentator. */
+  const race = (player: number, over = false) =>
+    rival
+      ? { id: rival.id, player, clean: over ? rivalFinal(rival, totalTarget) : rivalNow(rival, totalTarget, seconds) }
+      : undefined;
 
   async function begin() {
     commentator.unlock();
@@ -116,7 +134,12 @@ export default function MatchPage() {
     setPaused(false);
     setPhase("playing");
     const { exercise, target } = from[index];
-    void commentator.say({ kind: "start", exercise, target, rep: 0, clean: 0, faults: [], combo: 0 }, true);
+    // The rival is introduced once, before the first round.
+    const intro = index === 0 ? race(0) : undefined;
+    void commentator.say(
+      { kind: "start", exercise, target, rep: 0, clean: 0, faults: [], combo: 0, rival: intro },
+      true,
+    );
   }
 
   function handleRep({ faults, closeCall }: Rep) {
@@ -144,6 +167,7 @@ export default function MatchPage() {
           clean: earlier + (clean ? 1 : 0),
           faults: isRoundOver ? [] : found,
           combo: clean || isRoundOver ? run : tally(before).run,
+          rival: race(cleanCount(before) + (clean ? 1 : 0), isLast),
         },
         // Reaching double points is worth interrupting for.
         isRoundOver || run === COMBO_AT,
@@ -225,7 +249,14 @@ export default function MatchPage() {
     savedRef.current = true;
     const played = rounds.map((item, i) => toResult(item, scored[i])).filter((item) => item.reps > 0);
     const { best, points } = tally(scored.flat());
-    if (played.length) saveMatch({ at: new Date().toISOString(), rounds: played, points, bestCombo: best });
+    if (played.length)
+      saveMatch({
+        at: new Date().toISOString(),
+        rounds: played,
+        points,
+        bestCombo: best,
+        rival: rival ? { id: rival.id, clean: rivalFinal(rival, totalTarget) } : undefined,
+      });
   });
   useEffect(() => {
     if (phase !== "done" || !settled) return;
@@ -272,7 +303,7 @@ export default function MatchPage() {
             {backIcon}
           </button>
         ) : (
-          <Link href="/" aria-label={t("backToToday")} className={backStyle}>
+          <Link href={rival ? "/ladder" : "/"} aria-label={t(rival ? "rivalLadder" : "backToToday")} className={backStyle}>
             {backIcon}
           </Link>
         )}
@@ -291,6 +322,20 @@ export default function MatchPage() {
           {live && t("live")} {clock(seconds)}
         </p>
       </header>
+
+      {rival && (
+        <div className="flex shrink-0 gap-1.5 text-white" role="group" aria-label={t("fight", { name: t(rival.id) })}>
+          <p className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-[14px] bg-clay px-3.5 py-1.5 leading-tight font-extrabold">
+            {t("you")} <span className="text-xl tabular-nums">{cleanCount(scored.flat())}</span>
+          </p>
+          <p className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-[14px] bg-green px-3.5 py-1.5 leading-tight font-extrabold">
+            {t(rival.id)}
+            <span className="text-xl tabular-nums">
+              {phase === "done" ? rivalFinal(rival, totalTarget) : rivalNow(rival, totalTarget, seconds)}
+            </span>
+          </p>
+        </div>
+      )}
 
       <div className="ground relative min-h-72 flex-1 overflow-hidden rounded-[28px]">
         <video
@@ -315,6 +360,11 @@ export default function MatchPage() {
             ) : (
               <>
                 <Athlete exercise={round.exercise} className="min-h-0 w-full flex-1" />
+                {rival && (
+                  <p className="mt-2 leading-snug font-bold text-clay">
+                    {t("needMore", { name: t(rival.id), n: rivalFinal(rival, totalTarget) })}
+                  </p>
+                )}
                 <p className="mt-2 text-lg leading-snug font-bold">{t("cameraIntro")}</p>
               </>
             )}

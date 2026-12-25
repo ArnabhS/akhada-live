@@ -52,7 +52,7 @@ export default function ScoresPage() {
 
   return (
     <div className="flex flex-1 flex-col gap-3.5">
-      <PageTitle title={t(won ? "matchWon" : "lastMatch")} note={formatDate(last.at)} />
+      <PageTitle title={last.rival ? t(won ? "beatRival" : "lostTo", { name: t(last.rival.id) }) : t(won ? "matchWon" : "lastMatch")} note={formatDate(last.at)} />
 
       <section className="relative flex min-h-[210px] items-center justify-center gap-6 overflow-hidden rounded-[28px] bg-panel px-4">
         <svg viewBox="0 0 160 160" role="img" aria-label={`${t("cleanForm")}: ${percent}%`} className="w-40 min-w-0 shrink">
@@ -129,6 +129,12 @@ export default function ScoresPage() {
             </span>
           </li>
         ))}
+        {last.rival && (
+          <li className="flex items-baseline justify-between gap-3 py-2.5 leading-tight">
+            <span className="font-bold text-clay">{t(last.rival.id)}</span>
+            <span className="text-muted">{t("cleanReps", { n: last.rival.clean })}</span>
+          </li>
+        )}
       </ul>
 
       <Link href="/duel" className={`mt-auto ${action}`}>

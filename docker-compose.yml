@@ -1,0 +1,29 @@
+# docker compose up --build, then open http://localhost:3000
+# Keys come from .env or .env.local in this folder. See .env.example.
+services:
+  backend:
+    build: ./backend
+    env_file:
+      - path: .env
+        required: false
+      - path: .env.local
+        required: false
+    environment:
+      TRUSTED_PROXY_HOPS: "1" # the frontend's nginx
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000" # for `npm run dev`; the frontend does not need it
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 5s
+      retries: 10
+
+  frontend:
+    build: ./frontend
+    environment:
+      PORT: "3000"
+      BACKEND_URL: http://backend:8000
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy

@@ -1,0 +1,47 @@
+# Render Blueprint: New > Blueprint > pick this repo. Render cannot run docker-compose.yml,
+# so this file creates the same two services from the same two Dockerfiles.
+# Render asks for SARVAM_API_KEY once, when the Blueprint is created.
+services:
+  - type: web
+    name: akhada-live-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: CALLS_PER_MINUTE
+        value: "40"
+      - key: CALLS_PER_DAY
+        value: "3000"
+      - key: PROXY_SECRET # shared with the frontend, so nobody can call this service directly
+        generateValue: true
+      - key: TRUSTED_PROXY_HOPS # Render, then our nginx, then Render again
+        value: "3"
+
+  - type: web
+    name: akhada-live
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./frontend/Dockerfile
+    dockerContext: ./frontend
+    healthCheckPath: /
+    envVars:
+      - key: PORT
+        value: "3000"
+      - key: BACKEND_URL # free services cannot use Render's private network
+        fromService:
+          type: web
+          name: akhada-live-api
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: PROXY_SECRET
+        fromService:
+          type: web
+          name: akhada-live-api
+          envVarKey: PROXY_SECRET

@@ -39,7 +39,7 @@ trying the app without a camera is not built yet either.
 | Bulbul | `bulbul:v4-flash` | Speaks it, with one voice per language |
 | Sarvam Prism | `sarvam-prism` | Third umpire: is a borderline rep clean, and how sure |
 | Saaras | `saaras:v4` | Planned: hears the player talk to Drona, in mixed language too ("my knee hurts", "make it shorter"), so the match can change. Today: connection check only |
-| Mayura | `mayura:v1` | Planned: puts the name and form tips of an exercise the player adds into their chosen language. Today: connection check only |
+| Mayura | `mayura:v1` | Backup commentator: if Sarvam-105B fails or takes over 6 seconds, Mayura puts a plain English line into the player's language, in all 10 Indian languages. Planned: the name and form tips of exercises the player adds |
 
 Languages: Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia
 and English.
@@ -110,6 +110,9 @@ the browser.
   and returned an empty line.
 - **A miss of up to 12 degrees goes to the umpire,** because the camera itself is not exact. If the
   umpire cannot be reached, the rep is not counted as clean.
+- **Mayura backs up the commentary; it does not write it.** We tried it on real lines. Translating from
+  English was about three times slower and mixed in English words, and subtitles in English sometimes
+  reversed a form tip ("keep them in" for "keep them out"). Short, plain English lines translate well.
 - **Commentary drops lines it cannot keep up with,** so the voice never falls behind the body.
 - **Practice needs one rep with the right form.** The round then starts by itself after 5 seconds,
   because the player may be too far from the phone to tap Continue. A rep too close to call passes,

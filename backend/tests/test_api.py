@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import json
 from uuid import uuid4
@@ -66,9 +67,10 @@ def test_umpire_reports_how_sure_it_is(sent):
 
 
 def test_empty_line_and_bad_key_are_readable(sent):
-    empty = make_client(sent, {"/v2/chat/completions": {"choices": [{"message": {"content": None}}]}})
+    no_backup = {"/translate": httpx.Response(500, json={})}
+    empty = make_client(sent, {"/v2/chat/completions": {"choices": [{"message": {"content": None}}]}, **no_backup})
     assert empty.post("/api/commentary", json=REP).json() == {"detail": "Sarvam returned an empty line."}
-    refused = make_client(sent, {"/v2/chat/completions": httpx.Response(403, json={"error": {"message": "Invalid key"}})})
+    refused = make_client(sent, {"/v2/chat/completions": httpx.Response(403, json={"error": {"message": "Invalid key"}}), **no_backup})
     response = refused.post("/api/commentary", json=REP)
     assert (response.status_code, response.json()["detail"]) == (502, "Sarvam returned 403: Invalid key")
 
@@ -171,3 +173,38 @@ def test_a_demo_explains_the_move_before_the_round(sent):
     assert "form was not right: did not go low enough" in facts and "one more try" in facts
     system, facts = prompt()
     assert "starts now" in facts and "16 words" in system
+
+
+def test_mayura_steps_in_when_no_line_can_be_written(sent):
+    down = {"/v2/chat/completions": httpx.Response(500, json={}), "/translate": {"translated_text": "घुटने बाहर रखें।"}}
+    client = make_client(sent, down)
+    for _ in range(2):
+        line = client.post("/api/commentary", json=REP).json()
+        assert line["text"] == "घुटने बाहर रखें।"
+    assert client.get(f"/api/speech/{line['id']}").content == b"mp3"
+
+    asked = [json.loads(request.content) for request in sent if request.url.path == "/translate"]
+    assert len(asked) == 1  # the second time it is remembered
+    assert (asked[0]["input"], asked[0]["mode"]) == ("Keep your knees wide apart.", "formal")
+    # English needs no translation.
+    assert client.post("/api/commentary", json={**REP, "language": "en-IN"}).json()["text"]== "Keep your knees wide apart."
+
+
+def test_mayura_is_not_used_while_lines_are_being_written(sent):
+    make_client(sent).post("/api/commentary", json=REP)
+    assert [request.url.path for request in sent] == ["/v2/chat/completions"]
+
+
+def test_a_slow_line_is_replaced(sent, monkeypatch):
+    async def slow(*_):
+        await asyncio.sleep(5)
+
+    monkeypatch.setattr("backend.main.CHAT_SECONDS", 0.01)
+    monkeypatch.setattr(Sarvam, "chat", slow)
+    assert make_client(sent).post("/api/commentary", json=REP).json()["text"] == "शुरू"
+
+
+def test_the_first_error_is_shown_when_both_fail(sent):
+    down = {"/v2/chat/completions": httpx.Response(402, json={}), "/translate": httpx.Response(500, json={})}
+    reply = make_client(sent, down).post("/api/commentary", json=REP)
+    assert reply.status_code == 502 and "402" in reply.json()["detail"]

@@ -142,6 +142,38 @@ def commentary_prompt(moment: Moment) -> tuple[str, str]:
     return system, facts + _rival_facts(moment)
 
 
+# Plain English lines for when Sarvam-105B cannot write one. Mayura puts them into the player's
+# language. Keep them short and literal: it garbles slang, and a wrong form tip could hurt someone.
+BACKUP_HOW_TO: dict[str, str] = {
+    "squats": "Stand with your feet apart. Bend your knees and sit down low. Then stand up.",
+    "jumpingJacks": "Jump and spread your feet. Raise both hands above your head. Then jump back.",
+    "armRaises": "Stand straight. Raise both arms above your head. Then lower them slowly.",
+}
+BACKUP_TIPS: dict[str, str] = {
+    "depth": "Bend your knees more and go lower.",
+    "back": "Lift your chest and keep your back straight.",
+    "knees": "Keep your knees wide apart.",
+    "hands": "Raise both hands above your head.",
+    "feet": "Jump with your feet wider apart.",
+    "height": "Raise your arms straight up.",
+    "elbows": "Keep your elbows straight.",
+}
+BACKUP_LINES: dict[str, str] = {
+    "start": "Get ready. Let's begin!",
+    "rep": "Very good! Keep going.",
+    "roundOver": "This round is complete. Take some rest.",
+    "matchOver": "The match is complete. Well done!",
+}
+
+
+def backup_line(moment: Moment) -> str:
+    if moment.kind in ("start", "rep") and moment.faults:
+        return BACKUP_TIPS[moment.faults[0]]
+    if moment.demo:
+        return BACKUP_HOW_TO[moment.exercise]
+    return BACKUP_LINES[moment.kind]
+
+
 def _rival_facts(moment: Moment) -> str:
     rival = moment.rival
     if not rival:

@@ -69,7 +69,7 @@ Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, O
 
 - Keep interface strings in one file per language under `frontend/src/i18n/`.
 - Confirm each language's Sarvam code and Bulbul support in the docs before wiring it up. If Bulbul does not support one, swap it for a supported language and tell the user.
-- Commentary is generated directly in the chosen language by Sarvam-105B, in the style of a local sports commentator, not translated from English.
+- Commentary is generated directly in the chosen language by Sarvam-105B, in the style of a local sports commentator, not translated from English. Only if that fails or is too slow does Mayura translate a fixed, plain English line as a backup. Do not translate commentary into other languages: tests showed it can reverse a form tip.
 
 ## Design
 
@@ -121,7 +121,7 @@ These are what set the app apart. They are built in the later phases, not Phase 
 
 Both the user and Drona can add exercises. An exercise is data, not code: name, body part, tracked joint angle, start and end thresholds, up to three form checks chosen from a fixed list, default reps.
 
-- **User adds:** types or says a name (for example "lunges"). Sarvam-105B fills the definition as JSON using only supported joints and checks. Validate it; reject anything else.
+- **User adds:** types or says a name (for example "lunges"). Sarvam-105B fills the definition as JSON using only supported joints and checks. Validate it; reject anything else. Mayura translates its name and form tips into the chosen language.
 - **Teach by doing:** the user performs 2 slow reps and the app sets the thresholds from them.
 - **Drona adds or swaps:** suggests from the definitions when the user is tired, in pain or improving. The user confirms before it changes the match.
 - Exercises the camera cannot judge reliably (floor work, weights, holds) are offered as timer or manual count, and say so on screen.

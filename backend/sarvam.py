@@ -89,13 +89,13 @@ class Sarvam:
         )
         return data.get("transcript") or ""
 
-    async def translate(self, text: str, source: str, target: str) -> str:
+    async def translate(self, text: str, source: str, target: str, mode: str = "modern-colloquial") -> str:
         data = await self._post(
             "/translate",
             json={
                 "input": text,
                 "model": "mayura:v1",
-                "mode": "modern-colloquial",
+                "mode": mode,
                 "source_language_code": source,
                 "target_language_code": target,
             },

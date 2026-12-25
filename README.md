@@ -34,6 +34,8 @@ sample numbers and says so.
 
 - **Talk to Drona, the coach.** Say "my knee hurts" or "make it shorter" in your own language. Saaras
   hears it, Sarvam-105B decides what to change, and Bulbul answers. Pain always stops the exercise.
+- **Workout diary.** After a match, say how it went. Sarvam Dictate turns it into a tidy note, and Drona
+  reads it before planning your next match.
 - **Drona steps in.** The same mistake twice in a row pauses the count and shows the right position.
 - **Dangal, live duels.** Share a link and race a friend for 60 seconds. Only clean reps score, and only
   rep counts are sent, never video. Ghost mode lets you race your own best run.
@@ -52,6 +54,7 @@ sample numbers and says so.
 | Bulbul | `bulbul:v4-flash` | Speaks it, with one voice per language |
 | Sarvam Prism | `sarvam-prism` | Third umpire: is a borderline rep clean, and how sure |
 | Saaras | `saaras:v4` | Planned: hears the player talk to Drona, in mixed language too ("my knee hurts", "make it shorter"), so the match can change. Today: connection check only |
+| Sarvam Dictate | `dictate-v1-2026-11-05` | Planned, not called yet: turns what the player says after a match into a tidy diary note for Drona |
 | Mayura | `mayura:v1` | Backup commentator: if Sarvam-105B fails or takes over 6 seconds, Mayura puts a plain English line into the player's language, in all 10 Indian languages. Planned: the name and form tips of exercises the player adds |
 
 Languages: Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia

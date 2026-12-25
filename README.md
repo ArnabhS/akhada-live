@@ -5,7 +5,10 @@ the camera counts your reps and checks your form while an AI commentator calls t
 
 Built for the Sarvam AI year-end hackathon, "Hit the Gym" track.
 
-**Live link:** not deployed yet.
+**Live link:** https://akhada-live.onrender.com
+
+Open it on a phone or laptop, allow the camera, and stand where your whole body is in view. There
+is nothing to install and no account to create.
 
 ## What works
 
@@ -41,7 +44,9 @@ docker compose up --build
 Open http://localhost:3000. The page http://localhost:3000/status tests every Sarvam product.
 Rep counting works without a key; only the commentary and umpire need one.
 
-A phone needs an `https` link to allow the camera, so use the live link there.
+A phone needs an `https` link to allow the camera, so use the
+[live link](https://akhada-live.onrender.com) there. Its
+[status page](https://akhada-live.onrender.com/status) shows whether each Sarvam product is working.
 
 ## How it is built
 
@@ -57,7 +62,7 @@ nginx forwards `/api` to the backend, so the browser sees one address.
 | `POST /api/commentary` | One line for a workout moment |
 | `GET /api/speech/{id}` | Audio for a line written above |
 | `POST /api/umpire` | A decision on a close rep |
-| `POST /api/status` | Tests each Sarvam product once |
+| `POST /api/status` | Tests each Sarvam product, and reuses a full pass for 5 minutes |
 
 To work on the code without rebuilding: `docker compose up backend`, then `npm install && npm run dev` in `frontend/`.
 

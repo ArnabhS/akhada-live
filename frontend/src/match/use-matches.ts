@@ -9,7 +9,7 @@ const NONE: Match[] = [];
 
 let cached: { saved: string | null; matches: Match[] } = { saved: null, matches: NONE };
 
-function currentMatches(): Match[] {
+export function currentMatches(): Match[] {
   const saved = readSetting(STORAGE_KEY);
   if (saved !== cached.saved) cached = { saved, matches: parseMatches(saved) };
   return cached.matches;

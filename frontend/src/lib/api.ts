@@ -1,6 +1,7 @@
 import type { Check, Exercise } from "@/tracking/exercises";
 import type { CloseCall } from "@/tracking/rep-counter";
 import type { RivalId } from "@/match/rivals";
+import type { Board, Score } from "@/match/tournament";
 import type { LanguageCode } from "./languages";
 
 export type Moment = {
@@ -23,6 +24,14 @@ export type ProductStatus = { product: string; model: string; ok: boolean; detai
 
 const TIMEOUT_MS = 25_000;
 
+export class ApiError extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
 async function call(path: string, body?: object, signal?: AbortSignal): Promise<Response> {
   const timeout = AbortSignal.timeout(TIMEOUT_MS);
   const response = await fetch(`/api/${path}`, {
@@ -33,7 +42,7 @@ async function call(path: string, body?: object, signal?: AbortSignal): Promise<
   });
   if (!response.ok) {
     const data = await response.json().catch(() => null);
-    throw new Error(typeof data?.detail === "string" ? data.detail : `The server answered ${response.status}.`);
+    throw new ApiError(typeof data?.detail === "string" ? data.detail : `The server answered ${response.status}.`, response.status);
   }
   return response;
 }
@@ -54,4 +63,26 @@ export async function askUmpire(
 
 export async function checkProducts(): Promise<ProductStatus[]> {
   return (await call("status", {})).json();
+}
+
+/** The tournament board, or null while there is none. */
+export async function getBoard(device: string | null): Promise<Board | null> {
+  const { open, ...board } = await (await call("tournament", { device })).json();
+  return open ? board : null;
+}
+
+export async function suggestName(): Promise<string> {
+  return (await (await call("tournament/name", {})).json()).name;
+}
+
+export async function joinTournament(device: string, name: string): Promise<{ name: string }> {
+  return (await call("tournament/join", { device, name })).json();
+}
+
+export async function leaveTournament(device: string): Promise<void> {
+  await call("tournament/leave", { device });
+}
+
+export async function sendScore(device: string, score: Score): Promise<void> {
+  await call("tournament/score", { device, ...score });
 }

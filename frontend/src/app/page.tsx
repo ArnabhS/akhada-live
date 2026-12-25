@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Athlete } from "@/components/athlete";
+import { Gada } from "@/components/gada";
 import { useLanguage } from "@/components/language-provider";
 import { TopBar } from "@/components/top-bar";
 import { nextRounds, recordClean } from "@/match/history";
@@ -70,6 +71,14 @@ export default function TodayPage() {
         className="press mt-3 flex min-h-12 items-center justify-center rounded-[18px] bg-green px-4 py-2 text-center text-[1.05rem] leading-tight font-extrabold text-white"
       >
         {nextRival ? t("rankAndRival", { rank, name: t(nextRival.id) }) : t("ladderDone", { rank })}
+      </Link>
+
+      <Link
+        href="/tournament"
+        className="press mt-3 flex min-h-12 items-center justify-center gap-2.5 rounded-[18px] bg-sand px-4 py-2 text-center text-[1.05rem] leading-tight font-extrabold"
+      >
+        <Gada className="h-6 w-6 shrink-0 text-clay" />
+        {t("weeklyTournament")}
       </Link>
 
       <section className="mt-3 flex items-center gap-3 rounded-[18px] border border-line px-4 py-3">

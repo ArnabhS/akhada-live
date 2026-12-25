@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useLanguage } from "@/components/language-provider";
+import { Gada } from "@/components/gada";
 import { Logo } from "@/components/logo";
 import { NoteCard } from "@/components/note-card";
 import { PageTitle } from "@/components/top-bar";
@@ -9,6 +10,7 @@ import { webLanguage } from "@/lib/languages";
 import { cleanPercent, isWon, matchPoints, topFault, totalClean } from "@/match/history";
 import { beatRival } from "@/match/rivals";
 import { useMatches } from "@/match/use-matches";
+import { useEntry } from "@/match/use-tournament";
 
 const SHOWN = 5;
 const RING = 2 * Math.PI * 70;
@@ -26,6 +28,7 @@ export default function ScoresPage() {
   const { language, t } = useLanguage();
   const matches = useMatches();
   const [last, previous] = matches;
+  const entry = useEntry();
 
   if (!last) {
     return (
@@ -138,6 +141,13 @@ export default function ScoresPage() {
         )}
       </ul>
 
+      <Link
+        href="/tournament"
+        className="press flex min-h-14 shrink-0 items-center gap-3 rounded-[20px] bg-green px-4 py-2 text-[1.05rem] leading-tight font-extrabold text-white"
+      >
+        <Gada className="h-7 w-7 shrink-0" />
+        {t(entry ? "seePlace" : "joinTournament")}
+      </Link>
       <Link href="/share" className={`mt-auto ${action}`}>
         {t(beatRival(last) ? "shareWin" : "shareScore")}
       </Link>

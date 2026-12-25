@@ -20,6 +20,12 @@ server {
     proxy_connect_timeout 75s;
     proxy_read_timeout 90s;
     client_max_body_size 16k;
+
+    # Voice clips for Drona.
+    location = /api/hear {
+      client_max_body_size 1m;
+      proxy_pass ${BACKEND_URL};
+    }
   }
 
   location /_next/static/ {

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Akhada Live: Share card</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&display=swap">
+<style>
+body{margin:0;font-family:'Anek Latin',system-ui,sans-serif;color:#2B1608;background:#F6E7D3}
+a{color:#14584A;text-decoration:none}a:hover{color:#A3361A}
+button{font-family:inherit;cursor:pointer}
+.rise{animation:rise .6s ease-out both}
+@keyframes rise{from{opacity:0;transform:translateY(20px)}}
+@media (prefers-reduced-motion:reduce){.rise{animation:none}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F6E7D3;display:flex;flex-direction:column;padding:20px 16px 16px;gap:12px;overflow:hidden">
+  <h1 style="margin:0;font-size:40px;line-height:1;font-weight:800;font-stretch:80%;text-transform:uppercase">Share your win</h1>
+  <div class="rise" style="border-radius:28px;background:#A3361A;color:#FFFFFF;padding:28px 24px;display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center">
+    <div style="font-size:18px;font-weight:800;font-stretch:115%">AKHADA LIVE</div>
+    <div style="font-size:26px;font-weight:800">I beat Chhotu Chela</div>
+    <div style="font-size:150px;font-weight:800;line-height:1">24</div>
+    <div style="font-size:20px;font-weight:700">clean reps. Can you?</div>
+    <div style="margin-top:8px;padding:8px 16px;border-radius:999px;background:#F6E7D3;color:#2B1608;font-size:15px;font-weight:700">akhada-live.onrender.com</div>
+  </div>
+  <div style="color:#6B4E3A;text-align:center">Sample card. No camera image is included.</div>
+  <button style="margin-top:auto;height:60px;border:0;border-radius:20px;background:#14584A;color:#FFFFFF;font-size:19px;font-weight:800">Share card</button>
+  <a href="Ladder.dc.html" style="height:44px;display:flex;align-items:center;justify-content:center;font-size:16px">See the rival ladder</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {}
+</script>
+</body>
+</html>

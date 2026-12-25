@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Akhada Live: Rival ladder</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&display=swap">
+<style>
+body{margin:0;font-family:'Anek Latin',system-ui,sans-serif;color:#2B1608;background:#F6E7D3}
+a{color:#14584A;text-decoration:none}a:hover{color:#A3361A}
+button{font-family:inherit;cursor:pointer}
+.rise{animation:rise .6s ease-out both}
+@keyframes rise{from{opacity:0;transform:translateY(20px)}}
+@media (prefers-reduced-motion:reduce){.rise{animation:none}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F6E7D3;display:flex;flex-direction:column;padding:20px 16px 16px;gap:12px;overflow:hidden">
+  <div><h1 style="margin:0;font-size:44px;line-height:1;font-weight:800;font-stretch:80%;text-transform:uppercase">Rival ladder</h1><div style="color:#6B4E3A">Your rank: Chela. 240 of 500 points to Pehelwan.</div></div>
+  <div style="height:14px;border-radius:7px;background:#EBD3B2"><div style="width:48%;height:14px;border-radius:7px;background:#14584A"></div></div>
+  <div class="rise" style="animation-delay:0s;border-radius:22px;background:#EBD3B2;color:#2B1608;padding:14px 16px;display:flex;align-items:center;gap:12px">
+    <div style="flex-grow:1"><div style="font-size:21px;font-weight:800">Rustam</div><div style="font-size:15px">"Come back when your knees behave."</div></div>
+    <div style="font-size:14px;font-weight:800;text-transform:uppercase">Locked</div>
+  </div>
+  <div class="rise" style="animation-delay:.1s;border-radius:22px;background:#A3361A;color:#FFFFFF;padding:14px 16px;display:flex;align-items:center;gap:12px">
+    <div style="flex-grow:1"><div style="font-size:21px;font-weight:800">Bijli Bai</div><div style="font-size:15px">"Blink and I am five reps ahead."</div></div>
+    <div style="font-size:14px;font-weight:800;text-transform:uppercase">Next</div>
+  </div>
+  <div class="rise" style="animation-delay:.2s;border-radius:22px;background:#FFFFFF;color:#2B1608;padding:14px 16px;display:flex;align-items:center;gap:12px">
+    <div style="flex-grow:1"><div style="font-size:21px;font-weight:800">Chhotu Chela</div><div style="font-size:15px">"You got lucky, that is all!"</div></div>
+    <div style="font-size:14px;font-weight:800;text-transform:uppercase">Beaten</div>
+  </div>
+  <div style="border-radius:22px;border:2px dashed #A3361A;padding:12px 16px"><div style="font-size:13px;font-weight:800;color:#A3361A;text-transform:uppercase">Daily challenge</div><div style="font-size:18px;font-weight:700">10 clean squats in a row</div></div>
+  <div style="border-radius:22px;background:#FFFFFF;padding:12px 16px"><div style="font-size:13px;font-weight:800;color:#A3361A;text-transform:uppercase">Next unlock at Pehelwan</div><div style="font-size:18px;font-weight:700">Village announcer voice</div></div>
+  <a href="Match.dc.html" style="margin-top:auto;height:60px;display:flex;align-items:center;justify-content:center;border-radius:20px;background:#A3361A;color:#FFFFFF;font-size:19px;font-weight:800">Fight Bijli Bai</a>
+  <a href="Main.dc.html" style="height:44px;display:flex;align-items:center;justify-content:center;font-size:16px">Back to today</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {}
+</script>
+</body>
+</html>

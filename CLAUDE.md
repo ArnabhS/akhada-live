@@ -6,9 +6,9 @@ The habit loop is the product: a daily "match" chosen for the user, automatic re
 
 It is built as a mobile-first web app (installable as a PWA) so evaluators can open one link in a browser and try it without signing up.
 
-## Current phase: Phase 1 only
+## Phase 1 (first release)
 
-**Build only Phase 1 now. Do not start later phases until the user asks.**
+**Phase 1 is live. Build items under "Later work" only when the user asks.**
 
 Phase 1 goal: a deployed app with all three screens on mock data, plus a proven connection to the Sarvam APIs. The user needs this to show progress at the hackathon checkpoint.
 
@@ -109,6 +109,38 @@ These are what set the app apart. They are built in the later phases, not Phase 
 - In a battle, do not pause; give a short cue, and the bad rep does not score.
 - After the match: name the most frequent fault and add a drill for it to the next match.
 
+## Talking to Drona by voice
+
+- Push to talk. Saaras transcribes (mixed language is fine), Sarvam-105B returns a structured action, and Bulbul speaks the reply. All calls go through the backend service.
+- Allowed actions: pause, resume, rest, swap exercise, fewer reps, end match, answer a question, add exercise.
+- Pain, dizziness or injury: stop the exercise at once. Offer a swap that avoids that body part, or end the match. Suggest a doctor if it continues. Never diagnose.
+- Show what was heard and what will change, so a wrong transcription can be corrected. Always have buttons as a fallback.
+
+## Dynamic exercises
+
+Both the user and Drona can add exercises. An exercise is data, not code: name, body part, tracked joint angle, start and end thresholds, up to three form checks chosen from a fixed list, default reps.
+
+- **User adds:** types or says a name (for example "lunges"). Sarvam-105B fills the definition as JSON using only supported joints and checks. Validate it; reject anything else.
+- **Teach by doing:** the user performs 2 slow reps and the app sets the thresholds from them.
+- **Drona adds or swaps:** suggests from the definitions when the user is tired, in pain or improving. The user confirms before it changes the match.
+- Exercises the camera cannot judge reliably (floor work, weights, holds) are offered as timer or manual count, and say so on screen.
+- Start with a built-in library of about 8 definitions. Save custom ones in `localStorage`.
+
+## Game layer
+
+Points come from clean reps only, never from speed. Screens: `design/Match.dc.html`, `design/Ladder.dc.html`, `design/Share.dc.html`.
+
+- **Combo:** 5 clean reps in a row doubles points (x2) and the commentator gets louder. A bad rep resets it.
+- **Gada meter:** clean reps fill it. When full, a 10-second power round counts double.
+- **Rival ladder:** three bot rivals in order: Chhotu Chela, Bijli Bai, Rustam. Each has a pace, a personality and short teasing lines. Beating one unlocks the next. Never insult body, weight or appearance.
+- **Share card:** image with rival beaten, clean reps and the live link. No camera image, no names. Use the Web Share API, with a download fallback.
+- **Ranks:** Chela, Pehelwan (500 points), Ustaad of the Akhada (1500), Hind Kesari (4000).
+- **Daily challenge:** one per day, for example 10 clean squats in a row.
+- **Unlockable commentator voices:** radio voice, village announcer. Use only speakers listed in the Sarvam docs.
+- Save progress in `localStorage`.
+
+**Build order:** combo, rival ladder, share card, then gada meter, ranks, daily challenge, voices.
+
 ## How the real thing will work (for later phases)
 
 - **Body tracking:** MediaPipe Pose Landmarker in the browser gives joint positions per frame. Video never leaves the device.
@@ -122,13 +154,15 @@ These are what set the app apart. They are built in the later phases, not Phase 
 - **Third umpire:** for a borderline rep, send a text summary of the joint angles to Sarvam Prism for a valid or not-valid decision with a probability, and show it.
 - **Sample mode:** a recorded sample clip that runs through the same pipeline, so an evaluator can try everything without turning on a camera.
 
-## Later phases (do not build yet)
+## Later work (build only when the user asks)
 
-- **Phase 2:** body tracking, rep counting and form checks for the three exercises; real scorecard.
-- **Phase 3:** commentary engine with the cached phrase bank and live lines; Drona coach interventions; sample mode.
-- **Phase 4:** Dangal ghost mode, then live two-player rooms.
-- **Phase 5:** talking to the coach by voice; third umpire with Prism; streaks and records.
-- **Phase 6:** polish; demo video; README update; product feedback notes for Sarvam.
+Check what already exists before starting an item.
+
+1. Game layer: combo, rival ladder, share card.
+2. Commentary engine with the cached phrase bank and live lines; Drona coach interventions; voice talk-back.
+3. Dynamic exercises; sample mode.
+4. Dangal ghost mode, then live two-player rooms.
+5. Third umpire with Prism; streaks and records; polish; demo video; README update; product feedback notes for Sarvam.
 
 ## Working rules
 

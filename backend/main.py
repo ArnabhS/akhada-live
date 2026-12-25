@@ -10,20 +10,46 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 
-from .coach import CloseCall, Moment, commentary_prompt, umpire_question
+from .coach import CloseCall, Moment, backup_line, commentary_prompt, umpire_question
 from .languages import LANGUAGES
 from .limits import Limits
 from .sarvam import Sarvam, SarvamError
 
 MAX_KEPT_LINES = 500
+LOUD = 1.6  # Bulbul takes 0.1 to 2.5; 1.0 is normal
 STATUS_KEPT_SECONDS = 300
+CHAT_SECONDS = 6  # a line later than this is stale; it normally takes under one second
 
 
 def create_app(sarvam: Sarvam | None = None) -> FastAPI:
     client = sarvam or Sarvam()
     limits = Limits()
     # Speech is only made for lines written here, so nobody can send their own text.
-    lines: OrderedDict[str, tuple[str, str]] = OrderedDict()
+    lines: OrderedDict[str, tuple[str, str, float]] = OrderedDict()
+
+    # The backup lines are fixed, so each needs translating only once per language.
+    translated_lines: dict[tuple[str, str], str] = {}
+
+    async def write_line(moment: Moment) -> str:
+        """Sarvam-105B writes the line. If it cannot, Mayura translates a plain one."""
+        try:
+            async with asyncio.timeout(CHAT_SECONDS):
+                return await client.chat(*commentary_prompt(moment))
+        except (SarvamError, TimeoutError) as error:
+            failure = error if isinstance(error, SarvamError) else SarvamError(504, "Sarvam took too long to answer.")
+        plain = backup_line(moment)
+        if moment.language == "en-IN":
+            return plain
+        key = (plain, moment.language)
+        if key not in translated_lines:
+            try:
+                translated = await client.translate(plain, "en-IN", moment.language, mode="formal")
+            except SarvamError:
+                raise failure from None
+            if not translated:
+                raise failure
+            translated_lines[key] = translated
+        return translated_lines[key]
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -56,9 +82,9 @@ def create_app(sarvam: Sarvam | None = None) -> FastAPI:
     @app.post("/api/commentary")
     async def commentary(moment: Moment, request: Request) -> dict[str, str]:
         limits.spend(request)
-        text = await client.chat(*commentary_prompt(moment))
+        text = await write_line(moment)
         line_id = secrets.token_urlsafe(12)
-        lines[line_id] = (text[:400], moment.language)
+        lines[line_id] = (text[:400], moment.language, LOUD if moment.on_fire else 1.0)
         while len(lines) > MAX_KEPT_LINES:
             lines.popitem(last=False)
         return {"id": line_id, "text": text}
@@ -68,8 +94,8 @@ def create_app(sarvam: Sarvam | None = None) -> FastAPI:
         if line_id not in lines:
             raise HTTPException(404, "That line is no longer available.")
         limits.spend(request)
-        text, language = lines[line_id]
-        audio = await client.speak(text, language, LANGUAGES[language].speaker)
+        text, language, loudness = lines[line_id]
+        audio = await client.speak(text, language, LANGUAGES[language].speaker, loudness)
         return Response(audio, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
     @app.post("/api/umpire")

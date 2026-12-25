@@ -13,11 +13,13 @@
 body{margin:0;font-family:'Anek Latin','Anek Devanagari','Anek Tamil',system-ui,sans-serif;color:#2B1608;background:#F6E7D3}
 a{color:#14584A;text-decoration:none}a:hover{color:#A3361A}
 button{font-family:inherit;cursor:pointer}
+.pop{animation:pop 1.2s ease-in-out infinite}
+@keyframes pop{50%{transform:scale(1.08)}}
 .dot{animation:blink 1s ease-in-out infinite}
 @keyframes blink{50%{opacity:.25}}
 .bar{animation:bar .7s ease-in-out infinite alternate;transform-origin:center}
 @keyframes bar{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
-@media (prefers-reduced-motion:reduce){.dot,.bar{animation:none}}
+@media (prefers-reduced-motion:reduce){.dot,.bar,.pop{animation:none}}
 </style>
 </helmet>
 <div style="width:390px;height:844px;box-sizing:border-box;background:#F6E7D3;display:flex;flex-direction:column;gap:12px;padding:16px 16px 18px;overflow:hidden">
@@ -38,6 +40,11 @@ button{font-family:inherit;cursor:pointer}
       <circle cx="200" cy="360" r="8" fill="#14584A"></circle>
     </svg>
     <div style="position:absolute;left:16px;top:12px;text-shadow:0 2px 12px #F6E7D3"><div style="font-size:96px;line-height:.95;font-weight:800;color:#14584A">{{ reps }}</div><div style="font-size:15px">of 12 clean reps</div></div>
+    <div class="pop" style="position:absolute;right:12px;top:12px;text-align:center;padding:8px 14px;border-radius:16px;background:#A3361A;color:#FFFFFF"><div style="font-size:30px;font-weight:800;line-height:1">x{{ mult }}</div><div style="font-size:12px;font-weight:700">{{ combo }} in a row</div></div>
+    <div style="position:absolute;right:16px;top:104px;width:34px;display:flex;flex-direction:column;align-items:center;gap:6px">
+      <svg width="30" height="30" viewBox="0 0 64 64" role="img" aria-label="Gada meter"><path d="M32 33L14 52" stroke="#2B1608" stroke-width="8" stroke-linecap="round"></path><circle cx="40" cy="25" r="17" fill="#2B1608"></circle></svg>
+      <div style="width:14px;height:200px;border-radius:7px;background:#D9BE97;display:flex;align-items:flex-end;overflow:hidden"><div style="width:14px;height:{{ power }}px;background:#E8A020"></div></div>
+    </div>
     <div style="position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:8px;justify-content:center;font-size:14px;font-weight:700">
       <span style="padding:7px 14px;border-radius:999px;background:{{ depthBg }};color:{{ depthFg }}">Depth</span>
       <span style="padding:7px 14px;border-radius:999px;background:#14584A;color:#FFFFFF">Back straight</span>
@@ -91,6 +98,9 @@ class Component extends DCLogic {
     const good = d > 0.75;
     return {
       reps: reps,
+      combo: reps - 2,
+      mult: reps - 2 >= 5 ? 2 : 1,
+      power: Math.round(200 * reps / 12),
       clock: '01:' + String(59 - Math.floor(t / 12) % 60).padStart(2, '0'),
       body: 'M200 360L' + knee.join(' ') + 'L' + hip.join(' ') + 'L' + sh.join(' ') + 'L' + elbow.join(' ') + 'L' + hand.join(' '),
       kneeX: knee[0], kneeY: knee[1], hipX: hip[0], hipY: hip[1], shX: sh[0], shY: sh[1],

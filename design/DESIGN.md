@@ -9,10 +9,12 @@ They are design references, not code to paste. Markup and inline styles are insi
 | File | Screen |
 |---|---|
 | Main.dc.html | Today |
-| Match.dc.html | Live match |
+| Match.dc.html | Live match, with combo badge and gada meter |
 | Ustad.dc.html | Drona, the coach (the file name is old; call him Drona everywhere) |
 | Scores.dc.html | Scorecard |
 | Duel.dc.html | Dangal duel |
+| Ladder.dc.html | Rival ladder, rank, daily challenge, unlocks |
+| Share.dc.html | Share card |
 | Logo.dc.html | Logo (gada with sound waves) and colours |
 
 ## Colours

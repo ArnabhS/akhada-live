@@ -13,14 +13,38 @@ is nothing to install and no account to create.
 ## What works
 
 - **Rep counting and form checks** for squats, jumping jacks and arm raises, from the camera.
+- **A demo before every exercise.** The figure shows the move while the commentator explains it.
+  Then you practise with it: Continue unlocks once a rep has the right form, and a wrong rep tells
+  you what to fix. Practice reps are not counted. Skip any demo, or turn them off before a match.
 - **Live commentary** written and spoken as you move, in 10 Indian languages and English.
 - **Third umpire** for reps too close to call.
+- **Combo.** A clean rep is worth 10 points. From the fifth in a row it is worth 20 and the
+  commentator gets louder. A bad rep ends the run.
+- **Rival ladder.** Beat Chhotu Chela, Bijli Bai and Rustam in order. They are bots, and each beaten
+  one opens the next. Points also raise your rank, from Chela to Hind Kesari.
+- **Share card.** A picture with the rival you beat, your clean reps and the live link. It is made on
+  the device from words and numbers only, never from the camera.
 - **Scorecard, streak and record** from your own matches, saved on your device. Targets rise
   when a round goes well.
 
-**Shown as a preview:** the Dangal duel screen uses sample numbers and says so. Drona, the coach,
-shows the right position for your most frequent fault, but voice questions and practice reps are
-not built yet. Neither is a sample mode for trying the app without a camera.
+## Coming soon
+
+None of this is built yet. Where the app already has a place for it, it says "Coming soon" or shows
+sample numbers and says so.
+
+- **Talk to Drona, the coach.** Say "my knee hurts" or "make it shorter" in your own language. Saaras
+  hears it, Sarvam-105B decides what to change, and Bulbul answers. Pain always stops the exercise.
+- **Workout diary.** After a match, say how it went. Sarvam Dictate turns it into a tidy note, and Drona
+  reads it before planning your next match.
+- **Drona steps in.** The same mistake twice in a row pauses the count and shows the right position.
+- **Dangal, live duels.** Share a link and race a friend for 60 seconds. Only clean reps score, and only
+  rep counts are sent, never video. Ghost mode lets you race your own best run.
+- **Your own exercises.** Name one, or show the app two slow reps. Sarvam-105B fills in the rules and
+  Mayura translates the name and form tips.
+- **Sample mode.** Try the whole app without a camera.
+- **More game.** A gada (mace) meter that fills with clean reps and starts a power round, a daily
+  challenge, and new commentator voices to unlock.
+- **Instant commentary.** Common lines prepared in advance, so they play with no wait.
 
 ## Sarvam products used
 
@@ -29,8 +53,9 @@ not built yet. Neither is a sample mode for trying the app without a camera.
 | Sarvam-105B | `sarvam-105b` | Writes each commentary line |
 | Bulbul | `bulbul:v4-flash` | Speaks it, with one voice per language |
 | Sarvam Prism | `sarvam-prism` | Third umpire: is a borderline rep clean, and how sure |
-| Saaras | `saaras:v4` | Connection check only, until the voice coach is built |
-| Mayura | `mayura:v1` | Connection check only |
+| Saaras | `saaras:v4` | Planned: hears the player talk to Drona, in mixed language too ("my knee hurts", "make it shorter"), so the match can change. Today: connection check only |
+| Sarvam Dictate | `dictate-v1-2026-11-05` | Planned, not called yet: turns what the player says after a match into a tidy diary note for Drona |
+| Mayura | `mayura:v1` | Backup commentator: if Sarvam-105B fails or takes over 6 seconds, Mayura puts a plain English line into the player's language, in all 10 Indian languages. Planned: the name and form tips of exercises the player adds |
 
 Languages: Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia
 and English.
@@ -89,7 +114,8 @@ The look is the Mitti (akhada clay) theme. The screens it follows and its colour
 ## Privacy
 
 Camera video is handled on the device and is never uploaded or saved. The backend receives only
-numbers and fixed names, such as "squats, rep 7, knees". Matches are kept in the browser.
+numbers and fixed names, such as "squats, rep 7, knees". Matches and settings are kept in
+the browser.
 
 ## Decisions
 
@@ -100,7 +126,15 @@ numbers and fixed names, such as "squats, rep 7, knees". Matches are kept in the
   and returned an empty line.
 - **A miss of up to 12 degrees goes to the umpire,** because the camera itself is not exact. If the
   umpire cannot be reached, the rep is not counted as clean.
+- **Mayura backs up the commentary; it does not write it.** We tried it on real lines. Translating from
+  English was about three times slower and mixed in English words, and subtitles in English sometimes
+  reversed a form tip ("keep them in" for "keep them out"). Short, plain English lines translate well.
 - **Commentary drops lines it cannot keep up with,** so the voice never falls behind the body.
+- **Practice needs one rep with the right form.** The round then starts by itself after 5 seconds,
+  because the player may be too far from the phone to tap Continue. A rep too close to call passes,
+  since the camera is not exact and practice scores nothing.
+- **A rival's final score is fixed by the length of the match,** at 50%, 70% or 85% clean reps. Their
+  pace only shapes the race on screen, so rushing never wins. A draw is not a win.
 - **English is the default language.** The choice is remembered on the device.
 - **Interface text was machine-written** and still needs checking by fluent speakers.
 - **Body tracking files are served by us,** not a CDN: MediaPipe Pose Landmarker (Apache 2.0).

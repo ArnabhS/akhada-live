@@ -6,6 +6,7 @@ import { Athlete } from "@/components/athlete";
 import { useLanguage } from "@/components/language-provider";
 import { TopBar } from "@/components/top-bar";
 import { nextRounds, recordClean } from "@/match/history";
+import { ladder, standing } from "@/match/rivals";
 import { useMatches } from "@/match/use-matches";
 
 export default function TodayPage() {
@@ -15,6 +16,8 @@ export default function TodayPage() {
   const record = recordClean(matches);
   const [shown, setShown] = useState(0);
   const current = rounds[shown];
+  const nextRival = ladder(matches).find(({ state }) => state === "next")?.rival;
+  const rank = t(`rank_${standing(matches).rank.id}`);
   // About three seconds a rep, plus the rests between rounds.
   const minutes = Math.max(1, Math.round((rounds.reduce((sum, r) => sum + r.target, 0) * 3 + 60) / 60));
 
@@ -60,6 +63,13 @@ export default function TodayPage() {
           <path d="M6 3l15 9-15 9z" />
         </svg>
         {t("startMatch")}
+      </Link>
+
+      <Link
+        href="/ladder"
+        className="press mt-3 flex min-h-12 items-center justify-center rounded-[18px] bg-green px-4 py-2 text-center text-[1.05rem] leading-tight font-extrabold text-white"
+      >
+        {nextRival ? t("rankAndRival", { rank, name: t(nextRival.id) }) : t("ladderDone", { rank })}
       </Link>
 
       <section className="mt-3 flex items-center gap-3 rounded-[18px] border border-line px-4 py-3">

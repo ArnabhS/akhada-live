@@ -1,11 +1,16 @@
 import type { Check, Exercise } from "../tracking/exercises.ts";
+import { REP_POINTS } from "./combo.ts";
+import type { RivalId } from "./rivals.ts";
 
 export type Round = { exercise: Exercise; target: number };
 export type RoundResult = Round & { reps: number; clean: number; faults: Partial<Record<Check, number>> };
-/** `at` is when the match ended, as an ISO time. */
-export type Match = { at: string; rounds: RoundResult[] };
+/** `at` is when the match ended, as an ISO time. Matches saved before points existed have none. */
+export type Match = { at: string; rounds: RoundResult[]; points?: number; bestCombo?: number; rival?: { id: RivalId; clean: number } };
 
-export const MAX_KEPT = 100;
+// Points and the ladder are worked out from these, so keep plenty.
+export const MAX_KEPT = 1000;
+
+const RIVAL_IDS: RivalId[] = ["chhotu", "bijli", "rustam"];
 
 const FIRST_TARGETS: Round[] = [
   { exercise: "squats", target: 8 },
@@ -21,6 +26,9 @@ export const totalClean = (match: Match) => sum(match, "clean");
 export const cleanPercent = (match: Match) =>
   totalReps(match) ? Math.round((totalClean(match) / totalReps(match)) * 100) : 0;
 
+export const matchPoints = (match: Match) =>
+  Number.isFinite(match.points) ? match.points! : totalClean(match) * REP_POINTS;
+
 /** Reads saved matches, newest first. Anything damaged is skipped. */
 export function parseMatches(saved: string | null): Match[] {
   try {
@@ -35,6 +43,8 @@ export function parseMatches(saved: string | null): Match[] {
             FIRST_TARGETS.some(({ exercise }) => exercise === round?.exercise) &&
             [round.target, round.reps, round.clean].every(Number.isFinite),
         ),
+    ).map(({ rival, ...match }) =>
+      rival && RIVAL_IDS.includes(rival.id) && Number.isFinite(rival.clean) ? { ...match, rival } : match,
     );
   } catch {
     return [];
@@ -72,8 +82,9 @@ export function recordClean(matches: Match[]): number {
   return Math.max(0, ...matches.map(totalClean));
 }
 
-/** Every planned round was played to its target. */
+/** The rival was beaten or, without one, every planned round was played to its target. */
 export const isWon = (match: Match) =>
+  match.rival ? totalClean(match) > match.rival.clean :
   match.rounds.length === FIRST_TARGETS.length && match.rounds.every((round) => round.reps >= round.target);
 
 /** The form fault that came up most often in a match. */

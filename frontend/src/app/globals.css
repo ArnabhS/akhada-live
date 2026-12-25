@@ -68,11 +68,11 @@ body {
   /* Today */
   .rise { animation: rise 0.5s ease-out both; }
   .glow { animation: glow 2.2s ease-in-out infinite; }
-  .arm-l, .arm-r, .leg-l, .leg-r { animation: 1.3s ease-in-out infinite alternate; }
-  .arm-l { transform-origin: 150px 80px; animation-name: al; }
-  .arm-r { transform-origin: 190px 80px; animation-name: ar; }
-  .leg-l { transform-origin: 158px 150px; animation-name: ll; }
-  .leg-r { transform-origin: 182px 150px; animation-name: lr; }
+  /* Name and length together: the build drops the length from a shorthand without a name. */
+  .arm-l { transform-origin: 150px 80px; animation: al 1.3s ease-in-out infinite alternate; }
+  .arm-r { transform-origin: 190px 80px; animation: ar 1.3s ease-in-out infinite alternate; }
+  .leg-l { transform-origin: 158px 150px; animation: ll 1.3s ease-in-out infinite alternate; }
+  .leg-r { transform-origin: 182px 150px; animation: lr 1.3s ease-in-out infinite alternate; }
   .raise-l { transform-origin: 150px 80px; animation: raise-l 1.6s ease-in-out infinite alternate; }
   .raise-r { transform-origin: 190px 80px; animation: raise-r 1.6s ease-in-out infinite alternate; }
 

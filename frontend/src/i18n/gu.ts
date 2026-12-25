@@ -97,4 +97,6 @@ export const gu: Messages = {
   duelLine: "તમે બે રેપ આગળ! બોટ ડગમગે છે અને ફક્ત દસ સેકન્ડ બાકી છે!",
   inviteFriend: "લિંકથી મિત્રને બોલાવો",
   rematch: "ઘોસ્ટ સાથે ફરી લડો",
+  inARow: "સળંગ {n}",
+  pointsWon: "+{n} પોઇન્ટ",
 };

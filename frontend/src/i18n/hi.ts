@@ -97,4 +97,6 @@ export const hi: Messages = {
   duelLine: "आप दो रेप आगे निकल गए! बॉट लड़खड़ा रहा है और बस दस सेकंड बाकी हैं!",
   inviteFriend: "लिंक से दोस्त को बुलाएँ",
   rematch: "घोस्ट से फिर भिड़ें",
+  inARow: "लगातार {n}",
+  pointsWon: "+{n} अंक",
 };

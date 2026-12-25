@@ -124,3 +124,21 @@ def test_a_full_pass_is_reused(sent):
     client = make_client(sent)
     assert client.post("/api/status").json() == client.post("/api/status").json()
     assert len(sent) == 5
+
+
+def test_a_run_of_clean_reps_is_called_louder(sent):
+    client = make_client(sent)
+
+    def call(**change):
+        sent.clear()
+        line = client.post("/api/commentary", json={**REP, **change}).json()
+        client.get(f"/api/speech/{line['id']}")
+        chat, speech = (json.loads(request.content) for request in sent)
+        return chat["messages"][1]["content"], speech["loudness"]
+
+    facts, loudness = call(faults=[], combo=6)
+    assert "6 clean reps in a row" in facts and loudness > 1
+    facts, loudness = call(faults=["knees"], combo=6)
+    assert "ended a run of 6" in facts and loudness == 1
+    facts, loudness = call(faults=[])  # an older page that does not send a combo
+    assert "in a row" not in facts and loudness == 1

@@ -10,6 +10,8 @@ export type Moment = {
   target: number;
   clean: number;
   faults: Check[];
+  /** Clean reps in a row with this one, or the run that this bad rep ended. */
+  combo: number;
 };
 
 export type ProductStatus = { product: string; model: string; ok: boolean; detail: string; ms: number };

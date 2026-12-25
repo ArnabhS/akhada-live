@@ -15,6 +15,8 @@ is nothing to install and no account to create.
 - **Rep counting and form checks** for squats, jumping jacks and arm raises, from the camera.
 - **Live commentary** written and spoken as you move, in 10 Indian languages and English.
 - **Third umpire** for reps too close to call.
+- **Combo.** A clean rep is worth 10 points. From the fifth in a row it is worth 20 and the
+  commentator gets louder. A bad rep ends the run.
 - **Scorecard, streak and record** from your own matches, saved on your device. Targets rise
   when a round goes well.
 

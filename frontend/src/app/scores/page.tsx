@@ -6,7 +6,7 @@ import { Logo } from "@/components/logo";
 import { NoteCard } from "@/components/note-card";
 import { PageTitle } from "@/components/top-bar";
 import { webLanguage } from "@/lib/languages";
-import { cleanPercent, isWon, topFault, totalClean } from "@/match/history";
+import { cleanPercent, isWon, matchPoints, topFault, totalClean } from "@/match/history";
 import { useMatches } from "@/match/use-matches";
 
 const SHOWN = 5;
@@ -79,8 +79,9 @@ export default function ScoresPage() {
         <div className="min-w-0">
           <p className="score text-[4rem] text-clay">{totalClean(last)}</p>
           <p className="leading-tight text-muted">{t("cleanRepsLabel")}</p>
+          <p className="mt-2 leading-tight font-extrabold">{t("pointsWon", { n: matchPoints(last) })}</p>
           {previous && (
-            <p className={`mt-2 leading-tight font-extrabold ${change < 0 ? "text-clay" : "text-green"}`}>
+            <p className={`mt-1 leading-tight font-extrabold ${change < 0 ? "text-clay" : "text-green"}`}>
               {t("vsLast", { n: change > 0 ? `+${change}` : change < 0 ? `−${-change}` : "0" })}
             </p>
           )}

@@ -97,4 +97,6 @@ export const bn: Messages = {
   duelLine: "আপনি দুই রেপ এগিয়ে! বট টলছে, আর মাত্র দশ সেকেন্ড বাকি!",
   inviteFriend: "লিঙ্ক দিয়ে বন্ধুকে ডাকুন",
   rematch: "ঘোস্টের সঙ্গে আবার লড়ুন",
+  inARow: "টানা {n}",
+  pointsWon: "+{n} পয়েন্ট",
 };

@@ -95,6 +95,8 @@ export const en = {
   duelLine: "You pull two ahead! The bot is wobbling, and there are ten seconds left!",
   inviteFriend: "Invite a friend with a link",
   rematch: "Rematch the ghost",
+  inARow: "{n} in a row",
+  pointsWon: "+{n} points",
 };
 
 export type Messages = typeof en;

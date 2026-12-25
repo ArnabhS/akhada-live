@@ -29,6 +29,9 @@ FAULTS: dict[str, str] = {
 }
 
 
+COMBO_AT = 5  # the same number as in frontend/src/match/combo.ts
+
+
 class Moment(BaseModel):
     language: LanguageCode
     kind: Literal["start", "rep", "roundOver", "matchOver"]
@@ -37,6 +40,13 @@ class Moment(BaseModel):
     target: int = Field(ge=1, le=100)
     clean: int = Field(ge=0, le=300)
     faults: list[Check] = Field(default_factory=list, max_length=3)
+    # Clean reps in a row with this one, or the run that this bad rep ended.
+    combo: int = Field(default=0, ge=0, le=300)
+
+    @property
+    def on_fire(self) -> bool:
+        """Points count double, so the commentator gets louder."""
+        return self.combo >= COMBO_AT and not self.faults
 
 
 class CloseCall(BaseModel):
@@ -54,8 +64,11 @@ def commentary_prompt(moment: Moment) -> tuple[str, str]:
             f"You are a much-loved local cricket commentator calling a home workout live in {language}.",
             f"Say exactly one short line, at most 16 words, in everyday spoken {language} in its native script.",
             "Think in the language; do not translate from English. Everyday English gym words are fine.",
-            "Sound excited, in short bursts, and vary how you begin.",
-            "Speak to the player as 'you'. Never use a name for them, because you do not know it.",
+            "Shout with joy, as if the crowd is on its feet. Vary how you begin."
+            if moment.on_fire
+            else "Sound excited, in short bursts, and vary how you begin.",
+            "Speak to the player as 'you'. Never call them by a name, a nickname or any word for their looks, "
+            "skin, age or gender: you cannot see them.",
             "Say only what the facts below say. Do not add faults, tips, numbers or events of your own.",
             "Tease warmly, but never mention the person's body, weight or appearance, and never insult them.",
             "Give no medical advice.",
@@ -71,6 +84,13 @@ def commentary_prompt(moment: Moment) -> tuple[str, str]:
         if moment.faults:
             faults = "; ".join(FAULTS[fault] for fault in moment.faults)
             facts += f"Fault on this rep: {faults}. Task: call that fault and say how to fix it."
+            if moment.combo >= COMBO_AT:
+                facts += f" It also ended a run of {moment.combo} clean reps in a row, so mention that."
+        elif moment.on_fire:
+            facts += (
+                f"That makes {moment.combo} clean reps in a row, and points now count double. "
+                "Task: celebrate the run. Do not correct anything."
+            )
         else:
             facts += "The rep was clean. Task: praise it. Do not correct anything."
     elif moment.kind == "roundOver":

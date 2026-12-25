@@ -97,4 +97,6 @@ export const pa: Messages = {
   duelLine: "ਤੁਸੀਂ ਦੋ ਰੈਪ ਅੱਗੇ! ਬੋਟ ਡਗਮਗਾ ਰਿਹਾ ਹੈ ਤੇ ਸਿਰਫ਼ ਦਸ ਸਕਿੰਟ ਬਾਕੀ ਹਨ!",
   inviteFriend: "ਲਿੰਕ ਨਾਲ ਦੋਸਤ ਨੂੰ ਬੁਲਾਓ",
   rematch: "ਘੋਸਟ ਨਾਲ ਫਿਰ ਭਿੜੋ",
+  inARow: "ਲਗਾਤਾਰ {n}",
+  pointsWon: "+{n} ਅੰਕ",
 };

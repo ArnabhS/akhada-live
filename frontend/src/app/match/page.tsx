@@ -10,6 +10,7 @@ import { Drona } from "@/components/drona";
 import { useLanguage } from "@/components/language-provider";
 import { LanguageRow } from "@/components/language-picker";
 import { askUmpire } from "@/lib/api";
+import { COMBO_AT, tally } from "@/match/combo";
 import { nextRounds, type Round, type RoundResult } from "@/match/history";
 import { useCommentator } from "@/match/use-commentator";
 import { saveMatch, useMatches } from "@/match/use-matches";
@@ -115,7 +116,7 @@ export default function MatchPage() {
     setPaused(false);
     setPhase("playing");
     const { exercise, target } = from[index];
-    void commentator.say({ kind: "start", exercise, target, rep: 0, clean: 0, faults: [] }, true);
+    void commentator.say({ kind: "start", exercise, target, rep: 0, clean: 0, faults: [], combo: 0 }, true);
   }
 
   function handleRep({ faults, closeCall }: Rep) {
@@ -131,6 +132,8 @@ export default function MatchPage() {
 
     const announce = (clean: boolean, found: Check[]) => {
       if (stoppedRef.current) return;
+      const before = scored.flat();
+      const { run } = tally([...before, { clean }]);
       const earlier = isLast ? cleanCount(scored.flat()) : cleanCount(reps);
       void commentator.say(
         {
@@ -140,8 +143,10 @@ export default function MatchPage() {
           rep,
           clean: earlier + (clean ? 1 : 0),
           faults: isRoundOver ? [] : found,
+          combo: clean || isRoundOver ? run : tally(before).run,
         },
-        isRoundOver,
+        // Reaching double points is worth interrupting for.
+        isRoundOver || run === COMBO_AT,
       );
     };
 
@@ -219,7 +224,8 @@ export default function MatchPage() {
     if (savedRef.current) return;
     savedRef.current = true;
     const played = rounds.map((item, i) => toResult(item, scored[i])).filter((item) => item.reps > 0);
-    if (played.length) saveMatch({ at: new Date().toISOString(), rounds: played });
+    const { best, points } = tally(scored.flat());
+    if (played.length) saveMatch({ at: new Date().toISOString(), rounds: played, points, bestCombo: best });
   });
   useEffect(() => {
     if (phase !== "done" || !settled) return;
@@ -237,6 +243,8 @@ export default function MatchPage() {
   const inMatch = phase !== "ready" && phase !== "loading";
   const canPause = phase === "playing" || phase === "rest";
   const live = phase === "playing" && !paused && !problem;
+  const { run } = tally(scored.flat());
+  const doubled = run >= COMBO_AT;
   const broken = cameraLost || trackerFailed;
 
   function openDrona() {
@@ -339,6 +347,16 @@ export default function MatchPage() {
               </p>
               <p className="text-[0.95rem] leading-tight">{t("ofReps", { n: round.target })}</p>
             </div>
+            {run > 1 && (
+              <div
+                className={`absolute top-3 right-3 rounded-2xl px-3.5 py-2 text-center ${
+                  doubled ? "pop bg-clay text-white" : "bg-sand"
+                }`}
+              >
+                <p className="text-3xl leading-none font-extrabold">x{doubled ? 2 : 1}</p>
+                <p className="mt-0.5 text-xs font-bold">{t("inARow", { n: run })}</p>
+              </div>
+            )}
             {!inView && !paused && !problem && (
               <p role="status" className="absolute inset-x-4 top-1/2 rounded-2xl bg-ink px-4 py-3 text-center text-lg leading-snug font-bold text-white">
                 {t("stepBack")}

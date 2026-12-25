@@ -1,9 +1,10 @@
 import type { Check, Exercise } from "../tracking/exercises.ts";
+import { REP_POINTS } from "./combo.ts";
 
 export type Round = { exercise: Exercise; target: number };
 export type RoundResult = Round & { reps: number; clean: number; faults: Partial<Record<Check, number>> };
-/** `at` is when the match ended, as an ISO time. */
-export type Match = { at: string; rounds: RoundResult[] };
+/** `at` is when the match ended, as an ISO time. Matches saved before points existed have none. */
+export type Match = { at: string; rounds: RoundResult[]; points?: number; bestCombo?: number };
 
 export const MAX_KEPT = 100;
 
@@ -20,6 +21,9 @@ export const totalReps = (match: Match) => sum(match, "reps");
 export const totalClean = (match: Match) => sum(match, "clean");
 export const cleanPercent = (match: Match) =>
   totalReps(match) ? Math.round((totalClean(match) / totalReps(match)) * 100) : 0;
+
+export const matchPoints = (match: Match) =>
+  Number.isFinite(match.points) ? match.points! : totalClean(match) * REP_POINTS;
 
 /** Reads saved matches, newest first. Anything damaged is skipped. */
 export function parseMatches(saved: string | null): Match[] {

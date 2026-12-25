@@ -16,6 +16,7 @@ from .limits import Limits
 from .sarvam import Sarvam, SarvamError
 
 MAX_KEPT_LINES = 500
+LOUD = 1.6  # Bulbul takes 0.1 to 2.5; 1.0 is normal
 STATUS_KEPT_SECONDS = 300
 
 
@@ -23,7 +24,7 @@ def create_app(sarvam: Sarvam | None = None) -> FastAPI:
     client = sarvam or Sarvam()
     limits = Limits()
     # Speech is only made for lines written here, so nobody can send their own text.
-    lines: OrderedDict[str, tuple[str, str]] = OrderedDict()
+    lines: OrderedDict[str, tuple[str, str, float]] = OrderedDict()
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -58,7 +59,7 @@ def create_app(sarvam: Sarvam | None = None) -> FastAPI:
         limits.spend(request)
         text = await client.chat(*commentary_prompt(moment))
         line_id = secrets.token_urlsafe(12)
-        lines[line_id] = (text[:400], moment.language)
+        lines[line_id] = (text[:400], moment.language, LOUD if moment.on_fire else 1.0)
         while len(lines) > MAX_KEPT_LINES:
             lines.popitem(last=False)
         return {"id": line_id, "text": text}
@@ -68,8 +69,8 @@ def create_app(sarvam: Sarvam | None = None) -> FastAPI:
         if line_id not in lines:
             raise HTTPException(404, "That line is no longer available.")
         limits.spend(request)
-        text, language = lines[line_id]
-        audio = await client.speak(text, language, LANGUAGES[language].speaker)
+        text, language, loudness = lines[line_id]
+        audio = await client.speak(text, language, LANGUAGES[language].speaker, loudness)
         return Response(audio, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
     @app.post("/api/umpire")

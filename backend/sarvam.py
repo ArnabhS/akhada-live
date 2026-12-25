@@ -63,7 +63,7 @@ class Sarvam:
             raise SarvamError(502, "Sarvam returned an empty line.")
         return text
 
-    async def speak(self, text: str, language: str, speaker: str) -> bytes:
+    async def speak(self, text: str, language: str, speaker: str, loudness: float = 1.0) -> bytes:
         data = await self._post(
             "/text-to-speech",
             json={
@@ -71,6 +71,7 @@ class Sarvam:
                 "model": "bulbul:v4-flash",
                 "language_code": language,
                 "speaker": speaker,
+                "loudness": loudness,
                 "output_audio_codec": "mp3",
                 "enable_preprocessing": True,
             },

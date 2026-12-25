@@ -97,4 +97,6 @@ export const od: Messages = {
   duelLine: "ଆପଣ ଦୁଇ ରେପ୍ ଆଗରେ! ବଟ୍ ଟଳମଳ ହେଉଛି, ଆଉ ମାତ୍ର ଦଶ ସେକେଣ୍ଡ ବାକି!",
   inviteFriend: "ଲିଙ୍କ୍ ଦେଇ ସାଙ୍ଗକୁ ଡାକନ୍ତୁ",
   rematch: "ଘୋଷ୍ଟ ସହ ପୁଣି ଲଢ଼ନ୍ତୁ",
+  inARow: "ଲଗାତାର {n}",
+  pointsWon: "+{n} ପଏଣ୍ଟ",
 };

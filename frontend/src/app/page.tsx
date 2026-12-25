@@ -78,7 +78,7 @@ export default function TodayPage() {
         className="press mt-3 flex min-h-12 items-center justify-center gap-2.5 rounded-[18px] bg-sand px-4 py-2 text-center text-[1.05rem] leading-tight font-extrabold"
       >
         <Gada className="h-6 w-6 shrink-0 text-clay" />
-        {t("weeklyTournament")}
+        {t("fiveDayTournament")}
       </Link>
 
       <section className="mt-3 flex items-center gap-3 rounded-[18px] border border-line px-4 py-3">

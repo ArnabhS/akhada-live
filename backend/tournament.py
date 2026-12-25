@@ -1,4 +1,4 @@
-"""The weekly tournament: names and scores in MongoDB. Everything here is optional for the rest of the app."""
+"""The five-day tournament: names and scores in MongoDB. Everything here is optional for the rest of the app."""
 
 import hashlib
 import os
@@ -14,6 +14,8 @@ from .coach import Exercise
 from .names import BadName, Names, skeleton
 
 INDIA = timezone(timedelta(hours=5, minutes=30))  # no daylight saving, so a fixed offset is right
+FIRST_DAY = datetime(2026, 12, 25, tzinfo=INDIA)  # a new tournament starts every CUP_DAYS from here
+CUP_DAYS = 5
 SHOWN = 10
 CHAMPIONS = 3
 FASTEST_REP = 0.5  # seconds; the app itself ignores anything under 0.4
@@ -66,11 +68,11 @@ class Refused(Exception):
     """The score cannot be real, or there are too many."""
 
 
-def week_of(now: datetime) -> tuple[str, str, datetime]:
-    """This week's Monday and today as dates in India, and when the week ends."""
-    local = now.astimezone(INDIA)
-    monday = (local - timedelta(days=local.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
-    return monday.date().isoformat(), local.date().isoformat(), monday + timedelta(days=7)
+def cup_of(now: datetime) -> tuple[str, str, datetime]:
+    """The first day of the tournament that is on and today, as dates in India, and when it ends."""
+    today = now.astimezone(INDIA).replace(hour=0, minute=0, second=0, microsecond=0)
+    starts = today - timedelta(days=(today - FIRST_DAY).days % CUP_DAYS)
+    return starts.date().isoformat(), today.date().isoformat(), starts + timedelta(days=CUP_DAYS)
 
 
 class Tournament:
@@ -92,7 +94,7 @@ class Tournament:
         db = self._client[self._database]
         if not self._ready:
             await db.players.create_index("key", unique=True)
-            await db.scores.create_index([("week", DESCENDING)])
+            await db.scores.create_index([("cup", DESCENDING)])
             await db.scores.create_index("player")
             self._ready = True
         return db
@@ -131,7 +133,7 @@ class Tournament:
         entry = f"{player}:{score.match}"
         if await db.scores.find_one({"_id": entry}):
             return
-        week, day, _ = week_of(now)
+        cup, day, _ = cup_of(now)
         reps = sum(played.reps for played in score.rounds)
         # Checked and counted in one step, so scores sent at the same moment cannot all pass.
         allowed = await db.players.find_one_and_update(
@@ -148,7 +150,7 @@ class Tournament:
             raise Refused("That was too fast, or too many matches for one day.")
         try:
             await db.scores.insert_one({
-                "_id": entry, "player": player, "week": week, "day": day, "at": now, "points": score.points,
+                "_id": entry, "player": player, "cup": cup, "day": day, "at": now, "points": score.points,
                 "clean": sum(played.clean for played in score.rounds),
                 "exercises": sorted({played.exercise for played in score.rounds}),
             })
@@ -171,7 +173,7 @@ class Tournament:
 
     async def board(self, viewer: Viewer) -> dict:
         now = self._now()
-        week, day, ends = week_of(now)
+        cup, day, ends = cup_of(now)
         me = self._id(viewer.device) if viewer.device else None
 
         def shown(rows: list[dict], count: int = SHOWN) -> list[dict]:
@@ -187,7 +189,7 @@ class Tournament:
             "open": True,
             "secondsLeft": int((ends - now).total_seconds()),
             "name": player["name"] if player else None,
-            "week": shown(await self._ranking(week=week)),
-            "today": shown(await self._ranking(week=week, day=day)),
-            "champions": shown(await self._ranking(week=week_of(now - timedelta(days=7))[0]), CHAMPIONS)[:CHAMPIONS],
+            "all": shown(await self._ranking(cup=cup)),
+            "today": shown(await self._ranking(cup=cup, day=day)),
+            "champions": shown(await self._ranking(cup=cup_of(now - timedelta(days=CUP_DAYS))[0]), CHAMPIONS)[:CHAMPIONS],
         }

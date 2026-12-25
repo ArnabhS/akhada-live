@@ -145,16 +145,13 @@ export const en = {
   practiceAgain: "Not quite. Try again.",
   demoSetting: "Show a demo before each exercise",
   tournament: "Tournament",
-  weeklyTournament: "Weekly tournament",
   endsIn: "Ends in {days}d {hours}h",
-  thisWeek: "This week",
   boardLoading: "Loading the board…",
   boardClosed: "The tournament is not open right now. Your matches are still saved on this phone.",
   boardEmpty: "Nobody is on the board yet. Be the first!",
   todayEmpty: "No scores yet today. Be the first!",
   playingAs: "You are playing as {name}.",
   playToEnter: "You are in as {name}. Play a match to get on the board.",
-  lastWeek: "Last week's top 3",
   casualBoard: "Points come from clean reps only. It is a friendly board, just for fun.",
   yourName: "Your name on the board",
   newName: "Give me a new name",
@@ -175,6 +172,9 @@ export const en = {
   nameTaken: "Someone already has that name. Pick another.",
   nameUnchecked: "We cannot check typed names right now. Use a ready-made one.",
   nameFailed: "That did not work. Try again in a moment.",
+  fiveDayTournament: "5-day tournament",
+  allDays: "All 5 days",
+  lastTop: "Last tournament's top 3",
 };
 
 export type Messages = typeof en;

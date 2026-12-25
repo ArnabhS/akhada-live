@@ -22,9 +22,9 @@ is nothing to install and no account to create.
   commentator gets louder. A bad rep ends the run.
 - **Rival ladder.** Beat Chhotu Chela, Bijli Bai and Rustam in order. They are bots, and each beaten
   one opens the next. Points also raise your rank, from Chela to Hind Kesari.
-- **Weekly tournament.** Join from the scorecard with a ready-made wrestler name such as "Toofani Tiger 42",
-  or type your own. See the top 10 and your place, for the week and for today. It restarts every Monday,
-  India time, and last week's top 3 stay on show.
+- **Five-day tournament.** Join from the scorecard with a ready-made wrestler name such as "Toofani Tiger 42",
+  or type your own. See the top 10 and your place, for all five days and for today. The first one runs from 25 to
+  29 December, India time. A new one starts every five days, and the last top 3 stay on show.
 - **Share card.** A picture with the rival you beat, your clean reps and the live link. It is made on
   the device from words and numbers only, never from the camera.
 - **Scorecard, streak and record** from your own matches, saved on your device. Targets rise

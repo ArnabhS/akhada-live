@@ -20,7 +20,7 @@ export default function TournamentPage() {
   const { t } = useLanguage();
   const [board, setBoard] = useState<Board | "loading" | "closed">("loading");
   const [visit, setVisit] = useState(0);
-  const [view, setView] = useState<"week" | "today">("week");
+  const [view, setView] = useState<"all" | "today">("all");
   const [renaming, setRenaming] = useState(false);
 
   useEffect(() => {
@@ -72,7 +72,7 @@ export default function TournamentPage() {
       <PageTitle title={t("tournament")} note={t("endsIn", timeLeft(board.secondsLeft))} />
 
       <div role="group" aria-label={t("tournament")} className="grid grid-cols-2 gap-1.5 rounded-[20px] bg-sand p-1.5">
-        {(["week", "today"] as const).map((key) => (
+        {(["all", "today"] as const).map((key) => (
           <button
             key={key}
             type="button"
@@ -80,7 +80,7 @@ export default function TournamentPage() {
             onClick={() => setView(key)}
             className={`min-h-11 rounded-[15px] px-2 py-1 leading-tight font-bold ${view === key ? "bg-white" : ""}`}
           >
-            {t(key === "week" ? "thisWeek" : "today")}
+            {t(key === "all" ? "allDays" : "today")}
           </button>
         ))}
       </div>
@@ -94,14 +94,14 @@ export default function TournamentPage() {
       ) : (
         <div className="flex flex-col items-center gap-3 rounded-[28px] bg-panel px-5 py-8 text-center">
           <Gada className="h-20 w-20 text-clay" />
-          <p className="text-xl leading-snug font-bold">{t(view === "week" ? "boardEmpty" : "todayEmpty")}</p>
+          <p className="text-xl leading-snug font-bold">{t(view === "all" ? "boardEmpty" : "todayEmpty")}</p>
         </div>
       )}
 
       {board.name && !renaming ? (
         <section className="flex flex-col gap-2">
           <p className="text-center leading-snug font-bold">
-            {t(board.week.some(({ me }) => me) ? "playingAs" : "playToEnter", { name: board.name })}
+            {t(board.all.some(({ me }) => me) ? "playingAs" : "playToEnter", { name: board.name })}
           </p>
           <Link href="/match" className={main}>
             {t("startMatch")}
@@ -114,7 +114,7 @@ export default function TournamentPage() {
 
       {board.champions.length > 0 && (
         <section className="rounded-[22px] border border-line px-4 py-3">
-          <h2 className="font-extrabold">{t("lastWeek")}</h2>
+          <h2 className="font-extrabold">{t("lastTop")}</h2>
           <ol className="mt-1 divide-y divide-line">
             {board.champions.map((row) => (
               <li key={row.rank} className="flex items-baseline gap-3 py-2 leading-tight">

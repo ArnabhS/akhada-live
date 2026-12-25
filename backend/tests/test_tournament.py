@@ -12,7 +12,7 @@ from pymongo import MongoClient
 from backend.main import create_app
 from backend.names import Names
 from backend.sarvam import Sarvam
-from backend.tournament import Tournament, week_of
+from backend.tournament import Tournament, cup_of
 
 URI = os.environ.get("LOCAL_MONGODB_URI", "")
 A, B, C = ("a" * 32, "b" * 32, "c" * 32)
@@ -83,7 +83,7 @@ def names(rows):
 
 def test_players_are_ranked_by_points_then_clean_reps(cup):
     app = cup()
-    assert board(app)["week"] == []
+    assert board(app)["all"] == []
     for device, name in ((A, "Toofani Tiger"), (B, "Bijli Falcon"), (C, "Desi Rocket")):
         assert join(app, device, name).json() == {"name": name}
     play(app, A, clean=10, points=100)
@@ -91,9 +91,9 @@ def test_players_are_ranked_by_points_then_clean_reps(cup):
     play(app, B, clean=2, points=20)
     play(app, C, clean=10, points=160)
     seen = board(app, B)
-    assert names(seen["week"]) == ["Desi Rocket", "Toofani Tiger", "Bijli Falcon"]
-    assert [row["me"] for row in seen["week"]] == [False, False, True] and seen["name"] == "Bijli Falcon"
-    assert not any("id" in key for row in seen["week"] for key in row)
+    assert names(seen["all"]) == ["Desi Rocket", "Toofani Tiger", "Bijli Falcon"]
+    assert [row["me"] for row in seen["all"]] == [False, False, True] and seen["name"] == "Bijli Falcon"
+    assert not any("id" in key for row in seen["all"] for key in row)
 
 
 def test_a_player_outside_the_top_ten_still_sees_their_place(cup):
@@ -101,23 +101,25 @@ def test_a_player_outside_the_top_ten_still_sees_their_place(cup):
     for number in range(12):
         join(app, f"{number:032x}", f"Player {number:02}")
         play(app, f"{number:032x}", clean=20 - number)
-    seen = board(app, f"{11:032x}")["week"]
+    seen = board(app, f"{11:032x}")["all"]
     assert [row["rank"] for row in seen] == [*range(1, 11), 12] and seen[-1]["me"]
-    assert len(board(app)["week"]) == 10
+    assert len(board(app)["all"]) == 10
 
 
-def test_the_week_starts_on_monday_in_india(cup):
+def test_a_tournament_lasts_five_days_in_india(cup):
     app = cup()
     join(app, A, "Toofani Tiger")
+    app.clock.now = datetime(2026, 12, 24, 18, 30, tzinfo=timezone.utc)  # the first minute of 25 December in India
     play(app, A)
+    assert board(app)["secondsLeft"] == 5 * 86400 - 180
     app.clock.wait(days=1)
-    assert names(board(app)["week"]) == ["Toofani Tiger"] and board(app)["today"] == []
-    app.clock.now = datetime(2026, 12, 27, 18, 29, tzinfo=timezone.utc)  # 23:59 on Sunday in India
-    assert names(board(app)["week"]) == ["Toofani Tiger"] and board(app)["secondsLeft"] == 60
+    assert names(board(app)["all"]) == ["Toofani Tiger"] and board(app)["today"] == []
+    app.clock.now = datetime(2026, 12, 29, 18, 29, tzinfo=timezone.utc)  # 23:59 on 29 December in India
+    assert names(board(app)["all"]) == ["Toofani Tiger"] and board(app)["secondsLeft"] == 60
     app.clock.wait(minutes=1)
-    monday = board(app)
-    assert monday["week"] == [] and names(monday["champions"]) == ["Toofani Tiger"]
-    assert week_of(app.clock.now)[0] == "2026-12-28"
+    fresh = board(app)
+    assert fresh["all"] == [] and names(fresh["champions"]) == ["Toofani Tiger"]
+    assert cup_of(app.clock.now)[0] == "2026-12-30"
 
 
 def test_impossible_scores_are_refused(cup):
@@ -132,7 +134,7 @@ def test_impossible_scores_are_refused(cup):
     assert play(app, A, clean=20, at="2026-12-25T07:00:00.000Z").status_code == 200  # a repeat is not counted twice
     app.clock.wait(minutes=-3, seconds=-175)
     assert play(app, A, clean=20).status_code == 409  # 20 reps in 5 seconds
-    assert board(app)["week"][0]["points"] == 200
+    assert board(app)["all"][0]["points"] == 200
 
 
 def test_scores_sent_at_the_same_moment_count_once(cup):
@@ -146,7 +148,7 @@ def test_scores_sent_at_the_same_moment_count_once(cup):
 
     with ThreadPoolExecutor(8) as pool:
         assert sorted(pool.map(send, range(8))) == [200] + [409] * 7
-    assert board(app)["week"][0]["points"] == 100
+    assert board(app)["all"][0]["points"] == 100
 
 
 def test_there_is_a_daily_cap(cup):
@@ -191,7 +193,7 @@ def test_leaving_deletes_everything(cup):
     join(app, A, "Toofani Tiger")
     play(app, A)
     app.post("/api/tournament/leave", json={"device": A})
-    assert board(app, A)["week"] == [] and board(app, A)["name"] is None
+    assert board(app, A)["all"] == [] and board(app, A)["name"] is None
 
 
 @pytest.mark.parametrize("uri", ["", "mongodb://127.0.0.1:1/?serverSelectionTimeoutMS=100"])

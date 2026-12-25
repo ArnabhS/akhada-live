@@ -6,7 +6,7 @@ export type Board = {
   secondsLeft: number;
   /** The player's own name, if they have joined. */
   name: string | null;
-  week: BoardRow[];
+  all: BoardRow[];
   today: BoardRow[];
   champions: BoardRow[];
 };
@@ -42,7 +42,7 @@ export const toScore = (match: Match): Score => ({
   rounds: match.rounds.map(({ exercise, reps, clean }) => ({ exercise, reps, clean })),
 });
 
-/** Rounded up to the next hour, so it never says zero while the week is still on. */
+/** Rounded up to the next hour, so it never says zero while it is still on. */
 export function timeLeft(seconds: number): { days: number; hours: number } {
   const hours = Math.max(1, Math.ceil(seconds / 3600));
   return { days: Math.floor(hours / 24), hours: hours % 24 };

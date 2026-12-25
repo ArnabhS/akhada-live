@@ -27,9 +27,22 @@ is nothing to install and no account to create.
 - **Scorecard, streak and record** from your own matches, saved on your device. Targets rise
   when a round goes well.
 
-**Coming soon, and marked so in the app:** asking Drona, the coach, by voice, live duels (the Dangal
-screen uses sample numbers), the daily challenge and extra commentator voices. A sample mode for
-trying the app without a camera is not built yet either.
+## Coming soon
+
+None of this is built yet. Where the app already has a place for it, it says "Coming soon" or shows
+sample numbers and says so.
+
+- **Talk to Drona, the coach.** Say "my knee hurts" or "make it shorter" in your own language. Saaras
+  hears it, Sarvam-105B decides what to change, and Bulbul answers. Pain always stops the exercise.
+- **Drona steps in.** The same mistake twice in a row pauses the count and shows the right position.
+- **Dangal, live duels.** Share a link and race a friend for 60 seconds. Only clean reps score, and only
+  rep counts are sent, never video. Ghost mode lets you race your own best run.
+- **Your own exercises.** Name one, or show the app two slow reps. Sarvam-105B fills in the rules and
+  Mayura translates the name and form tips.
+- **Sample mode.** Try the whole app without a camera.
+- **More game.** A gada (mace) meter that fills with clean reps and starts a power round, a daily
+  challenge, and new commentator voices to unlock.
+- **Instant commentary.** Common lines prepared in advance, so they play with no wait.
 
 ## Sarvam products used
 

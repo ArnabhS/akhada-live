@@ -4,7 +4,7 @@ import type { PoseLandmarker } from "@mediapipe/tasks-vision";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { drawBody } from "./draw";
 import type { Exercise } from "./exercises";
-import { angle, POINTS, RepCounter, visibleSides, type Rep } from "./rep-counter";
+import { mainAngle, RepCounter, visibleSides, type Rep } from "./rep-counter";
 
 let loading: Promise<PoseLandmarker> | null = null;
 
@@ -85,12 +85,7 @@ export function useTracker({
             ...point,
             visibility: picture?.[index]?.visibility ?? point.visibility,
           }));
-          drawBody(surface, source, picture, exercise, (side) => {
-            const at = (part: keyof typeof POINTS) => world[POINTS[part][side]];
-            return exercise === "squats"
-              ? angle(at("hip"), at("knee"), at("ankle"))
-              : angle(at("hip"), at("shoulder"), at("wrist"));
-          });
+          drawBody(surface, source, picture, exercise, (side) => mainAngle(exercise, world, side));
 
           const sides = world ? visibleSides(exercise, world) : null;
           if (sides) {

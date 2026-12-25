@@ -70,7 +70,7 @@ function LiveMatch() {
 
   const [phase, setPhase] = useState<Phase>("ready");
   const [plan, setPlan] = useState<Round[] | null>(null);
-  const [scored, setScored] = useState<ScoredRep[][]>([[], [], []]);
+  const [scored, setScored] = useState<ScoredRep[][]>(() => nextRounds([]).map(() => []));
   const [roundIndex, setRoundIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [seconds, setSeconds] = useState(0);
@@ -92,6 +92,7 @@ function LiveMatch() {
   // Nothing to show on the form chips until the umpire has ruled.
   const lastRep = reps.at(-1)?.clean === null ? undefined : reps.at(-1);
   const practiced = practice?.length === 0;
+  const outOfView = round.exercise === "pushups" ? "sideOn" : "stepBack";
   const moving = phase === "together" || phase === "playing";
   const tracking = moving && !paused && camera === "on";
   const { inView, failed: trackerFailed } = useTracker({
@@ -300,6 +301,7 @@ function LiveMatch() {
     saveMatch({
       at: new Date().toISOString(),
       rounds: played,
+      planned: rounds.length,
       points,
       bestCombo: best,
       rival: rival ? { id: rival.id, clean: rivalFinal(rival, totalTarget) } : undefined,
@@ -425,10 +427,12 @@ function LiveMatch() {
         {phase === "demo" && (
           <div className="ground absolute inset-0 flex flex-col gap-3 p-4 text-center">
             <p className="text-[0.82rem] font-extrabold text-clay uppercase">{t("watchFirst")}</p>
-            <Athlete exercise={round.exercise} className="min-h-0 w-full flex-1" />
-            <ul className="flex flex-col gap-0.5 leading-snug font-bold">
+            {round.exercise === "pushups" && <PhoneTip />}
+            <Athlete exercise={round.exercise} className="min-h-24 w-full flex-1" />
+            <ul className={`flex justify-center leading-snug font-bold ${round.exercise === "pushups" ? "flex-wrap gap-x-4" : "flex-col gap-0.5"}`}>
               {CHECKS[round.exercise].map((check) => (
-                <li key={check}>{t(`advice_${check}`)}</li>
+                // The phone tip already takes the room for whole sentences.
+                <li key={check}>{t(round.exercise === "pushups" ? check : `advice_${check}`)}</li>
               ))}
             </ul>
           </div>
@@ -446,7 +450,7 @@ function LiveMatch() {
               }`}
             >
               <p className="text-[1.3rem] leading-tight font-extrabold">
-                {t(practiced ? "practiceGood" : !inView ? "stepBack" : practice ? "practiceAgain" : "doWithMe")}
+                {t(practiced ? "practiceGood" : !inView ? outOfView : practice ? "practiceAgain" : "doWithMe")}
               </p>
               {!practiced && inView && (
                 <p className="mt-1">{practice ? t(`advice_${practice[0]}`) : t("notCounted")}</p>
@@ -481,7 +485,7 @@ function LiveMatch() {
             )}
             {!inView && !paused && !problem && (
               <p role="status" className="absolute inset-x-4 top-1/2 rounded-2xl bg-ink px-4 py-3 text-center text-lg leading-snug font-bold text-white">
-                {t("stepBack")}
+                {t(outOfView)}
               </p>
             )}
             <div className="absolute inset-x-2.5 bottom-2.5 flex flex-col items-center gap-2">
@@ -522,6 +526,7 @@ function LiveMatch() {
             <p className="text-xl leading-snug font-extrabold">
               {t("nextUp", { name: t(rounds[roundIndex + 1].exercise) })}
             </p>
+            {rounds[roundIndex + 1].exercise === "pushups" && <PhoneTip />}
             <button
               type="button"
               onClick={() => startRound(roundIndex + 1, rounds)}
@@ -612,4 +617,10 @@ function LiveMatch() {
 
     </div>
   );
+}
+
+/** Push-ups are the one exercise the camera must see from the side, near the floor. */
+function PhoneTip() {
+  const { t } = useLanguage();
+  return <p className="rounded-[18px] bg-white px-3 py-2.5 leading-snug font-bold">{t("sideOn")}</p>;
 }

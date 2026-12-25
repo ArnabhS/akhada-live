@@ -20,17 +20,38 @@ const squat = (t: number) => {
     head: [shoulder[0] + 8, shoulder[1] - 46] as Point,
   };
 };
-type Pose = ReturnType<typeof squat>;
-const POSES = Array.from({ length: 17 }, (_, i) => squat((1 - Math.cos((i / 16) * 2 * Math.PI)) / 2));
-const BOTTOM = POSES[8];
+/** One whole rep, from start (t = 0) to the bottom and back, as 17 still pictures. */
+const wholeRep = <T,>(pose: (t: number) => T) => Array.from({ length: 17 }, (_, i) => pose((1 - Math.cos((i / 16) * 2 * Math.PI)) / 2));
+const SQUATS = wholeRep(squat);
+
+// The push-up, seen from the side. Hand and toes stay on the floor and the body stays one straight line.
+const HAND: Point = [112, 244];
+const HEEL: Point = [290, 232];
+const ARM = 47; // each half
+const pushup = (t: number) => {
+  const shoulder: Point = [112 - 8 * t, 151 + 58 * t];
+  const reach = [HAND[0] - shoulder[0], HAND[1] - shoulder[1]];
+  const far = Math.hypot(reach[0], reach[1]);
+  const out = Math.sqrt(Math.max(0, ARM ** 2 - (far / 2) ** 2)) / far;
+  const body = [HEEL[0] - shoulder[0], HEEL[1] - shoulder[1]];
+  const length = Math.hypot(body[0], body[1]);
+  return {
+    shoulder,
+    elbow: [shoulder[0] + reach[0] / 2 + reach[1] * out, shoulder[1] + reach[1] / 2 - reach[0] * out] as Point,
+    hip: [shoulder[0] + body[0] * 0.48, shoulder[1] + body[1] * 0.48] as Point,
+    head: [shoulder[0] - (body[0] / length) * 40, shoulder[1] - (body[1] / length) * 40] as Point,
+  };
+};
+const PUSHUPS = wholeRep(pushup);
 const line = (points: Point[]) => points.map((point) => point.map(Math.round).join(",")).join(" ");
 
-function Animated({ name, read }: { name: string; read: (pose: Pose) => string }) {
-  return <animate attributeName={name} values={POSES.map(read).join(";")} dur={`${SQUAT_SECONDS}s`} repeatCount="indefinite" />;
+function Animated<T>({ name, poses, read }: { name: string; poses: T[]; read: (pose: T) => string }) {
+  return <animate attributeName={name} values={poses.map(read).join(";")} dur={`${SQUAT_SECONDS}s`} repeatCount="indefinite" />;
 }
 
 function Squatter() {
-  const parts: [string, number, (pose: Pose) => Point[]][] = [
+  const bottom = SQUATS[8];
+  const parts: [string, number, (pose: typeof bottom) => Point[]][] = [
     ["stroke-ink", 26, (p) => [ANKLE, p.knee, p.hip]],
     ["stroke-clay", 46, (p) => [p.hip, p.shoulder]],
     ["stroke-ink", 22, (p) => [p.shoulder, p.elbow, p.hand]],
@@ -39,13 +60,35 @@ function Squatter() {
     <g transform="translate(34 5) scale(0.68)" strokeLinecap="round" strokeLinejoin="round">
       <path d="M200 360H228" className="stroke-ink" strokeWidth="22" />
       {parts.map(([color, width, read]) => (
-        <polyline key={color + width} points={line(read(BOTTOM))} strokeWidth={width} className={`fill-none ${color}`}>
-          <Animated name="points" read={(pose) => line(read(pose))} />
+        <polyline key={color + width} points={line(read(bottom))} strokeWidth={width} className={`fill-none ${color}`}>
+          <Animated name="points" poses={SQUATS} read={(pose) => line(read(pose))} />
         </polyline>
       ))}
-      <circle cx={BOTTOM.head[0]} cy={BOTTOM.head[1]} r="31" className="fill-ink">
-        <Animated name="cx" read={(p) => p.head[0].toFixed(1)} />
-        <Animated name="cy" read={(p) => p.head[1].toFixed(1)} />
+      <circle cx={bottom.head[0]} cy={bottom.head[1]} r="31" className="fill-ink">
+        <Animated name="cx" poses={SQUATS} read={(p) => p.head[0].toFixed(1)} />
+        <Animated name="cy" poses={SQUATS} read={(p) => p.head[1].toFixed(1)} />
+      </circle>
+    </g>
+  );
+}
+
+function Pusher() {
+  const top = PUSHUPS[0];
+  const parts: [string, number, (pose: typeof top) => Point[]][] = [
+    ["stroke-ink", 20, (p) => [p.hip, HEEL, [HEEL[0] + 8, 244]]],
+    ["stroke-clay", 34, (p) => [p.shoulder, p.hip]],
+    ["stroke-ink", 16, (p) => [p.shoulder, p.elbow, HAND]],
+  ];
+  return (
+    <g strokeLinecap="round" strokeLinejoin="round">
+      {parts.map(([color, width, read]) => (
+        <polyline key={color + width} points={line(read(top))} strokeWidth={width} className={`fill-none ${color}`}>
+          <Animated name="points" poses={PUSHUPS} read={(pose) => line(read(pose))} />
+        </polyline>
+      ))}
+      <circle cx={top.head[0]} cy={top.head[1]} r="22" className="fill-ink">
+        <Animated name="cx" poses={PUSHUPS} read={(p) => p.head[0].toFixed(1)} />
+        <Animated name="cy" poses={PUSHUPS} read={(p) => p.head[1].toFixed(1)} />
       </circle>
     </g>
   );
@@ -71,16 +114,16 @@ function FrontFigure({ jumping }: { jumping: boolean }) {
 export function Athlete({ exercise, className = "" }: { exercise: Exercise; className?: string }) {
   const ref = useRef<SVGSVGElement>(null);
   useEffect(() => {
-    // CSS handles the other two moves. The squat runs on the SVG clock.
+    // CSS handles the two moves seen from the front. The others run on the SVG clock.
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       ref.current?.pauseAnimations();
       ref.current?.setCurrentTime(SQUAT_SECONDS / 2);
     }
   }, [exercise]);
   return (
-    <svg ref={ref} viewBox="0 0 340 280" aria-hidden className={className}>
-      <ellipse cx="170" cy="252" rx="110" ry="12" className="fill-green/20" />
-      {exercise === "squats" ? <Squatter /> : <FrontFigure jumping={exercise === "jumpingJacks"} />}
+    <svg ref={ref} viewBox={exercise === "pushups" ? "24 100 300 172" : "0 0 340 280"} aria-hidden className={className}>
+      <ellipse cx={exercise === "pushups" ? 195 : 170} cy="252" rx={exercise === "pushups" ? 130 : 110} ry="12" className="fill-green/20" />
+      {exercise === "squats" ? <Squatter /> : exercise === "pushups" ? <Pusher /> : <FrontFigure jumping={exercise === "jumpingJacks"} />}
     </svg>
   );
 }

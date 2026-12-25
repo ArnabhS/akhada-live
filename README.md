@@ -12,7 +12,8 @@ is nothing to install and no account to create.
 
 ## What works
 
-- **Rep counting and form checks** for squats, jumping jacks and arm raises, from the camera.
+- **Rep counting and form checks** for squats, jumping jacks, arm raises and push-ups, from the camera.
+  A match has all four. For push-ups, put the phone low, at your side.
 - **A demo before every exercise.** The figure shows the move while the commentator explains it.
   Then you practise with it: Continue unlocks once a rep has the right form, and a wrong rep tells
   you what to fix. Practice reps are not counted. Skip any demo, or turn them off before a match.
@@ -148,6 +149,8 @@ name and scores are public. Typed names are checked by Sarvam. Please do not use
 - **Mayura backs up the commentary; it does not write it.** We tried it on real lines. Translating from
   English was about three times slower and mixed in English words, and subtitles in English sometimes
   reversed a form tip ("keep them in" for "keep them out"). Short, plain English lines translate well.
+- **Tips about elbows get extra care.** In testing, Sarvam-105B wrote "knees" for "elbows" in Tamil, and Mayura did in
+  Punjabi. The prompt now carries the right words, a line that never says elbow is thrown away, and the backup is a fixed line.
 - **Commentary drops lines it cannot keep up with,** so the voice never falls behind the body.
 - **Practice needs one rep with the right form.** The round then starts by itself after 5 seconds,
   because the player may be too far from the phone to tap Continue. A rep too close to call passes,
@@ -160,6 +163,9 @@ name and scores are public. Typed names are checked by Sarvam. Please do not use
 - **Ready-made names come in batches of 20,** written by Sarvam-105B and checked by Prism, so a player never waits. A
   fixed word list covers for it. Typed names need Prism; if it cannot be reached, only ready-made ones work.
 - **A tournament name uses one script,** so nobody can copy a name with look-alike letters.
+- **Push-ups are counted from the side.** The camera needs to see one side from head to knees, near the floor. A clean
+  rep bends the elbow to 100 degrees or less with the body in one line, and knees on the floor are fine. They come last in a
+  match, so the phone moves only once. We tested this on three open-source clips, not yet on many body types or rooms.
 - **English is the default language.** The choice is remembered on the device.
 - **Interface text was machine-written** and still needs checking by fluent speakers.
 - **Body tracking files are served by us,** not a CDN: MediaPipe Pose Landmarker (Apache 2.0).

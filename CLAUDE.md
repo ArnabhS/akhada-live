@@ -133,7 +133,8 @@ Both the user and Drona can add exercises. An exercise is data, not code: name, 
 - **User adds:** types or says a name (for example "lunges"). Sarvam-105B fills the definition as JSON using only supported joints and checks. Validate it; reject anything else. Mayura translates its name and form tips into the chosen language.
 - **Teach by doing:** the user performs 2 slow reps and the app sets the thresholds from them.
 - **Drona adds or swaps:** suggests from the definitions when the user is tired, in pain or improving. The user confirms before it changes the match.
-- Exercises the camera cannot judge reliably (floor work, weights, holds) are offered as timer or manual count, and say so on screen.
+- Push-ups are built in and counted from the side view (elbow angle, body line). Every match has all four built-in exercises, with push-ups last.
+- Exercises the camera cannot judge reliably (other floor work, weights, holds) are offered as timer or manual count, and say so on screen.
 - Start with a built-in library of about 8 definitions. Save custom ones in `localStorage`.
 
 ## Game layer
@@ -166,7 +167,7 @@ A board of real players at `/tournament`, alongside the bot rival ladder. Code: 
 
 - **Body tracking:** MediaPipe Pose Landmarker in the browser gives joint positions per frame. Video never leaves the device.
 - **Rep counting:** a small state machine per exercise driven by joint angles (for squats: knee angle goes below a depth threshold, then back up).
-- **Form checks:** two or three rule-based checks per exercise. Start with three exercises that work on both a propped-up phone and a laptop webcam: squats, jumping jacks and overhead arm raises.
+- **Form checks:** two or three rule-based checks per exercise. Built: squats, jumping jacks, arm raises, push-ups. Started with three exercises that work on both a propped-up phone and a laptop webcam: squats, jumping jacks and overhead arm raises.
 - **Commentary engine:** the tracker emits events (rep done, bad rep, slowing down, new record, round over). Each event maps to a commentary line.
     - Pre-generate a bank of lines and audio per event type and per language, and cache them, so common moments play instantly.
     - Generate live with Sarvam-105B and Bulbul only for unusual moments (a record, a comeback, the final rep).

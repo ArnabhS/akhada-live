@@ -1,5 +1,5 @@
 import type { Exercise } from "./exercises";
-import { POINTS, type Landmark } from "./rep-counter";
+import { mainJoint, POINTS, type Landmark } from "./rep-counter";
 
 const BONES = [
   [11, 12], [23, 24], [11, 23], [12, 24],
@@ -68,7 +68,7 @@ export function drawBody(
   }
 
   // The angle that decides the rep, written next to its joint.
-  const joint = exercise === "squats" ? POINTS.knee : POINTS.shoulder;
+  const joint = POINTS[mainJoint(exercise)];
   const side = (points[joint[0]]?.visibility ?? 0) >= (points[joint[1]]?.visibility ?? 0) ? 0 : 1;
   if (!seen(joint[side])) return;
   const { x, y } = place(joint[side]);

@@ -4,7 +4,7 @@ import type { Check, Exercise } from "./exercises";
 export type Landmark = { x: number; y: number; z: number; visibility?: number };
 
 /** A miss so small that the camera could be wrong. The third umpire decides. */
-export type CloseCall = { check: "depth" | "hands" | "height"; measured: number; standard: number };
+export type CloseCall = { check: "depth" | "hands" | "height" | "chest"; measured: number; standard: number };
 
 export type Rep = { faults: Check[]; closeCall: CloseCall | null };
 
@@ -25,6 +25,8 @@ const NEEDED: Record<Exercise, { parts: Part[]; bothSides: boolean }> = {
   squats: { parts: ["shoulder", "hip", "knee", "ankle"], bothSides: false },
   jumpingJacks: { parts: ["shoulder", "wrist", "hip", "ankle"], bothSides: true },
   armRaises: { parts: ["shoulder", "elbow", "wrist", "hip"], bothSides: true },
+  // Seen from the side, down to the knee, so push-ups on the knees work too.
+  pushups: { parts: ["shoulder", "elbow", "wrist", "hip", "knee"], bothSides: false },
 };
 
 /** A rep starts past `leave`, must get past `reach`, and ends back inside `rest`. */
@@ -32,16 +34,20 @@ const MOVEMENT = {
   squats: { rest: 25, leave: 45, reach: 55 }, // knee bend: 180 minus the knee angle
   jumpingJacks: { rest: 50, leave: 70, reach: 110 }, // how far the arms are lifted
   armRaises: { rest: 50, leave: 70, reach: 110 },
+  pushups: { rest: 45, leave: 60, reach: 65 }, // elbow bend: 180 minus the elbow angle
 } as const;
 
 const SQUAT_ANGLE = 100;
 const JACK_ARMS = 145;
 const RAISE_ARMS = 155;
+const PUSHUP_ELBOW = 100;
 const CLOSE = 12;
 const MAX_LEAN = 50;
 const MIN_KNEE_WIDTH = 0.75; // knee gap divided by ankle gap
 const MIN_JACK_STANCE = 1.4; // ankle gap divided by shoulder gap
 const MIN_ELBOW = 145;
+const MIN_BODY_LINE = 150; // shoulder, hip and knee; 180 is a straight body
+const LYING = 50; // how far the torso must be from upright, so standing arm bends are not push-ups
 const MIN_REP_MS = 400;
 
 const minus = (a: Landmark, b: Landmark) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
@@ -55,12 +61,31 @@ export function angle(a: Landmark, joint: Landmark, b: Landmark): number {
   return (Math.acos(Math.min(1, Math.max(-1, cosine))) * 180) / Math.PI;
 }
 
+const flat = (point: Landmark): Landmark => ({ ...point, z: 0 });
+
+/** The joint that decides a rep, and its angle on one side of the body. */
+export function mainAngle(exercise: Exercise, points: Landmark[], side: Side): number {
+  const at = (part: Part) => points[POINTS[part][side]];
+  if (exercise === "squats") return angle(at("hip"), at("knee"), at("ankle"));
+  // Push-ups are seen from the side, where the picture is more exact than the guessed distance.
+  if (exercise === "pushups") return angle(flat(at("shoulder")), flat(at("elbow")), flat(at("wrist")));
+  return angle(at("hip"), at("shoulder"), at("wrist"));
+}
+
+export const mainJoint = (exercise: Exercise): Part =>
+  exercise === "squats" ? "knee" : exercise === "pushups" ? "elbow" : "shoulder";
+
 /** Which sides of the body can be seen well enough, or null if the person is out of view. */
 export function visibleSides(exercise: Exercise, points: Landmark[]): Side[] | null {
   const { parts, bothSides } = NEEDED[exercise];
   const sides = ([0, 1] as const).filter((side) =>
     parts.every((part) => (points[POINTS[part][side]]?.visibility ?? 0) > 0.5),
   );
+  if (exercise === "pushups" && sides.length === 2) {
+    // The far arm is mostly hidden behind the body, so follow the near one.
+    const clear = (side: Side) => Math.min(...parts.map((part) => points[POINTS[part][side]].visibility ?? 0));
+    return [clear(0) >= clear(1) ? 0 : 1];
+  }
   return sides.length >= (bothSides ? 2 : 1) ? sides : null;
 }
 
@@ -71,6 +96,7 @@ type Frame = {
   kneeWidth: number | null;
   stance: number;
   elbow: number;
+  bodyLine: number;
 };
 
 function measure(exercise: Exercise, points: Landmark[], sides: Side[]): Frame {
@@ -87,15 +113,15 @@ function measure(exercise: Exercise, points: Landmark[], sides: Side[]): Frame {
   const across = minus(at("shoulder", 0), at("shoulder", 1));
   const facing = sides.length === 2 && Math.abs(across.x) > 0.75 * size(across);
 
+  const main = average((side) => mainAngle(exercise, points, side));
+
   return {
-    effort:
-      exercise === "squats"
-        ? 180 - average((side) => angle(at("hip", side), at("knee", side), at("ankle", side)))
-        : average((side) => angle(at("hip", side), at("shoulder", side), at("wrist", side))),
+    effort: exercise === "squats" || exercise === "pushups" ? 180 - main : main,
     lean,
     kneeWidth: facing ? gap("knee") / (gap("ankle") || 1) : null,
     stance: gap("ankle") / (gap("shoulder") || 1),
     elbow: average((side) => angle(at("shoulder", side), at("elbow", side), at("wrist", side))),
+    bodyLine: average((side) => angle(flat(at("shoulder", side)), flat(at("hip", side)), flat(at("knee", side)))),
   };
 }
 
@@ -119,6 +145,10 @@ export class RepCounter {
   /** Feed one video frame. Returns a rep when one has just been completed. */
   update(points: Landmark[], sides: Side[], now: number): Rep | null {
     const frame = measure(this.exercise, points, sides);
+    if (this.exercise === "pushups" && frame.lean < LYING) {
+      this.reset();
+      return null;
+    }
     // Even out jitter between frames.
     this.smoothed = this.smoothed === null ? frame.effort : (this.smoothed + frame.effort) / 2;
     const effort = this.smoothed;
@@ -167,6 +197,10 @@ export class RepCounter {
     } else if (this.exercise === "jumpingJacks") {
       range("hands", peak.effort, JACK_ARMS, JACK_ARMS - peak.effort);
       if (maxStance < MIN_JACK_STANCE) faults.push("feet");
+    } else if (this.exercise === "pushups") {
+      const elbow = 180 - peak.effort;
+      range("chest", elbow, PUSHUP_ELBOW, elbow - PUSHUP_ELBOW);
+      if (peak.bodyLine < MIN_BODY_LINE) faults.push("hips");
     } else {
       range("height", peak.effort, RAISE_ARMS, RAISE_ARMS - peak.effort);
       if (peak.elbow < MIN_ELBOW) faults.push("elbows");

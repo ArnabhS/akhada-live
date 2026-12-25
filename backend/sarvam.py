@@ -44,7 +44,8 @@ class Sarvam:
             raise SarvamError(502, "Sarvam sent a reply we could not read.")
         return data
 
-    async def chat(self, system: str, user: str) -> str:
+    async def chat(self, system: str, user: str, shape: dict | None = None) -> str:
+        """`shape` is a response_format, for a reply that must be JSON of a fixed form."""
         data = await self._post(
             "/v2/chat/completions",
             json={
@@ -55,6 +56,7 @@ class Sarvam:
                 "reasoning_effort": "none",
                 "max_tokens": 200,
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+                **({"response_format": shape} if shape else {}),
             },
         )
         choices = data.get("choices") or [{}]

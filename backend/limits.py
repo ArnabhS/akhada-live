@@ -17,10 +17,11 @@ def _number(name: str, default: int) -> int:
 
 
 class Limits:
-    def __init__(self) -> None:
-        self.per_minute = _number("CALLS_PER_MINUTE", 40)
-        self.per_day = _number("CALLS_PER_DAY", 3000)
-        self.per_day_each = _number("CALLS_PER_DAY_EACH", 600)
+    def __init__(self, per_minute: int | None = None, per_day: int | None = None, per_day_each: int | None = None) -> None:
+        """Without numbers these are the limits on Sarvam calls."""
+        self.per_minute = per_minute or _number("CALLS_PER_MINUTE", 40)
+        self.per_day = per_day or _number("CALLS_PER_DAY", 3000)
+        self.per_day_each = per_day_each or _number("CALLS_PER_DAY_EACH", 600)
         self.proxy_hops = _number("TRUSTED_PROXY_HOPS", 0)
         self._window = 0
         self._day = 0

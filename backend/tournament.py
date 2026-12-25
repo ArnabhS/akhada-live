@@ -1,0 +1,185 @@
+"""The weekly tournament: names and scores in MongoDB. Everything here is optional for the rest of the app."""
+
+import hashlib
+import os
+from collections.abc import Callable
+from datetime import datetime, timedelta, timezone
+from typing import Annotated
+
+from pydantic import BaseModel, Field, model_validator
+from pymongo import AsyncMongoClient, DESCENDING
+from pymongo.errors import DuplicateKeyError
+
+from .coach import Exercise
+from .names import BadName, Names
+
+INDIA = timezone(timedelta(hours=5, minutes=30))  # no daylight saving, so a fixed offset is right
+SHOWN = 10
+CHAMPIONS = 3
+FASTEST_REP = 0.5  # seconds; the app itself ignores anything under 0.4
+MATCHES_A_DAY = 40
+REP_POINTS = 10
+COMBO_AT = 5
+
+# A long random secret made by the device. It is never shown and only its hash is stored.
+Device = Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")]
+
+
+class Join(BaseModel):
+    device: Device
+    name: str = Field(max_length=60)
+
+
+class Player(BaseModel):
+    device: Device
+
+
+class Viewer(BaseModel):
+    device: Device | None = None
+
+
+class Played(BaseModel):
+    exercise: Exercise
+    reps: int = Field(ge=1, le=30)
+    clean: int = Field(ge=0, le=30)
+
+
+class Score(BaseModel):
+    device: Device
+    match: str = Field(pattern=r"^[0-9TZ:.\-]{20,30}$")  # when it ended, which also stops a repeat
+    points: int = Field(ge=0)
+    rounds: list[Played] = Field(min_length=1, max_length=6)
+
+    @model_validator(mode="after")
+    def possible(self) -> "Score":
+        if any(played.clean > played.reps for played in self.rounds):
+            raise ValueError("more clean reps than reps")
+        clean = sum(played.clean for played in self.rounds)
+        # All in one run is the most a match can be worth, no runs at all the least.
+        most = clean * REP_POINTS + max(0, clean - COMBO_AT + 1) * REP_POINTS
+        if self.points % REP_POINTS or not clean * REP_POINTS <= self.points <= most:
+            raise ValueError("points do not match the reps")
+        return self
+
+
+class Refused(Exception):
+    """The score cannot be real, or there are too many."""
+
+
+def week_of(now: datetime) -> tuple[str, str, datetime]:
+    """This week's Monday and today as dates in India, and when the week ends."""
+    local = now.astimezone(INDIA)
+    monday = (local - timedelta(days=local.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
+    return monday.date().isoformat(), local.date().isoformat(), monday + timedelta(days=7)
+
+
+class Tournament:
+    def __init__(self, names: Names, uri: str | None = None, database: str = "akhada", now: Callable[[], datetime] | None = None):
+        self.names = names
+        self._uri = uri if uri is not None else os.environ.get("MONGODB_URI") or os.environ.get("LOCAL_MONGODB_URI") or ""
+        self._database = database
+        self._now = now or (lambda: datetime.now(timezone.utc))
+        self._client: AsyncMongoClient | None = None
+        self._ready = False
+
+    @property
+    def is_set_up(self) -> bool:
+        return bool(self._uri)
+
+    async def _db(self):
+        if not self._client:
+            self._client = AsyncMongoClient(self._uri, serverSelectionTimeoutMS=4000, connectTimeoutMS=4000, socketTimeoutMS=8000, maxPoolSize=10)
+        db = self._client[self._database]
+        if not self._ready:
+            await db.players.create_index("key", unique=True)
+            await db.scores.create_index([("week", DESCENDING)])
+            await db.scores.create_index([("player", 1), ("at", DESCENDING)])
+            self._ready = True
+        return db
+
+    async def close(self) -> None:
+        if self._client:
+            await self._client.close()
+
+    @staticmethod
+    def _id(device: str) -> str:
+        return hashlib.sha256(device.encode()).hexdigest()
+
+    async def join(self, join: Join) -> str:
+        """Joins, or changes the name. Raises BadName."""
+        name = await self.names.check(join.name)
+        db = await self._db()
+        try:
+            await db.players.update_one(
+                {"_id": self._id(join.device)},
+                {"$set": {"name": name, "key": name.casefold()}, "$setOnInsert": {"joined": self._now()}},
+                upsert=True,
+            )
+        except DuplicateKeyError:
+            raise BadName("nameTaken") from None
+        return name
+
+    async def leave(self, player: Player) -> None:
+        db = await self._db()
+        await db.scores.delete_many({"player": self._id(player.device)})
+        await db.players.delete_one({"_id": self._id(player.device)})
+
+    async def add(self, score: Score) -> None:
+        db, player, now = await self._db(), self._id(score.device), self._now()
+        if not await db.players.find_one({"_id": player}):
+            raise Refused("Join the tournament first.")
+        entry = f"{player}:{score.match}"
+        if await db.scores.find_one({"_id": entry}):
+            return
+        week, day, _ = week_of(now)
+        reps = sum(played.reps for played in score.rounds)
+        last = await db.scores.find_one({"player": player}, sort=[("at", DESCENDING)])
+        if last and (now - last["at"].replace(tzinfo=timezone.utc)).total_seconds() < reps * FASTEST_REP:
+            raise Refused("That was too fast to be a real match.")
+        if await db.scores.count_documents({"player": player, "day": day}) >= MATCHES_A_DAY:
+            raise Refused("That is enough matches for one day. Take a rest.")
+        try:
+            await db.scores.insert_one({
+                "_id": entry, "player": player, "week": week, "day": day, "at": now, "points": score.points,
+                "clean": sum(played.clean for played in score.rounds),
+                "exercises": sorted({played.exercise for played in score.rounds}),
+            })
+        except DuplicateKeyError:
+            pass  # the same match, sent twice at once
+
+    async def _ranking(self, **when: str) -> list[dict]:
+        db = await self._db()
+        rows = await db.scores.aggregate([
+            {"$match": when},
+            {"$group": {"_id": "$player", "points": {"$sum": "$points"}, "clean": {"$sum": "$clean"}, "at": {"$max": "$at"}}},
+            {"$match": {"points": {"$gt": 0}}},
+            # Level on points: more clean reps first, then whoever got there first.
+            {"$sort": {"points": -1, "clean": -1, "at": 1, "_id": 1}},
+            {"$lookup": {"from": "players", "localField": "_id", "foreignField": "_id", "as": "who"}},
+            {"$unwind": "$who"},
+            {"$project": {"points": 1, "clean": 1, "name": "$who.name"}},
+        ])
+        return [{**row, "rank": rank} for rank, row in enumerate(await rows.to_list(), start=1)]
+
+    async def board(self, viewer: Viewer) -> dict:
+        now = self._now()
+        week, day, ends = week_of(now)
+        me = self._id(viewer.device) if viewer.device else None
+
+        def shown(rows: list[dict], count: int = SHOWN) -> list[dict]:
+            # The hash stays here; the app only learns which row is its own.
+            return [
+                {"rank": row["rank"], "name": row["name"], "points": row["points"], "clean": row["clean"], "me": row["_id"] == me}
+                for row in rows
+                if row["rank"] <= count or row["_id"] == me
+            ]
+
+        player = await (await self._db()).players.find_one({"_id": me}) if me else None
+        return {
+            "open": True,
+            "secondsLeft": int((ends - now).total_seconds()),
+            "name": player["name"] if player else None,
+            "week": shown(await self._ranking(week=week)),
+            "today": shown(await self._ranking(week=week, day=day)),
+            "champions": shown(await self._ranking(week=week_of(now - timedelta(days=7))[0]), CHAMPIONS)[:CHAMPIONS],
+        }

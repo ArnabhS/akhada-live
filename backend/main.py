@@ -1,0 +1,128 @@
+"""Akhada Live backend: a small FastAPI service in front of the Sarvam APIs."""
+
+import asyncio
+import os
+import secrets
+import time
+from collections import OrderedDict
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
+
+from .coach import CloseCall, Moment, commentary_prompt, umpire_question
+from .languages import LANGUAGES
+from .limits import Limits
+from .sarvam import Sarvam, SarvamError
+
+MAX_KEPT_LINES = 500
+STATUS_KEPT_SECONDS = 300
+
+
+def create_app(sarvam: Sarvam | None = None) -> FastAPI:
+    client = sarvam or Sarvam()
+    limits = Limits()
+    # Speech is only made for lines written here, so nobody can send their own text.
+    lines: OrderedDict[str, tuple[str, str]] = OrderedDict()
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        yield
+        await client.close()
+
+    app = FastAPI(title="Akhada Live", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+
+    # On Render this service has its own public address. Without the value that
+    # only our nginx knows, a direct call could fake its IP and dodge the limits.
+    expected = os.environ.get("PROXY_SECRET", "").encode()
+
+    @app.middleware("http")
+    async def only_through_our_frontend(request: Request, call_next):
+        given = request.headers.get("x-proxy-secret", "").encode()
+        if expected and request.scope["path"] != "/api/health" and not secrets.compare_digest(given, expected):
+            return JSONResponse({"detail": "Please use the app."}, status_code=403)
+        return await call_next(request)
+
+    last_status: dict = {"until": 0.0, "results": []}
+
+    @app.exception_handler(SarvamError)
+    async def sarvam_failed(_: Request, error: SarvamError) -> JSONResponse:
+        return JSONResponse({"detail": error.message}, status_code=error.status)
+
+    @app.get("/api/health")
+    async def health() -> dict[str, bool]:
+        return {"ok": True}
+
+    @app.post("/api/commentary")
+    async def commentary(moment: Moment, request: Request) -> dict[str, str]:
+        limits.spend(request)
+        text = await client.chat(*commentary_prompt(moment))
+        line_id = secrets.token_urlsafe(12)
+        lines[line_id] = (text[:400], moment.language)
+        while len(lines) > MAX_KEPT_LINES:
+            lines.popitem(last=False)
+        return {"id": line_id, "text": text}
+
+    @app.get("/api/speech/{line_id}")
+    async def speech(line_id: str, request: Request) -> Response:
+        if line_id not in lines:
+            raise HTTPException(404, "That line is no longer available.")
+        limits.spend(request)
+        text, language = lines[line_id]
+        audio = await client.speak(text, language, LANGUAGES[language].speaker)
+        return Response(audio, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
+
+    @app.post("/api/umpire")
+    async def umpire(call: CloseCall, request: Request) -> dict[str, bool | int]:
+        limits.spend(request)
+        chance = await client.probability(**umpire_question(call))
+        clean = chance >= 0.5
+        return {"clean": clean, "percent": round((chance if clean else 1 - chance) * 100)}
+
+    @app.post("/api/status")
+    async def status(request: Request) -> list[dict]:
+        """Calls each Sarvam product once with a tiny input. A full pass is reused for a while."""
+        if time.monotonic() < last_status["until"]:
+            return last_status["results"]
+        limits.spend(request, calls=5)
+
+        async def check(product: str, model: str, call) -> tuple[dict, object]:
+            started = time.perf_counter()
+            result = None
+            try:
+                result = await call
+                ok = bool(result) or isinstance(result, float)
+                detail = "Empty reply." if not ok else f"{len(result) // 1024} KB of audio" if isinstance(result, bytes) else str(result)
+            except SarvamError as error:
+                ok, detail = False, error.message
+            ms = round((time.perf_counter() - started) * 1000)
+            return {"product": product, "model": model, "ok": ok, "detail": detail, "ms": ms}, result
+
+        async def voice() -> list[dict]:
+            # Saaras transcribes the clip Bulbul just made.
+            spoken, audio = await check(
+                "Bulbul", "bulbul:v4-flash", client.speak("नमस्ते, अखाड़ा लाइव में आपका स्वागत है।", "hi-IN", LANGUAGES["hi-IN"].speaker)
+            )
+            if not isinstance(audio, bytes):
+                skipped = {"product": "Saaras", "model": "saaras:v4", "ok": False, "detail": "Not tested: no clip from Bulbul.", "ms": 0}
+                return [spoken, skipped]
+            heard, _ = await check("Saaras", "saaras:v4", client.transcribe(audio, "hi-IN"))
+            return [spoken, heard]
+
+        sample = Moment(language="hi-IN", kind="rep", exercise="squats", rep=7, target=12, clean=6, faults=["knees"])
+        close_call = CloseCall(exercise="squats", rep=6, check="depth", measured=104, standard=100)
+        chat, voices, translated, decided = await asyncio.gather(
+            check("Sarvam-105B", "sarvam-105b", client.chat(*commentary_prompt(sample))),
+            voice(),
+            check("Mayura", "mayura:v1", client.translate("Start the match", "en-IN", "hi-IN")),
+            check("Prism", "sarvam-prism", client.probability(**umpire_question(close_call))),
+        )
+        results = [chat[0], *voices, translated[0], decided[0]]
+        if all(result["ok"] for result in results):
+            last_status.update(until=time.monotonic() + STATUS_KEPT_SECONDS, results=results)
+        return results
+
+    return app
+
+
+app = create_app()

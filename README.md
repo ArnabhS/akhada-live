@@ -1,48 +1,96 @@
 # Akhada Live
 
-A fitness habit app for the Sarvam AI year-end hackathon ("Hit the Gym" track). The phone
-camera will track your body and count reps on the device, while an AI commentator calls the
-workout live in your language, the way a cricket match is called.
+A home workout, called live like a cricket match, in your language. Prop up your phone, and
+the camera counts your reps and checks your form while an AI commentator calls the action.
+
+Built for the Sarvam AI year-end hackathon, "Hit the Gym" track.
 
 **Live link:** not deployed yet.
 
-## Current state
+## What works
 
-The project setup and the Sarvam connection code are in place. The Today, Match and Scores
-screens come next. Body tracking and rep counting are not built yet.
+- **Rep counting and form checks** for squats, jumping jacks and arm raises, from the camera.
+- **Live commentary** written and spoken as you move, in 10 Indian languages and English.
+- **Third umpire** for reps too close to call.
+- **Scorecard, streak and record** from your own matches, saved on your device. Targets rise
+  when a round goes well.
+
+Not built yet: Dangal (battles with friends), talking to the coach, and a sample mode for
+trying the app without a camera.
 
 ## Sarvam products used
 
-| Product | Model | Used for | Server route |
-| --- | --- | --- | --- |
-| Sarvam-105B | `sarvam-105b` | Writing commentary lines | `/api/sarvam/chat` |
-| Bulbul | `bulbul:v4-flash` | Speaking the commentary | `/api/sarvam/text-to-speech` |
-| Saaras | `saaras:v4` | Understanding what the user says | `/api/sarvam/speech-to-text` |
-| Mayura | `mayura:v1` | Translating short text | `/api/sarvam/translate` |
+| Product | Model | Used for |
+| --- | --- | --- |
+| Sarvam-105B | `sarvam-105b` | Writes each commentary line |
+| Bulbul | `bulbul:v4-flash` | Speaks it, with one voice per language |
+| Sarvam Prism | `sarvam-prism` | Third umpire: is a borderline rep clean, and how sure |
+| Saaras | `saaras:v4` | Connection check only, until the voice coach is built |
+| Mayura | `mayura:v1` | Connection check only |
 
-Languages configured: Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam,
-Punjabi, Odia and English.
+Languages: Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia
+and English.
 
 ## Run it
 
 ```bash
-npm install
-cp .env.example .env.local   # then add your Sarvam API key
-npm run dev
+cp .env.example .env     # then add your Sarvam API key
+docker compose up --build
 ```
 
-Open http://localhost:3000/status and press "Run checks" to test all four products.
+Open http://localhost:3000. The page http://localhost:3000/status tests every Sarvam product.
+Rep counting works without a key; only the commentary and umpire need one.
 
-## API key and usage limits
+A phone needs an `https` link to allow the camera, so use the live link there.
 
-The API key is read only on the server. The browser calls our own routes, which cap input
-size and allow 20 requests a minute per IP address.
+## How it is built
+
+```
+frontend/   Next.js, exported to plain files and served by nginx. Body tracking runs here.
+backend/    FastAPI. The only part that knows the Sarvam key.
+```
+
+nginx forwards `/api` to the backend, so the browser sees one address.
+
+| Backend route | Does |
+| --- | --- |
+| `POST /api/commentary` | One line for a workout moment |
+| `GET /api/speech/{id}` | Audio for a line written above |
+| `POST /api/umpire` | A decision on a close rep |
+| `POST /api/status` | Tests each Sarvam product once |
+
+To work on the code without rebuilding: `docker compose up backend`, then `npm install && npm run dev` in `frontend/`.
+
+**Tests**
+
+```bash
+(cd frontend && npm test)
+docker compose run --rm --no-deps backend python -m pytest backend/tests
+```
+
+## Deploy on Render
+
+Render cannot run a Docker Compose file, so `render.yaml` describes the same two services.
+Choose New > Blueprint, pick this repo, and enter `SARVAM_API_KEY` when asked.
+
+On the free plan each service sleeps after 15 minutes without visits and takes about a minute to
+wake. The first commentary line after a sleep can be late.
+
+## Privacy
+
+Camera video is handled on the device and is never uploaded or saved. The backend receives only
+numbers and fixed names, such as "squats, rep 7, knees". Matches are kept in the browser.
 
 ## Decisions
 
-- **Chat uses `/v2/chat/completions`.** The Sarvam docs now mark `/v1` as legacy.
-- **The chat route accepts a workout event, not free-form messages,** so a shared link
-  cannot easily be used as an open chatbot on our credits.
-- **The rate limit is held in memory,** so each server instance counts separately. It slows
-  abuse down but is not a hard cap.
-- **Plain `fetch` instead of the Sarvam SDK:** four small calls do not need a dependency.
+- **The browser cannot send free text to Sarvam.** The backend writes every prompt and only speaks
+  lines it wrote, so a shared link is not an open chatbot. There are also limits per visitor and
+  per day, and on Render the backend refuses calls that did not come through the frontend.
+- **`reasoning_effort: "none"` for chat.** The docs say `null`, but on `/v2` that left thinking on
+  and returned an empty line.
+- **A miss of up to 12 degrees goes to the umpire,** because the camera itself is not exact. If the
+  umpire cannot be reached, the rep is not counted as clean.
+- **Commentary drops lines it cannot keep up with,** so the voice never falls behind the body.
+- **English is the default language.** The choice is remembered on the device.
+- **Interface text was machine-written** and still needs checking by fluent speakers.
+- **Body tracking files are served by us,** not a CDN: MediaPipe Pose Landmarker (Apache 2.0).

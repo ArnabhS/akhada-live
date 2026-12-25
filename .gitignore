@@ -1,15 +1,22 @@
 # dependencies
-/node_modules
+node_modules
 
 # testing
-/coverage
+coverage
 
 # next.js
-/.next/
-/out/
-/build
+.next/
+out/
+build
 next-env.d.ts
 *.tsbuildinfo
+
+# copied from node_modules at build time
+frontend/public/mediapipe/
+
+# python
+__pycache__/
+.pytest_cache/
 
 # misc
 .DS_Store

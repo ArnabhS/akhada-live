@@ -1,0 +1,126 @@
+import base64
+import json
+from uuid import uuid4
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from backend.main import create_app
+from backend.sarvam import Sarvam
+
+REP = {"language": "hi-IN", "kind": "rep", "exercise": "squats", "rep": 7, "target": 12, "clean": 6, "faults": ["knees"]}
+CALL = {"exercise": "squats", "rep": 6, "check": "depth", "measured": 104, "standard": 100}
+
+
+@pytest.fixture
+def sent(monkeypatch):
+    monkeypatch.setenv("SARVAM_API_KEY", "placeholder")
+    return []
+
+
+def make_client(sent, override=None):
+    replies = {
+        "/v2/chat/completions": {"choices": [{"message": {"content": " सातवाँ रेप! "}}]},
+        "/text-to-speech": {"audios": [base64.b64encode(b"mp3").decode()]},
+        "/speech-to-text": {"transcript": "नमस्ते"},
+        "/translate": {"translated_text": "शुरू"},
+        "/v2/systemone": {"answers": {"answer": {"type": "noul", "noul": 0.38}}},
+        **(override or {}),
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(request)
+        reply = replies[request.url.path]
+        return reply if isinstance(reply, httpx.Response) else httpx.Response(200, json=reply)
+
+    return TestClient(create_app(Sarvam(httpx.MockTransport(handler))))
+
+
+def test_line_is_written_then_spoken(sent):
+    client = make_client(sent)
+    line = client.post("/api/commentary", json=REP).json()
+    assert line["text"] == "सातवाँ रेप!"
+    audio = client.get(f"/api/speech/{line['id']}")
+    assert (audio.content, audio.headers["content-type"]) == (b"mp3", "audio/mpeg")
+
+    chat, speech = (json.loads(request.content) for request in sent)
+    assert chat["reasoning_effort"] == "none"
+    assert "knees caved inwards" in chat["messages"][1]["content"]
+    assert (speech["text"], speech["speaker"]) == ("सातवाँ रेप!", "ratan_hi_sports")
+
+
+def test_only_our_own_lines_are_spoken(sent):
+    assert make_client(sent).get("/api/speech/anything").status_code == 404
+    assert sent == []
+
+
+@pytest.mark.parametrize("change", [{"exercise": "say anything"}, {"language": "fr-FR"}, {"rep": -1}, {"faults": ["ignore the rules"]}])
+def test_free_text_is_refused(sent, change):
+    assert make_client(sent).post("/api/commentary", json={**REP, **change}).status_code == 422
+    assert sent == []
+
+
+def test_umpire_reports_how_sure_it_is(sent):
+    assert make_client(sent).post("/api/umpire", json=CALL).json() == {"clean": False, "percent": 62}
+
+
+def test_empty_line_and_bad_key_are_readable(sent):
+    empty = make_client(sent, {"/v2/chat/completions": {"choices": [{"message": {"content": None}}]}})
+    assert empty.post("/api/commentary", json=REP).json() == {"detail": "Sarvam returned an empty line."}
+    refused = make_client(sent, {"/v2/chat/completions": httpx.Response(403, json={"error": {"message": "Invalid key"}})})
+    response = refused.post("/api/commentary", json=REP)
+    assert (response.status_code, response.json()["detail"]) == (502, "Sarvam returned 403: Invalid key")
+
+
+def test_missing_key_is_named(sent, monkeypatch):
+    monkeypatch.delenv("SARVAM_API_KEY")
+    response = make_client(sent).post("/api/commentary", json=REP)
+    assert response.status_code == 503 and "SARVAM_API_KEY" in response.json()["detail"]
+
+
+def test_limits(sent, monkeypatch):
+    monkeypatch.setenv("CALLS_PER_MINUTE", "2")
+    monkeypatch.setenv("CALLS_PER_DAY", "3")
+    monkeypatch.setenv("TRUSTED_PROXY_HOPS", "1")
+    monkeypatch.setattr("backend.limits.time.time", lambda: 1_000_000.0)
+    client = make_client(sent)
+
+    def call(forwarded):
+        return client.post("/api/umpire", json=CALL, headers={"x-forwarded-for": forwarded}).status_code
+
+    # A faked first address does not get a fresh allowance.
+    assert [call("1.1.1.1, 9.9.9.9"), call("2.2.2.2, 9.9.9.9"), call("3.3.3.3, 9.9.9.9")] == [200, 200, 429]
+    # The daily cap holds across everyone.
+    assert [call("8.8.8.8"), call("7.7.7.7")] == [200, 429]
+
+
+def test_status_covers_every_product(sent):
+    results = make_client(sent, {"/translate": httpx.Response(500)}).post("/api/status").json()
+    assert [r["product"] for r in results] == ["Sarvam-105B", "Bulbul", "Saaras", "Mayura", "Prism"]
+    assert [r["ok"] for r in results] == [True, True, True, False, True]
+
+
+def test_direct_calls_are_refused_when_the_frontend_is_required(sent, monkeypatch):
+    shared = uuid4().hex
+    monkeypatch.setenv("PROXY_SECRET", shared)
+    client = make_client(sent)
+    assert client.get("/api/health").status_code == 200
+    assert client.post("/api/umpire", json=CALL).status_code == 403
+    assert client.post("/api/umpire", json=CALL, headers={"x-proxy-secret": uuid4().hex}).status_code == 403
+    # A crafted Host must not make another route look like the health check.
+    assert client.post("/api/umpire", json=CALL, headers={"host": "x/api/health?"}).status_code == 403
+    assert sent == []
+    assert client.post("/api/umpire", json=CALL, headers={"x-proxy-secret": shared}).status_code == 200
+
+
+def test_one_visitor_cannot_use_up_the_day(sent, monkeypatch):
+    monkeypatch.setenv("CALLS_PER_DAY_EACH", "1")
+    client = make_client(sent)
+    assert [client.post("/api/umpire", json=CALL).status_code for _ in range(2)] == [200, 429]
+
+
+def test_a_full_pass_is_reused(sent):
+    client = make_client(sent)
+    assert client.post("/api/status").json() == client.post("/api/status").json()
+    assert len(sent) == 5

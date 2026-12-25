@@ -1,0 +1,84 @@
+import type { Check, Exercise } from "../tracking/exercises.ts";
+
+export type Round = { exercise: Exercise; target: number };
+export type RoundResult = Round & { reps: number; clean: number; faults: Partial<Record<Check, number>> };
+/** `at` is when the match ended, as an ISO time. */
+export type Match = { at: string; rounds: RoundResult[] };
+
+export const MAX_KEPT = 100;
+
+const FIRST_TARGETS: Round[] = [
+  { exercise: "squats", target: 8 },
+  { exercise: "jumpingJacks", target: 12 },
+  { exercise: "armRaises", target: 8 },
+];
+const HARDEST = 25;
+
+const sum = (match: Match, key: "reps" | "clean") =>
+  match.rounds.reduce((total, round) => total + round[key], 0);
+export const totalReps = (match: Match) => sum(match, "reps");
+export const totalClean = (match: Match) => sum(match, "clean");
+export const cleanPercent = (match: Match) =>
+  totalReps(match) ? Math.round((totalClean(match) / totalReps(match)) * 100) : 0;
+
+/** Reads saved matches, newest first. Anything damaged is skipped. */
+export function parseMatches(saved: string | null): Match[] {
+  try {
+    const list: unknown = JSON.parse(saved ?? "[]");
+    if (!Array.isArray(list)) return [];
+    return list.filter(
+      (match): match is Match =>
+        !Number.isNaN(Date.parse(match?.at)) &&
+        Array.isArray(match.rounds) &&
+        match.rounds.every(
+          (round: RoundResult) =>
+            FIRST_TARGETS.some(({ exercise }) => exercise === round?.exercise) &&
+            [round.target, round.reps, round.clean].every(Number.isFinite),
+        ),
+    );
+  } catch {
+    return [];
+  }
+}
+
+/** Today's rounds, set by how the last match went and led by a new exercise each time. */
+export function nextRounds(matches: Match[]): Round[] {
+  const rounds = FIRST_TARGETS.map(({ exercise, target }) => {
+    const last = matches
+      .flatMap((match) => match.rounds)
+      .find((round) => round.exercise === exercise && round.reps > 0);
+    if (!last) return { exercise, target };
+    const strong = last.reps >= last.target && last.clean / last.reps >= 0.8;
+    return { exercise, target: Math.min(HARDEST, last.target + (strong ? 2 : 0)) };
+  });
+  const lead = matches.length % rounds.length;
+  return [...rounds.slice(lead), ...rounds.slice(0, lead)];
+}
+
+const dayNumber = (date: Date) =>
+  Math.round(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000);
+
+/** Days in a row with a match. Today still counts as open until midnight. */
+export function streakDays(matches: Match[], now = new Date()): number {
+  const played = new Set(matches.map((match) => dayNumber(new Date(match.at))));
+  let day = dayNumber(now);
+  if (!played.has(day)) day -= 1;
+  let streak = 0;
+  while (played.has(day - streak)) streak += 1;
+  return streak;
+}
+
+export function recordClean(matches: Match[]): number {
+  return Math.max(0, ...matches.map(totalClean));
+}
+
+/** The form fault that came up most often in a match. */
+export function topFault(match: Match): Check | null {
+  const totals = new Map<Check, number>();
+  for (const round of match.rounds) {
+    for (const [check, count] of Object.entries(round.faults ?? {})) {
+      totals.set(check as Check, (totals.get(check as Check) ?? 0) + count);
+    }
+  }
+  return [...totals].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}

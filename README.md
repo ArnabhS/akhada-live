@@ -22,6 +22,9 @@ is nothing to install and no account to create.
   commentator gets louder. A bad rep ends the run.
 - **Rival ladder.** Beat Chhotu Chela, Bijli Bai and Rustam in order. They are bots, and each beaten
   one opens the next. Points also raise your rank, from Chela to Hind Kesari.
+- **Weekly tournament.** Join from the scorecard with a ready-made wrestler name such as "Toofani Tiger 42",
+  or type your own. See the top 10 and your place, for the week and for today. It restarts every Monday,
+  India time, and last week's top 3 stay on show.
 - **Share card.** A picture with the rival you beat, your clean reps and the live link. It is made on
   the device from words and numbers only, never from the camera.
 - **Scorecard, streak and record** from your own matches, saved on your device. Targets rise
@@ -50,9 +53,9 @@ sample numbers and says so.
 
 | Product | Model | Used for |
 | --- | --- | --- |
-| Sarvam-105B | `sarvam-105b` | Writes each commentary line |
+| Sarvam-105B | `sarvam-105b` | Writes each commentary line, and invents the tournament names |
 | Bulbul | `bulbul:v4-flash` | Speaks it, with one voice per language |
-| Sarvam Prism | `sarvam-prism` | Third umpire: is a borderline rep clean, and how sure |
+| Sarvam Prism | `sarvam-prism` | Third umpire: is a borderline rep clean, and how sure. It also checks tournament names for abuse |
 | Saaras | `saaras:v4` | Planned: hears the player talk to Drona, in mixed language too ("my knee hurts", "make it shorter"), so the match can change. Today: connection check only |
 | Sarvam Dictate | `dictate-v1-2026-11-05` | Planned, not called yet: turns what the player says after a match into a tidy diary note for Drona |
 | Mayura | `mayura:v1` | Backup commentator: if Sarvam-105B fails or takes over 6 seconds, Mayura puts a plain English line into the player's language, in all 10 Indian languages. Planned: the name and form tips of exercises the player adds |
@@ -68,7 +71,8 @@ docker compose up --build
 ```
 
 Open http://localhost:3000. The page http://localhost:3000/status tests every Sarvam product.
-Rep counting works without a key; only the commentary and umpire need one.
+Rep counting works without a key; only the commentary, umpire and typed tournament names need one.
+The tournament uses a local MongoDB that Docker starts for you.
 
 A phone needs an `https` link to allow the camera, so use the
 [live link](https://akhada-live.onrender.com) there. Its
@@ -78,7 +82,8 @@ A phone needs an `https` link to allow the camera, so use the
 
 ```
 frontend/   Next.js, exported to plain files and served by nginx. Body tracking runs here.
-backend/    FastAPI. The only part that knows the Sarvam key.
+backend/    FastAPI. The only part that knows the Sarvam key and the database.
+MongoDB     Tournament names and scores. Atlas on the live site.
 ```
 
 nginx forwards `/api` to the backend, so the browser sees one address.
@@ -88,6 +93,10 @@ nginx forwards `/api` to the backend, so the browser sees one address.
 | `POST /api/commentary` | One line for a workout moment |
 | `GET /api/speech/{id}` | Audio for a line written above |
 | `POST /api/umpire` | A decision on a close rep |
+| `POST /api/tournament` | The board, with the player's own place |
+| `POST /api/tournament/name` | A ready-made name |
+| `POST /api/tournament/join`, `/leave` | Joins or changes the name; deletes the name and scores |
+| `POST /api/tournament/score` | Adds a finished match |
 | `POST /api/status` | Tests each Sarvam product, and reuses a full pass for 5 minutes |
 
 To work on the code without rebuilding: `docker compose up backend`, then `npm install && npm run dev` in `frontend/`.
@@ -96,13 +105,18 @@ To work on the code without rebuilding: `docker compose up backend`, then `npm i
 
 ```bash
 (cd frontend && npm test)
-docker compose run --rm --no-deps backend python -m pytest backend/tests
+docker compose run --rm backend python -m pytest backend/tests
 ```
 
 ## Deploy on Render
 
 Render cannot run a Docker Compose file, so `render.yaml` describes the same two services.
 Choose New > Blueprint, pick this repo, and enter `SARVAM_API_KEY` when asked.
+
+The tournament needs a database, because Render's free disk is wiped on every restart. Create a free
+cluster on MongoDB Atlas, allow access from anywhere (Render's address can change), and set its connection
+string as `MONGODB_URI` on the `akhada-live-api` service. Without it the tournament page says it is not
+open, and everything else works.
 
 On the free plan each service sleeps after 15 minutes without visits and takes about a minute to
 wake. The first commentary line after a sleep can be late.
@@ -117,10 +131,15 @@ Camera video is handled on the device and is never uploaded or saved. The backen
 numbers and fixed names, such as "squats, rep 7, knees". Matches and settings are kept in
 the browser.
 
+The tournament is optional, and nothing is sent to it until you join. Then we store the name you chose,
+a scrambled random id for your device, and for each match the points, clean reps, exercises and time. Your
+name and scores are public. Typed names are checked by Sarvam. Please do not use your real name.
+"Leave the tournament" deletes all of it.
+
 ## Decisions
 
-- **The browser cannot send free text to Sarvam.** The backend writes every prompt and only speaks
-  lines it wrote, so a shared link is not an open chatbot. There are also limits per visitor and
+- **The browser cannot chat with Sarvam.** The backend writes every prompt and only speaks lines it
+  wrote. The one text a player types is a short tournament name, which Prism only scores, so a shared link is not an open chatbot. There are also limits per visitor and
   per day, and on Render the backend refuses calls that did not come through the frontend.
 - **`reasoning_effort: "none"` for chat.** The docs say `null`, but on `/v2` that left thinking on
   and returned an empty line.
@@ -135,6 +154,12 @@ the browser.
   since the camera is not exact and practice scores nothing.
 - **A rival's final score is fixed by the length of the match,** at 50%, 70% or 85% clean reps. Their
   pace only shapes the race on screen, so rushing never wins. A draw is not a win.
+- **The tournament is a casual board.** The app counts the reps, so a determined cheat could still send a made-up
+  score. The backend refuses impossible ones: points that do not fit the reps, matches sent too fast, the
+  same match twice, and more than 40 matches a day.
+- **Ready-made names come in batches of 20,** written by Sarvam-105B and checked by Prism, so a player never waits. A
+  fixed word list covers for it. Typed names need Prism; if it cannot be reached, only ready-made ones work.
+- **A tournament name uses one script,** so nobody can copy a name with look-alike letters.
 - **English is the default language.** The choice is remembered on the device.
 - **Interface text was machine-written** and still needs checking by fluent speakers.
 - **Body tracking files are served by us,** not a CDN: MediaPipe Pose Landmarker (Apache 2.0).

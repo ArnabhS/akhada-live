@@ -87,7 +87,6 @@ export const en = {
   dronaNote: "Drona's note",
   noFault: "No faults to fix. Keep that form next time.",
   cleanRepsLabel: "clean reps",
-  challengeFriend: "Challenge a friend",
   you: "You",
   ghostName: "Pehelwan Bot",
   ghostRival: "ghost rival",
@@ -126,6 +125,17 @@ export const en = {
   beatRival: "You beat {name}!",
   lostTo: "{name} wins this one",
   needMore: "Beat {name}: do more than {n} clean reps.",
+  shareWin: "Share your win",
+  shareScore: "Share your score",
+  iBeat: "I beat {name}",
+  myMatch: "My match today",
+  canYou: "clean reps. Can you?",
+  noCameraImage: "No camera image is included.",
+  shareCard: "Share card",
+  saveCard: "Save card",
+  cardSaved: "Saved to your downloads.",
+  cardFailed: "The card could not be shared. Try again.",
+  seeLadder: "See the rival ladder",
 };
 
 export type Messages = typeof en;

@@ -19,6 +19,8 @@ is nothing to install and no account to create.
   commentator gets louder. A bad rep ends the run.
 - **Rival ladder.** Beat Chhotu Chela, Bijli Bai and Rustam in order. They are bots, and each beaten
   one opens the next. Points also raise your rank, from Chela to Hind Kesari.
+- **Share card.** A picture with the rival you beat, your clean reps and the live link. It is made on
+  the device from words and numbers only, never from the camera.
 - **Scorecard, streak and record** from your own matches, saved on your device. Targets rise
   when a round goes well.
 

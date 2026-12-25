@@ -7,6 +7,7 @@ import { NoteCard } from "@/components/note-card";
 import { PageTitle } from "@/components/top-bar";
 import { webLanguage } from "@/lib/languages";
 import { cleanPercent, isWon, matchPoints, topFault, totalClean } from "@/match/history";
+import { beatRival } from "@/match/rivals";
 import { useMatches } from "@/match/use-matches";
 
 const SHOWN = 5;
@@ -137,8 +138,8 @@ export default function ScoresPage() {
         )}
       </ul>
 
-      <Link href="/duel" className={`mt-auto ${action}`}>
-        {t("challengeFriend")}
+      <Link href="/share" className={`mt-auto ${action}`}>
+        {t(beatRival(last) ? "shareWin" : "shareScore")}
       </Link>
     </div>
   );

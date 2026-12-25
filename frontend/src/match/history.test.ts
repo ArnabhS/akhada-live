@@ -25,6 +25,17 @@ test("targets rise only after a finished, clean round", () => {
   assert.equal(nextRounds([match(local(24))])[0].exercise, "jumpingJacks");
 });
 
+test("every match has all four exercises, and push-ups always come last", () => {
+  const names = (played: number) =>
+    nextRounds(Array.from({ length: played }, (_, i) => match(local(24 - i)))).map(({ exercise }) => exercise).join(" ");
+  assert.deepEqual([0, 1, 2, 3].map(names), [
+    "squats jumpingJacks armRaises pushups",
+    "jumpingJacks armRaises squats pushups",
+    "armRaises squats jumpingJacks pushups",
+    "squats jumpingJacks armRaises pushups",
+  ]);
+});
+
 test("record and most common fault come from real rounds", () => {
   assert.equal(recordClean([match(local(24), 5), match(local(23), 7)]), 7);
   assert.equal(topFault(match(local(24), 5)), "knees");
@@ -37,10 +48,13 @@ test("damaged saved data is skipped", () => {
   assert.deepEqual(parseMatches(JSON.stringify([null, { at: "x" }, { at: local(1), rounds: [{ exercise: "nope" }] }, good])), [good]);
 });
 
-test("a match is won only when all three rounds reach their target", () => {
+test("a match is won only when all its rounds reach their target", () => {
   const round = match(local(24)).rounds[0];
   const played = (...reps: number[]) => ({ at: local(24), rounds: reps.map((n) => ({ ...round, reps: n })) });
   assert.equal(isWon(played(8, 8, 8)), true);
   assert.equal(isWon(played(8, 8, 7)), false);
   assert.equal(isWon(played(8)), false);
+  // Ended before the push-ups.
+  assert.equal(isWon({ ...played(8, 8, 8), planned: 4 }), false);
+  assert.equal(isWon({ ...played(8, 8, 8, 8), planned: 4 }), true);
 });

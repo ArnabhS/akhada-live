@@ -4,8 +4,11 @@ import type { RivalId } from "./rivals.ts";
 
 export type Round = { exercise: Exercise; target: number };
 export type RoundResult = Round & { reps: number; clean: number; faults: Partial<Record<Check, number>> };
-/** `at` is when the match ended, as an ISO time. Matches saved before points existed have none. */
-export type Match = { at: string; rounds: RoundResult[]; points?: number; bestCombo?: number; rival?: { id: RivalId; clean: number } };
+/**
+ * `at` is when the match ended, as an ISO time. `planned` is how many rounds it had.
+ * Older matches have no points, and no `planned`: they all had three rounds.
+ */
+export type Match = { at: string; rounds: RoundResult[]; planned?: number; points?: number; bestCombo?: number; rival?: { id: RivalId; clean: number } };
 
 // Points and the ladder are worked out from these, so keep plenty.
 export const MAX_KEPT = 1000;
@@ -16,6 +19,7 @@ const FIRST_TARGETS: Round[] = [
   { exercise: "squats", target: 8 },
   { exercise: "jumpingJacks", target: 12 },
   { exercise: "armRaises", target: 8 },
+  { exercise: "pushups", target: 6 },
 ];
 const HARDEST = 25;
 
@@ -51,7 +55,10 @@ export function parseMatches(saved: string | null): Match[] {
   }
 }
 
-/** Today's rounds, set by how the last match went and led by a new exercise each time. */
+/**
+ * Today's rounds: every exercise, set by how each went last time and led by a new one each match.
+ * Push-ups come last, because the phone has to move to the floor for them.
+ */
 export function nextRounds(matches: Match[]): Round[] {
   const rounds = FIRST_TARGETS.map(({ exercise, target }) => {
     const last = matches
@@ -61,8 +68,9 @@ export function nextRounds(matches: Match[]): Round[] {
     const strong = last.reps >= last.target && last.clean / last.reps >= 0.8;
     return { exercise, target: Math.min(HARDEST, last.target + (strong ? 2 : 0)) };
   });
-  const lead = matches.length % rounds.length;
-  return [...rounds.slice(lead), ...rounds.slice(0, lead)];
+  const standing = rounds.filter(({ exercise }) => exercise !== "pushups");
+  const lead = matches.length % standing.length;
+  return [...standing.slice(lead), ...standing.slice(0, lead), ...rounds.filter(({ exercise }) => exercise === "pushups")];
 }
 
 const dayNumber = (date: Date) =>
@@ -85,7 +93,7 @@ export function recordClean(matches: Match[]): number {
 /** The rival was beaten or, without one, every planned round was played to its target. */
 export const isWon = (match: Match) =>
   match.rival ? totalClean(match) > match.rival.clean :
-  match.rounds.length === FIRST_TARGETS.length && match.rounds.every((round) => round.reps >= round.target);
+  match.rounds.length === (match.planned ?? 3) && match.rounds.every((round) => round.reps >= round.target);
 
 /** The form fault that came up most often in a match. */
 export function topFault(match: Match): Check | null {

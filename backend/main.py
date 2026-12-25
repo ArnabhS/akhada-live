@@ -11,7 +11,7 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from pymongo.errors import PyMongoError
 
-from .coach import CloseCall, Moment, backup_line, commentary_prompt, umpire_question
+from .coach import CloseCall, Moment, backup_line, commentary_prompt, fixed_backup, names_wrong_joint, umpire_question
 from .languages import LANGUAGES
 from .limits import Limits
 from .names import BadName, Names
@@ -41,9 +41,14 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
         """Sarvam-105B writes the line. If it cannot, Mayura translates a plain one."""
         try:
             async with asyncio.timeout(CHAT_SECONDS):
-                return await client.chat(*commentary_prompt(moment))
+                line = await client.chat(*commentary_prompt(moment))
+            if not names_wrong_joint(moment, line):
+                return line
+            failure = SarvamError(502, "Sarvam named the wrong joint.")
         except (SarvamError, TimeoutError) as error:
             failure = error if isinstance(error, SarvamError) else SarvamError(504, "Sarvam took too long to answer.")
+        if fixed := fixed_backup(moment):
+            return fixed
         plain = backup_line(moment)
         if moment.language == "en-IN":
             return plain

@@ -109,3 +109,42 @@ test("knows when the body is out of view", () => {
   assert.equal(visibleSides("jumpingJacks", points), null);
   assert.equal(visibleSides("squats", []), null);
 });
+
+/** Side view on the floor: `elbow` is the bend of the arm, `line` the angle at the hip, `lean` how far from upright. */
+function pushup(elbow: number, line = 176, lean = 80): Landmark[] {
+  const points = Array.from({ length: 33 }, (): Landmark => ({ ...point(0, 0), visibility: 0 }));
+  const along = (from: Landmark, degrees: number, length: number) =>
+    point(from.x + length * Math.sin(rad(degrees)), from.y + length * Math.cos(rad(degrees)));
+  const shoulder = point(0, 0);
+  const hip = along(shoulder, lean, 0.5);
+  const elbowAt = along(shoulder, 0, 0.28);
+  Object.entries({ shoulder, hip, knee: along(hip, lean + 180 - line, 0.4), elbow: elbowAt, wrist: along(elbowAt, 180 - elbow, 0.25) }).forEach(
+    ([part, value]) => {
+      points[POINTS[part as keyof typeof POINTS][0]] = value;
+    },
+  );
+  return points;
+}
+
+function playPushups(bottom: number, times = 1, line?: number, lean?: number): Rep[] {
+  const counter = new RepCounter("pushups");
+  const reps: Rep[] = [];
+  for (let frame = 0; frame <= 60 * times + 5; frame += 1) {
+    const t = frame > 60 * times ? 0 : (1 - Math.cos((frame / 60) * 2 * Math.PI)) / 2;
+    const points = pushup(150 + (bottom - 150) * t, line, lean);
+    const rep = counter.update(points, visibleSides("pushups", points)!, frame * 33);
+    if (rep) reps.push(rep);
+  }
+  return reps;
+}
+
+test("push-ups are counted from the side", () => {
+  assert.deepEqual(playPushups(75, 3), Array(3).fill(CLEAN));
+  assert.equal(playPushups(105)[0].closeCall?.check, "chest");
+  assert.deepEqual(playPushups(135, 2), []);
+  assert.deepEqual(playPushups(75, 1, 135), [{ faults: ["hips"], closeCall: null }]);
+});
+
+test("bending the arms while standing is not a push-up", () => {
+  assert.deepEqual(playPushups(75, 3, 176, 10), []);
+});

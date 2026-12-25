@@ -10,19 +10,21 @@ from pydantic import BaseModel, Field
 
 from .languages import LANGUAGES, LanguageCode
 
-Exercise = Literal["squats", "jumpingJacks", "armRaises"]
-Check = Literal["depth", "back", "knees", "hands", "feet", "height", "elbows"]
+Exercise = Literal["squats", "jumpingJacks", "armRaises", "pushups"]
+Check = Literal["depth", "back", "knees", "hands", "feet", "height", "elbows", "chest", "hips"]
 
 EXERCISES: dict[str, str] = {
     "squats": "squats",
     "jumpingJacks": "jumping jacks",
     "armRaises": "overhead arm raises",
+    "pushups": "push-ups",
 }
 HOW_TO: dict[str, str] = {
     "squats": "stand with feet shoulder-width apart, sit back and down until the thighs are level with the floor, "
     "keep the chest up and the knees out, then stand up",
     "jumpingJacks": "jump the feet wide while swinging both hands above the head, then jump back with the arms down",
     "armRaises": "stand tall, lift both straight arms until they point up, then lower them slowly",
+    "pushups": "both hands on the floor, body straight, bend the elbows to go down, then push up",
 }
 FAULTS: dict[str, str] = {
     "depth": "did not go low enough",
@@ -32,6 +34,8 @@ FAULTS: dict[str, str] = {
     "feet": "feet did not jump wide enough",
     "height": "arms did not reach all the way up",
     "elbows": "elbows were bent",
+    "chest": "the elbows did not bend enough, so the chest stayed too high",
+    "hips": "hips were out of line, the body must stay straight from shoulders to knees",
 }
 
 
@@ -40,6 +44,14 @@ RIVALS: dict[str, str] = {
     "bijli": "Bijli Bai, a lightning-quick show-off",
     "rustam": "Rustam, a proud old champion of few words",
 }
+
+# Sarvam-105B mixes these up in Tamil ("bend your knees" for a push-up) and is vague in Malayalam,
+# so it is given the word, and a line about elbows that names only knees is not used.
+ELBOW_WORDS: dict[str, tuple[str, str]] = {
+    "ta-IN": ("முழங்கை", "முழங்கால்"),
+    "ml-IN": ("കൈമുട്ട്", "കാൽമുട്ട്"),
+}
+ELBOW_STEMS: dict[str, str] = {"ta-IN": "முழங்கை", "ml-IN": "കൈമുട്ട"}
 
 COMBO_AT = 5  # the same number as in frontend/src/match/combo.ts
 
@@ -75,7 +87,7 @@ class Moment(BaseModel):
 class CloseCall(BaseModel):
     exercise: Exercise
     rep: int = Field(ge=1, le=100)
-    check: Literal["depth", "hands", "height"]
+    check: Literal["depth", "hands", "height", "chest"]
     measured: int = Field(ge=0, le=180)
     standard: int = Field(ge=0, le=180)
 
@@ -139,7 +151,17 @@ def commentary_prompt(moment: Moment) -> tuple[str, str]:
         )
     else:
         facts = f"Facts: the whole match is over with {moment.clean} clean reps. Task: close the show and congratulate the player."
+    if moment.language in ELBOW_WORDS and "elbow" in facts:
+        elbow, knee = ELBOW_WORDS[moment.language]
+        facts += f" The {language} word for elbow is {elbow}, and for knee {knee}. Never swap them."
     return system, facts + _rival_facts(moment)
+
+
+def names_wrong_joint(moment: Moment, line: str) -> bool:
+    """A push-up or arm raise tip that never says elbow, in a language where the model says knee instead."""
+    stem = ELBOW_STEMS.get(moment.language)
+    about_elbows = moment.faults[:1] in (["elbows"], ["chest"]) or (moment.demo and moment.exercise == "pushups" and not moment.faults)
+    return bool(stem and about_elbows and stem not in line)
 
 
 # Plain English lines for when Sarvam-105B cannot write one. Mayura puts them into the player's
@@ -148,6 +170,7 @@ BACKUP_HOW_TO: dict[str, str] = {
     "squats": "Stand with your feet apart. Bend your knees and sit down low. Then stand up.",
     "jumpingJacks": "Jump and spread your feet. Raise both hands above your head. Then jump back.",
     "armRaises": "Stand straight. Raise both arms above your head. Then lower them slowly.",
+    "pushups": "Put your hands on the floor. Keep your body straight. Bend your elbows and go down. Then push up.",
 }
 BACKUP_TIPS: dict[str, str] = {
     "depth": "Bend your knees more and go lower.",
@@ -157,6 +180,8 @@ BACKUP_TIPS: dict[str, str] = {
     "feet": "Jump with your feet wider apart.",
     "height": "Raise your arms straight up.",
     "elbows": "Keep your elbows straight.",
+    "chest": "Bend your elbows more and go lower.",
+    "hips": "Keep your back and hips in a straight line.",
 }
 BACKUP_LINES: dict[str, str] = {
     "start": "Get ready. Let's begin!",
@@ -164,6 +189,80 @@ BACKUP_LINES: dict[str, str] = {
     "roundOver": "This round is complete. Take some rest.",
     "matchOver": "The match is complete. Well done!",
 }
+
+
+# Backup lines that are not machine-translated: Mayura said "knees" for elbows in Punjabi. The tips are
+# the same words as advice_* in frontend/src/i18n.
+FIXED_BACKUP: dict[str, dict[str, str]] = {
+    "hi-IN": {
+        "pushups": "दोनों हाथ ज़मीन पर रखो और शरीर सीधा रखो। कोहनियाँ मोड़कर नीचे जाओ, फिर ऊपर आओ।",
+        "chest": "कोहनियाँ और मोड़ो, जब तक छाती ज़मीन के पास न आए।",
+        "hips": "कंधों से घुटनों तक शरीर एक सीध में रखो।",
+        "elbows": "बाँहें उठाते समय कोहनियाँ सीधी रखो।",
+    },
+    "bn-IN": {
+        "pushups": "দুই হাত মেঝেতে রাখো আর শরীর সোজা রাখো। কনুই ভাঁজ করে নিচে নামো, তারপর ওপরে ওঠো।",
+        "chest": "কনুই আরও ভাঁজ করো, যতক্ষণ না বুক মেঝের কাছে আসে।",
+        "hips": "কাঁধ থেকে হাঁটু পর্যন্ত শরীর এক সোজা লাইনে রাখো।",
+        "elbows": "হাত তোলার সময় কনুই সোজা রাখুন।",
+    },
+    "ta-IN": {
+        "pushups": "இரண்டு கைகளையும் தரையில் வை, உடலை நேராக வை. முழங்கைகளை மடக்கிக் கீழே போ, பிறகு மேலே வா.",
+        "chest": "மார்பு தரைக்கு அருகில் வரும் வரை முழங்கைகளை இன்னும் மடக்கு.",
+        "hips": "தோளிலிருந்து முழங்கால் வரை உடலை ஒரே நேர்கோட்டில் வை.",
+        "elbows": "கைகளை உயர்த்தும்போது முழங்கைகளை நேராக வையுங்கள்.",
+    },
+    "te-IN": {
+        "pushups": "రెండు చేతులు నేలపై పెట్టు, శరీరాన్ని నిటారుగా ఉంచు. మోచేతులు వంచి కిందికి వెళ్ళు, తర్వాత పైకి రా.",
+        "chest": "ఛాతీ నేల దగ్గరికి వచ్చే వరకు మోచేతులు ఇంకా వంచు.",
+        "hips": "భుజాల నుండి మోకాళ్ళ వరకు శరీరాన్ని ఒకే సరళ రేఖలో ఉంచు.",
+        "elbows": "చేతులు ఎత్తేటప్పుడు మోచేతులు నిటారుగా ఉంచండి.",
+    },
+    "mr-IN": {
+        "pushups": "दोन्ही हात जमिनीवर ठेव आणि शरीर सरळ ठेव. कोपरे वाकवून खाली जा, मग वर ये.",
+        "chest": "छाती जमिनीजवळ येईपर्यंत कोपरे अजून वाकव.",
+        "hips": "खांद्यापासून गुडघ्यापर्यंत शरीर एका सरळ रेषेत ठेव.",
+        "elbows": "हात वर नेताना कोपर सरळ ठेवा.",
+    },
+    "gu-IN": {
+        "pushups": "બંને હાથ જમીન પર રાખો અને શરીર સીધું રાખો. કોણી વાળીને નીચે જાઓ, પછી ઉપર આવો.",
+        "chest": "છાતી જમીનની નજીક આવે ત્યાં સુધી કોણી વધુ વાળો.",
+        "hips": "ખભાથી ઘૂંટણ સુધી શરીર એક સીધી લાઇનમાં રાખો.",
+        "elbows": "હાથ ઊંચા કરતી વખતે કોણી સીધી રાખો.",
+    },
+    "kn-IN": {
+        "pushups": "ಎರಡೂ ಕೈಗಳನ್ನು ನೆಲದ ಮೇಲೆ ಇಡು, ದೇಹವನ್ನು ನೇರವಾಗಿ ಇಡು. ಮೊಣಕೈ ಬಗ್ಗಿಸಿ ಕೆಳಗೆ ಹೋಗು, ನಂತರ ಮೇಲೆ ಬಾ.",
+        "chest": "ಎದೆ ನೆಲದ ಹತ್ತಿರ ಬರುವವರೆಗೆ ಮೊಣಕೈಗಳನ್ನು ಇನ್ನಷ್ಟು ಬಗ್ಗಿಸು.",
+        "hips": "ಭುಜದಿಂದ ಮೊಣಕಾಲಿನವರೆಗೆ ದೇಹವನ್ನು ಒಂದೇ ನೇರ ಸಾಲಿನಲ್ಲಿ ಇಡು.",
+        "elbows": "ಕೈ ಎತ್ತುವಾಗ ಮೊಣಕೈ ನೇರವಾಗಿಡಿ.",
+    },
+    "ml-IN": {
+        "pushups": "രണ്ടു കൈകളും തറയിൽ വയ്ക്കൂ, ശരീരം നേരെ വയ്ക്കൂ. കൈമുട്ടുകൾ മടക്കി താഴേക്ക് പോകൂ, പിന്നെ മുകളിലേക്ക് വരൂ.",
+        "chest": "നെഞ്ച് തറയ്ക്ക് അടുത്തെത്തും വരെ കൈമുട്ടുകൾ ഇനിയും മടക്കൂ.",
+        "hips": "തോൾ മുതൽ കാൽമുട്ട് വരെ ശരീരം ഒരേ നേർരേഖയിൽ വയ്ക്കൂ.",
+        "elbows": "കൈ ഉയർത്തുമ്പോൾ കൈമുട്ട് നേരെ വയ്ക്കൂ.",
+    },
+    "pa-IN": {
+        "pushups": "ਦੋਵੇਂ ਹੱਥ ਜ਼ਮੀਨ ਉੱਤੇ ਰੱਖੋ ਅਤੇ ਸਰੀਰ ਸਿੱਧਾ ਰੱਖੋ। ਕੂਹਣੀਆਂ ਮੋੜ ਕੇ ਹੇਠਾਂ ਜਾਓ, ਫਿਰ ਉੱਪਰ ਆਓ।",
+        "chest": "ਕੂਹਣੀਆਂ ਹੋਰ ਮੋੜੋ, ਜਦੋਂ ਤੱਕ ਛਾਤੀ ਜ਼ਮੀਨ ਦੇ ਨੇੜੇ ਨਾ ਆਵੇ।",
+        "hips": "ਮੋਢਿਆਂ ਤੋਂ ਗੋਡਿਆਂ ਤੱਕ ਸਰੀਰ ਇੱਕ ਸੇਧ ਵਿੱਚ ਰੱਖੋ।",
+        "elbows": "ਬਾਹਾਂ ਚੁੱਕਦੇ ਸਮੇਂ ਕੂਹਣੀਆਂ ਸਿੱਧੀਆਂ ਰੱਖੋ।",
+    },
+    "od-IN": {
+        "pushups": "ଦୁଇ ହାତ ଚଟାଣରେ ରଖ ଓ ଶରୀର ସିଧା ରଖ। କହୁଣି ଭାଙ୍ଗି ତଳକୁ ଯାଅ, ତା'ପରେ ଉପରକୁ ଆସ।",
+        "chest": "ଛାତି ଚଟାଣ ପାଖକୁ ଆସିବା ଯାଏ କହୁଣି ଆହୁରି ଭାଙ୍ଗ।",
+        "hips": "କାନ୍ଧରୁ ଆଣ୍ଠୁ ଯାଏ ଶରୀରକୁ ଗୋଟିଏ ସିଧା ଧାଡ଼ିରେ ରଖ।",
+        "elbows": "ହାତ ଉଠାଇବା ବେଳେ କହୁଣୀ ସିଧା ରଖନ୍ତୁ।",
+    },
+}
+
+
+def fixed_backup(moment: Moment) -> str | None:
+    """A ready line in the player's language, where a translation cannot be trusted."""
+    lines = FIXED_BACKUP.get(moment.language, {})
+    if moment.kind in ("start", "rep") and moment.faults:
+        return lines.get(moment.faults[0])
+    return lines.get(moment.exercise) if moment.demo else None
 
 
 def backup_line(moment: Moment) -> str:
@@ -194,6 +293,8 @@ def umpire_question(call: CloseCall) -> dict[str, str]:
         "depth": f"The knee bent to {call.measured} degrees at the lowest point. A clean squat bends to "
         f"{call.standard} degrees or less; a smaller number is deeper.",
         "hands": f"The arms rose to {call.measured} degrees. A clean rep reaches {call.standard} degrees or more.",
+        "chest": f"The elbow bent to {call.measured} degrees at the lowest point. A clean push-up bends to "
+        f"{call.standard} degrees or less; a smaller number is deeper.",
         "height": f"The arms rose to {call.measured} degrees. A clean rep reaches {call.standard} degrees or more.",
     }[call.check]
     return {

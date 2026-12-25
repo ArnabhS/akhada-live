@@ -7,6 +7,8 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from backend.coach import FIXED_BACKUP
+from backend.languages import LANGUAGES
 from backend.main import create_app
 from backend.sarvam import Sarvam
 
@@ -208,3 +210,30 @@ def test_the_first_error_is_shown_when_both_fail(sent):
     down = {"/v2/chat/completions": httpx.Response(402, json={}), "/translate": httpx.Response(500, json={})}
     reply = make_client(sent, down).post("/api/commentary", json=REP)
     assert reply.status_code == 502 and "402" in reply.json()["detail"]
+
+
+def test_push_ups_are_called_and_judged(sent):
+    client = make_client(sent)
+    line = {**REP, "exercise": "pushups", "faults": ["hips"]}
+    assert client.post("/api/commentary", json=line).status_code == 200
+    assert "push-ups" in sent[-1].content.decode() and "straight from shoulders to knees" in sent[-1].content.decode()
+    call = {**CALL, "exercise": "pushups", "check": "chest", "measured": 106}
+    assert client.post("/api/umpire", json=call).status_code == 200
+    assert "elbow bent to 106 degrees" in sent[-1].content.decode()
+
+
+def test_a_tip_that_says_knee_for_elbow_is_not_used(sent):
+    wrong = {"choices": [{"message": {"content": "முழங்காலை மடக்கி கீழே போங்க."}}]}
+    client = make_client(sent, {"/v2/chat/completions": wrong})
+    line = {**REP, "language": "ta-IN", "kind": "start", "exercise": "pushups", "demo": True, "faults": []}
+    for faults in ([], ["chest"]):
+        text = client.post("/api/commentary", json={**line, "faults": faults}).json()["text"]
+        assert "முழங்கை" in text and "முழங்கால்" not in text
+    # The right words are in the prompt, and nothing went to the translator.
+    assert "முழங்கை" in json.loads(sent[0].content)["messages"][1]["content"]
+    assert {request.url.path for request in sent} == {"/v2/chat/completions"}
+
+
+def test_every_language_has_its_fixed_backup_lines():
+    assert set(FIXED_BACKUP) == set(LANGUAGES) - {"en-IN"}
+    assert all(set(lines) == {"pushups", "chest", "hips", "elbows"} for lines in FIXED_BACKUP.values())

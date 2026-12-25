@@ -34,6 +34,19 @@ const PICTURES: Record<Check, Picture> = {
     bad: "M180 120L88 108M180 120L272 108",
     good: "M180 120L94 30M180 120L266 30",
   },
+  chest: {
+    ink: "M250 330H262",
+    bad: "M110 180L250 330M110 180L112 330",
+    good: "M104 290L250 330M104 290L150 296L112 330",
+    badHead: [82, 150],
+    goodHead: [68, 276],
+  },
+  hips: {
+    head: [82, 150],
+    ink: "M110 180L112 330",
+    bad: "M110 180L185 312L290 330",
+    good: "M110 180L196 252L290 330",
+  },
   height: {
     head: FRONT_HEAD,
     ink: `${TORSO}M150 208L148 355M210 208L212 355`,

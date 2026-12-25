@@ -177,6 +177,14 @@ export const en = {
   toPlace: "{n} more points to pass place {rank}",
   leading: "You are in front. Stay there!",
   openSpot: "Open",
+  pushups: "Push-ups",
+  chest: "Chest low",
+  hips: "Body straight",
+  tip_chest: "go lower",
+  tip_hips: "hips in line",
+  advice_chest: "Bend your elbows more, until your chest is near the floor.",
+  advice_hips: "Keep your body in one straight line, from shoulders to knees.",
+  sideOn: "Put the phone low, at your side, so it sees you from head to knees. Knees on the floor is fine.",
 };
 
 export type Messages = typeof en;

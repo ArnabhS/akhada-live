@@ -4,8 +4,9 @@ import { Volume2, VolumeX } from "lucide-react";
 import { webLanguage } from "@/lib/languages";
 import type { Line } from "@/match/use-commentator";
 import { useLanguage } from "./language-provider";
+import { NoteCard } from "./note-card";
 
-const BARS = [14, 26, 11, 30, 18, 24, 9, 28, 16, 21];
+const BAR_DELAYS = [0, 0.2, 0.45, 0.1, 0.35, 0.6];
 
 export function CommentaryCard({
   line,
@@ -23,37 +24,46 @@ export function CommentaryCard({
   const { t } = useLanguage();
   const VoiceIcon = muted ? VolumeX : Volume2;
   return (
-    <section className="mt-3 rounded-2xl bg-cream py-3 pr-3 pl-4">
-      <div className="flex items-center gap-3">
-        <h2 className="font-semibold text-orange-deep">{t("commentary")}</h2>
-        <span aria-hidden className={`flex h-8 flex-1 items-center gap-1 ${speaking ? "speaking" : ""}`}>
-          {BARS.map((height, index) => (
-            <span
-              key={index}
-              className={`w-[3px] rounded-full ${speaking ? "bg-orange" : "bg-orange/30"}`}
-              style={{ height: speaking ? height : 4, animationDelay: `${index * -83}ms` }}
-            />
-          ))}
-        </span>
-        <button
-          type="button"
-          onClick={onToggleMuted}
-          aria-label={t(muted ? "voiceOn" : "voiceOff")}
-          className="press grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white"
-        >
-          <VoiceIcon aria-hidden size={20} />
-        </button>
-      </div>
-      <div aria-live="polite" className="pr-1 pb-1">
+    <NoteCard
+      title={t("commentary")}
+      className="relative min-h-33"
+      extra={
+        <>
+          <svg width="70" height="18" viewBox="0 0 70 18" aria-hidden className="fill-clay">
+            {BAR_DELAYS.map((delay, index) => (
+              <rect
+                key={index}
+                className={speaking ? "bar" : ""}
+                style={{ animationDelay: `${delay}s` }}
+                x={index * 11}
+                y={speaking ? 0 : 7}
+                width="4"
+                height={speaking ? 18 : 4}
+                rx="2"
+              />
+            ))}
+          </svg>
+          <button
+            type="button"
+            onClick={onToggleMuted}
+            aria-label={t(muted ? "voiceOn" : "voiceOff")}
+            className="press absolute top-1 right-1.5 grid h-11 w-11 place-items-center rounded-full text-clay"
+          >
+            <VoiceIcon aria-hidden size={20} />
+          </button>
+        </>
+      }
+    >
+      <div aria-live="polite">
         {line ? (
-          <p lang={webLanguage(line.language)} className="text-[1.35rem] leading-snug font-semibold">
+          <p lang={webLanguage(line.language)} className={line.text.length > 75 ? "text-[1.1rem]" : ""}>
             {line.text}
           </p>
         ) : (
-          !failed && <p className="text-lg leading-snug">{t("commentaryIntro")}</p>
+          !failed && <p>{t("commentaryIntro")}</p>
         )}
-        {failed && <p className="mt-1 text-bad-ink">{t("lineFailed")}</p>}
+        {failed && <p className="text-base font-medium text-clay">{t("lineFailed")}</p>}
       </div>
-    </section>
+    </NoteCard>
   );
 }

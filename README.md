@@ -18,8 +18,9 @@ is nothing to install and no account to create.
 - **Scorecard, streak and record** from your own matches, saved on your device. Targets rise
   when a round goes well.
 
-Not built yet: Dangal (battles with friends), talking to the coach, and a sample mode for
-trying the app without a camera.
+**Shown as a preview:** the Dangal duel screen uses sample numbers and says so. Drona, the coach,
+shows the right position for your most frequent fault, but voice questions and practice reps are
+not built yet. Neither is a sample mode for trying the app without a camera.
 
 ## Sarvam products used
 
@@ -80,6 +81,10 @@ Choose New > Blueprint, pick this repo, and enter `SARVAM_API_KEY` when asked.
 
 On the free plan each service sleeps after 15 minutes without visits and takes about a minute to
 wake. The first commentary line after a sleep can be late.
+
+## Design
+
+The look is the Mitti (akhada clay) theme. The screens it follows and its colours are in `design/`.
 
 ## Privacy
 

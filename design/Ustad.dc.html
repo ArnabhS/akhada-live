@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Akhada Live: Drona coach</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&family=Anek+Devanagari:wght@400..800&display=swap">
+<style>
+body{margin:0;font-family:'Anek Latin','Anek Devanagari',system-ui,sans-serif;color:#2B1608;background:#F6E7D3}
+a{color:#14584A;text-decoration:none}a:hover{color:#A3361A}
+.bad{animation:bad 2.4s ease-in-out infinite}
+.good{animation:good 2.4s ease-in-out infinite}
+@keyframes bad{0%,40%{opacity:1}55%,90%{opacity:.12}100%{opacity:1}}
+@keyframes good{0%,40%{opacity:.35}55%,90%{opacity:1}100%{opacity:.35}}
+.sheet{animation:up .5s ease-out both}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.bad,.good,.sheet{animation:none}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F6E7D3;display:flex;flex-direction:column;padding:20px 16px;gap:14px;overflow:hidden">
+  <div>
+    <div style="font-size:14px;font-weight:800;color:#A3361A;text-transform:uppercase">Count paused</div>
+    <h1 style="margin:0;font-size:40px;line-height:1.05;font-weight:800;font-stretch:80%;text-transform:uppercase">Drona says: knees out</h1>
+  </div>
+  <div style="height:400px;border-radius:28px;background:linear-gradient(#F1DFC1,#E9D0AC);position:relative">
+    <svg width="100%" height="100%" viewBox="0 0 358 400" role="img" aria-label="Knees caving inward compared with the correct position, knees out">
+      <g fill="none" stroke="#2B1608" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"><path d="M180 100V200M180 120L110 168M180 120L250 168M148 205H212"></path></g>
+      <circle cx="180" cy="62" r="28" fill="#2B1608"></circle>
+      <path class="bad" d="M150 205L166 278L126 355M210 205L194 278L234 355" fill="none" stroke="#A3361A" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"></path>
+      <path class="good" d="M150 205L112 272L126 355M210 205L248 272L234 355" fill="none" stroke="#14584A" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"></path>
+      <g class="good" fill="none" stroke="#14584A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M92 250H62M72 240L62 250L72 260M268 250H298M288 240L298 250L288 260"></path></g>
+    </svg>
+    <div style="position:absolute;left:14px;bottom:12px;display:flex;gap:14px;font-size:13px;font-weight:700"><span style="color:#A3361A">Red: you</span><span style="color:#14584A">Green: correct</span></div>
+  </div>
+  <div class="sheet" style="border-radius:22px;background:#FFFFFF;color:#2B1608;padding:16px 18px">
+    <div style="font-size:22px;font-weight:800;line-height:1.35">घुटने बाहर रखो, पंजों की दिशा में।</div>
+    <div style="font-size:15px;margin-top:4px;color:#6B4E3A">Push your knees out, in line with your toes.</div>
+  </div>
+  <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px">
+    <a href="Match.dc.html" style="height:60px;display:flex;align-items:center;justify-content:center;border-radius:20px;background:#A3361A;color:#FFFFFF;font-size:19px;font-weight:800">Do 1 practice rep</a>
+    <a href="Match.dc.html" style="height:44px;display:flex;align-items:center;justify-content:center;color:#6B4E3A;font-size:16px">Skip and resume</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {}
+</script>
+</body>
+</html>

@@ -15,7 +15,7 @@ Phase 1 goal: a deployed app with all three screens on mock data, plus a proven 
 Phase 1 is done when all of these are true:
 
 1. The project is scaffolded, runs locally with `npm run dev`, and builds with `npm run build`.
-2. The three screens in "Screens" below exist and are navigable. No mock data: reps, scores, streak and record come from real matches.
+2. The three screens in "Screens" below exist and are navigable. Reps, scores, streak and record come from real matches. A screen for something not built yet may show sample data, but must say so on the screen.
 3. The Match screen shows the live camera preview after the user grants permission, with a clear fallback state when permission is denied. Rep count, form chips and joint overlay are mocked in Phase 1.
 4. The language picker switches all interface text between the 10 languages listed below.
 5. Server routes exist for the four Sarvam calls (chat, text-to-speech, speech-to-text, translate), and the API key never reaches the browser.
@@ -71,6 +71,10 @@ Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, O
 - Confirm each language's Sarvam code and Bulbul support in the docs before wiring it up. If Bulbul does not support one, swap it for a supported language and tell the user.
 - Commentary is generated directly in the chosen language by Sarvam-105B, in the style of a local sports commentator, not translated from English.
 
+## Design
+
+The look is the Mitti theme in `design/`. Read `design/DESIGN.md` before any interface work, and use its colours, type and motion. The colour names are set in `frontend/src/app/globals.css`. The coach is called Drona everywhere.
+
 ## Screens
 
 Mobile-first, single column, max width about 480px and centered on desktop. A top bar on every screen has the app name, the language picker and a streak chip. Bottom navigation: Today, Match, Scores, Duel.
@@ -87,7 +91,7 @@ Mobile-first, single column, max width about 480px and centered on desktop. A to
 
 The Duel tab shows a short "coming soon" state in Phase 1.
 
-## Two headline features: Dangal (multiplayer) and Ustad (coach)
+## Two headline features: Dangal (multiplayer) and Drona (coach)
 
 These are what set the app apart. They are built in the later phases, not Phase 1.
 
@@ -98,7 +102,7 @@ These are what set the app apart. They are built in the later phases, not Phase 
 - **Ghost mode:** play against a recorded run (your own best, or a built-in rival), so a lone evaluator can try a battle.
 - Start with two players. Add more only if time allows.
 
-**Ustad, the coach that steps in**
+**Drona, the coach that steps in**
 - One bad rep: a short spoken cue.
 - The same fault twice in a row: pause the count, show the correct position against the user's joint outline, explain the fix in one sentence, and ask for one practice rep before resuming.
 - The user can ask "why?" by voice.
@@ -121,7 +125,7 @@ These are what set the app apart. They are built in the later phases, not Phase 
 ## Later phases (do not build yet)
 
 - **Phase 2:** body tracking, rep counting and form checks for the three exercises; real scorecard.
-- **Phase 3:** commentary engine with the cached phrase bank and live lines; Ustad coach interventions; sample mode.
+- **Phase 3:** commentary engine with the cached phrase bank and live lines; Drona coach interventions; sample mode.
 - **Phase 4:** Dangal ghost mode, then live two-player rooms.
 - **Phase 5:** talking to the coach by voice; third umpire with Prism; streaks and records.
 - **Phase 6:** polish; demo video; README update; product feedback notes for Sarvam.

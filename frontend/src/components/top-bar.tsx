@@ -1,43 +1,51 @@
 "use client";
 
-import { ChevronDown, Flame } from "lucide-react";
-import Link from "next/link";
-import { LANGUAGES, type LanguageCode } from "@/lib/languages";
 import { streakDays } from "@/match/history";
 import { useMatches } from "@/match/use-matches";
-import { setLanguage, useLanguage } from "./language-provider";
+import { LanguagePicker } from "./language-picker";
+import { useLanguage } from "./language-provider";
+import { Logo } from "./logo";
 
+/** The brand row on Today. */
 export function TopBar() {
-  const { language, t } = useLanguage();
+  return (
+    <header className="flex items-center gap-2 pt-4 pb-2">
+      <Logo className="h-10 w-10 shrink-0" />
+      <p className="mr-auto text-[1.3rem] leading-none font-extrabold whitespace-nowrap [font-stretch:115%] max-[370px]:text-lg">
+        AKHADA <span className="text-clay">LIVE</span>
+      </p>
+      <Streak />
+      <LanguagePicker />
+    </header>
+  );
+}
+
+function Streak() {
+  const { t } = useLanguage();
   const streak = streakDays(useMatches());
   return (
-    <header className="flex items-center gap-2 px-5 pt-3 pb-2">
-      <Link href="/" className="mr-auto py-2 text-[1.35rem] leading-none font-extrabold tracking-tight">
-        Akhada Live
-      </Link>
-      <div className="relative">
-        <select
-          aria-label={t("language")}
-          value={language}
-          onChange={(event) => setLanguage(event.target.value as LanguageCode)}
-          className="h-11 w-28 appearance-none rounded-full border border-line bg-white pr-7 pl-3.5 text-base font-medium"
-        >
-          {LANGUAGES.map(({ code, nativeName }) => (
-            <option key={code} value={code}>
-              {nativeName}
-            </option>
-          ))}
-        </select>
-        <ChevronDown aria-hidden size={16} className="pointer-events-none absolute top-3.5 right-3" />
+    <p
+      title={t("streak", { n: streak })}
+      className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-sand px-3 text-[1.05rem] font-extrabold text-green"
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden className="fill-current">
+        <path d="M12 2c1 4 7 6.5 7 12.5A7 7 0 015 14c0-3 1.5-4.5 3-6 0 2.5 1 3.5 2 4C10 8 10.5 5 12 2z" />
+      </svg>
+      <span aria-hidden>{streak}</span>
+      <span className="sr-only">{t("streak", { n: streak })}</span>
+    </p>
+  );
+}
+
+/** The title row on every other tab, with the language button beside it. */
+export function PageTitle({ title, note }: { title: string; note?: string }) {
+  return (
+    <header className="flex items-start gap-3 pt-5">
+      <div className="min-w-0 flex-1">
+        <h1 className="headline">{title}</h1>
+        {note && <p className="mt-0.5 leading-snug text-muted">{note}</p>}
       </div>
-      <p
-        title={t("streak", { n: streak })}
-        className="flex h-11 items-center gap-1 rounded-full bg-flame pr-4 pl-3 text-lg font-bold"
-      >
-        <Flame aria-hidden size={20} className={streak ? "fill-orange text-orange" : "text-orange-deep"} />
-        <span aria-hidden>{streak}</span>
-        <span className="sr-only">{t("streak", { n: streak })}</span>
-      </p>
+      <LanguagePicker />
     </header>
   );
 }

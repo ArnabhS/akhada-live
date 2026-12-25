@@ -1,38 +1,34 @@
 "use client";
 
-import { CalendarCheck, ChartNoAxesColumn, Swords, Video } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLanguage } from "./language-provider";
 
 const TABS = [
-  { href: "/", key: "today", Icon: CalendarCheck },
-  { href: "/match", key: "match", Icon: Video },
-  { href: "/scores", key: "scores", Icon: ChartNoAxesColumn },
-  { href: "/duel", key: "duel", Icon: Swords },
+  { href: "/", key: "today" },
+  { href: "/match", key: "match" },
+  { href: "/scores", key: "scores" },
+  { href: "/duel", key: "duel" },
 ] as const;
 
 export function BottomNav() {
   const pathname = usePathname();
   const { t } = useLanguage();
+  if (pathname === "/match") return null; // the match fills the screen
   return (
-    <nav className="sticky bottom-0 z-10 grid grid-cols-4 border-t border-line bg-paper px-2 pb-[env(safe-area-inset-bottom)]">
-      {TABS.map(({ href, key, Icon }) => {
-        const active = pathname === href;
-        return (
-          <Link
-            key={href}
-            href={href}
-            aria-current={active ? "page" : undefined}
-            className={`flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-center text-sm leading-none ${
-              active ? "font-bold text-orange-deep" : "text-muted"
-            }`}
-          >
-            <Icon aria-hidden size={22} strokeWidth={active ? 2.4 : 1.8} />
-            {t(key)}
-          </Link>
-        );
-      })}
+    <nav className="sticky bottom-0 z-10 grid grid-cols-4 border-t border-sand bg-mitti px-2 pt-1.5 pb-[max(0.6rem,env(safe-area-inset-bottom))]">
+      {TABS.map(({ href, key }) => (
+        <Link
+          key={href}
+          href={href}
+          aria-current={pathname === href ? "page" : undefined}
+          className={`flex min-h-11 items-center justify-center px-1 text-center text-sm leading-tight font-bold ${
+            pathname === href ? "text-green underline decoration-3 underline-offset-8" : "text-muted"
+          }`}
+        >
+          {t(key)}
+        </Link>
+      ))}
     </nav>
   );
 }

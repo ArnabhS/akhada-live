@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Akhada Live: Logo and colours</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&display=swap">
+<style>
+body{margin:0;font-family:'Anek Latin',system-ui,sans-serif;color:#2B1608;background:#F6E7D3}
+.swing{animation:swing 2.4s ease-in-out infinite;transform-origin:14px 51px}
+@keyframes swing{0%,100%{transform:rotate(0)}30%{transform:rotate(-9deg)}55%{transform:rotate(5deg)}}
+.wave{animation:wave 1.8s ease-out infinite}
+@keyframes wave{0%{opacity:.2}40%{opacity:1}100%{opacity:.2}}
+@media (prefers-reduced-motion:reduce){.swing,.wave{animation:none}}
+</style>
+</helmet>
+<div style="width:520px;height:844px;box-sizing:border-box;background:#F6E7D3;padding:40px;display:flex;flex-direction:column;align-items:center;gap:28px">
+  <svg width="260" height="260" viewBox="0 0 64 64" role="img" aria-label="Akhada Live logo: a swinging mace with sound waves"><rect width="64" height="64" rx="18" fill="#A3361A"></rect><g class="swing"><path d="M32 33L16 49" stroke="#F6E7D3" stroke-width="7" stroke-linecap="round"></path><circle cx="14" cy="51" r="4.5" fill="#F6E7D3"></circle><circle cx="37" cy="28" r="12" fill="#F6E7D3"></circle><path d="M30 21L44 35" stroke="#A3361A" stroke-width="2.5"></path></g><path class="wave" d="M40 10A18 18 0 0 1 55 25" fill="none" stroke="#E8A020" stroke-width="4" stroke-linecap="round"></path><path class="wave" style="animation-delay:.3s" d="M42 3.5A25 25 0 0 1 61 24" fill="none" stroke="#E8A020" stroke-width="4" stroke-linecap="round"></path></svg>
+  <div style="text-align:center"><div style="font-size:52px;font-weight:800;font-stretch:115%;line-height:1">AKHADA <span style="color:#A3361A">LIVE</span></div><div style="font-size:18px;color:#6B4E3A;margin-top:8px">Your workout, called like a match</div></div>
+  <div style="width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;text-align:center;font-size:12px"><div><div style="height:72px;border-radius:14px;background:#F6E7D3;border:1px solid #C9A97F"></div>#F6E7D3</div><div><div style="height:72px;border-radius:14px;background:#A3361A;border:1px solid #C9A97F"></div>#A3361A</div><div><div style="height:72px;border-radius:14px;background:#14584A;border:1px solid #C9A97F"></div>#14584A</div><div><div style="height:72px;border-radius:14px;background:#E8A020;border:1px solid #C9A97F"></div>#E8A020</div><div><div style="height:72px;border-radius:14px;background:#2B1608;border:1px solid #C9A97F"></div>#2B1608</div>
+  </div>
+  <div style="width:100%;border-top:1px solid #EBD3B2;padding-top:18px"><div style="font-size:34px;font-weight:800;font-stretch:80%;text-transform:uppercase">Anek Latin headline</div><div style="color:#6B4E3A">Anek is one type family that covers Indian scripts too.</div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":520,"height":844}}'>
+class Component extends DCLogic {}
+</script>
+</body>
+</html>

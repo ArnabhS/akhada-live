@@ -8,9 +8,9 @@ const BONES = [
 ] as const;
 const JOINTS = Object.values(POINTS).flat();
 
-const BONE = "#2b7bea";
-const JOINT = "#e8632b";
-const INK = "#1e1e1e";
+const BONE = "#14584a";
+const OUTLINE = "#f6e7d3";
+const INK = "#2b1608";
 
 /** Draws the tracked body over the mirrored, cropped camera picture. */
 export function drawBody(
@@ -42,7 +42,7 @@ export function drawBody(
   const seen = (index: number) => (points[index]?.visibility ?? 0) > 0.5;
 
   context.lineCap = "round";
-  for (const [color, thickness] of [["rgba(255,255,255,0.9)", 10], [BONE, 6]] as const) {
+  for (const [color, thickness] of [[OUTLINE, 11], [BONE, 6]] as const) {
     context.strokeStyle = color;
     context.lineWidth = thickness;
     context.beginPath();
@@ -60,10 +60,10 @@ export function drawBody(
     const { x, y } = place(index);
     context.beginPath();
     context.arc(x, y, 6.5, 0, 2 * Math.PI);
-    context.fillStyle = JOINT;
+    context.fillStyle = BONE;
     context.fill();
     context.lineWidth = 2;
-    context.strokeStyle = "white";
+    context.strokeStyle = OUTLINE;
     context.stroke();
   }
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { nextRounds, parseMatches, recordClean, streakDays, topFault, type Match } from "./history.ts";
+import { isWon, nextRounds, parseMatches, recordClean, streakDays, topFault, type Match } from "./history.ts";
 
 const match = (at: string, clean = 8, reps = 8): Match => ({
   at,
@@ -35,4 +35,12 @@ test("damaged saved data is skipped", () => {
   assert.deepEqual(parseMatches(null), []);
   const good = match(local(24));
   assert.deepEqual(parseMatches(JSON.stringify([null, { at: "x" }, { at: local(1), rounds: [{ exercise: "nope" }] }, good])), [good]);
+});
+
+test("a match is won only when all three rounds reach their target", () => {
+  const round = match(local(24)).rounds[0];
+  const played = (...reps: number[]) => ({ at: local(24), rounds: reps.map((n) => ({ ...round, reps: n })) });
+  assert.equal(isWon(played(8, 8, 8)), true);
+  assert.equal(isWon(played(8, 8, 7)), false);
+  assert.equal(isWon(played(8)), false);
 });

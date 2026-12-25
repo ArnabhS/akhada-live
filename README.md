@@ -38,8 +38,8 @@ trying the app without a camera is not built yet either.
 | Sarvam-105B | `sarvam-105b` | Writes each commentary line |
 | Bulbul | `bulbul:v4-flash` | Speaks it, with one voice per language |
 | Sarvam Prism | `sarvam-prism` | Third umpire: is a borderline rep clean, and how sure |
-| Saaras | `saaras:v4` | Connection check only, until the voice coach is built |
-| Mayura | `mayura:v1` | Connection check only |
+| Saaras | `saaras:v4` | Planned: hears the player talk to Drona, in mixed language too ("my knee hurts", "make it shorter"), so the match can change. Today: connection check only |
+| Mayura | `mayura:v1` | Planned: puts the name and form tips of an exercise the player adds into their chosen language. Today: connection check only |
 
 Languages: Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia
 and English.

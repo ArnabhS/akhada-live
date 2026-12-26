@@ -282,10 +282,10 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
             )
             if not isinstance(audio, bytes):
                 skipped = {"product": "Saaras", "model": "saaras:v4", "ok": False, "detail": "Not tested: no clip from Bulbul.", "ms": 0}
-                return [spoken, skipped, {**skipped, "product": "Dictate", "model": "sarvam-dictate"}]
+                return [spoken, skipped, {**skipped, "product": "Dictate", "model": "dictate-v1"}]
             heard, noted = await asyncio.gather(
                 check("Saaras", "saaras:v4", client.transcribe(audio, "hi-IN")),
-                check("Dictate", "sarvam-dictate", dictate(audio)),
+                check("Dictate", "dictate-v1", dictate(audio)),
             )
             return [spoken, heard[0], noted[0]]
 

@@ -63,21 +63,21 @@ export function useCommentator(language: LanguageCode) {
   }
 
   /** Says a line that is already written. Resolves once the voice starts, or cannot. */
-  async function reply(ready: { id: string; text: string }, coach = false) {
+  async function reply(ready: { id: string; text: string; language?: LanguageCode }, coach = false) {
     await present(async () => ready, coach);
   }
 
-  async function present(write: (signal: AbortSignal) => Promise<{ id: string; text: string }>, coach: boolean) {
+  async function present(write: (signal: AbortSignal) => Promise<{ id: string; text: string; language?: LanguageCode }>, coach: boolean) {
     stop();
     busyRef.current = true;
     const request = new AbortController();
     requestRef.current = request;
 
     try {
-      const { id, text } = await write(request.signal);
+      const { id, text, language: spoken = language } = await write(request.signal);
       if (request.signal.aborted) return;
       // Show the words straight away and let the voice follow.
-      setLine({ text, language, coach });
+      setLine({ text, language: spoken, coach });
       setFailed(false);
       if (mutedRef.current) return finishLine();
 

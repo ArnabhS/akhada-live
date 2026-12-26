@@ -8,7 +8,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.coach import BACKUP_HOW_TO, BACKUP_TIPS, EXERCISES, FAULTS, FIXED_BACKUP, HOW_TO, Check
-from backend.languages import DRONA, LANGUAGES
+from backend.drona import reply_language
+from backend.languages import DRONA, LANGUAGES, written_in
+from backend.pain import NAMES, SAFE, pain_reply
 from backend.main import create_app
 from backend.sarvam import Sarvam
 
@@ -39,6 +41,7 @@ def make_client(sent, override=None):
     def handler(request: httpx.Request) -> httpx.Response:
         sent.append(request)
         reply = replies[request.url.path]
+        reply = reply() if callable(reply) else reply
         return reply if isinstance(reply, httpx.Response) else httpx.Response(200, json=reply)
 
     return TestClient(create_app(Sarvam(httpx.MockTransport(handler), poll_seconds=0)))
@@ -267,7 +270,7 @@ ASK = {"language": "en-IN", "exercise": "squats", "rep": 4, "target": 12, "fault
 def drona(sent, choice, pain=0.05, **change):
     """What the app gets back when Saaras, Sarvam-105B and Prism answer like this."""
     content = choice if isinstance(choice, str) else json.dumps(
-        {"hurts": "nothing", "action": "answer", "exercise": "none", "reps": 0, "reply": "Sure.", **choice}
+        {"hurts": "nothing", "how_bad": "unsaid", "action": "answer", "exercise": "none", "reps": 0, "reply": "Sure.", **choice}
     )
     prism = {"answers": {"answer": {"noul": pain}}} if pain is not None else httpx.Response(500, json={})
     client = make_client(sent, {
@@ -296,7 +299,7 @@ def test_drona_picks_one_allowed_change(sent):
 
 def test_pain_always_stops_whatever_else_was_said(sent):
     dizzy = drona(sent, {"action": "resume", "reply": "Drink water and go on!"}, pain=0.97).json()
-    assert (dizzy["action"], dizzy["part"]) == ("pain", "other") and "doctor" in dizzy["text"]
+    assert (dizzy["action"], dizzy["part"]) == ("pain", "other") and dizzy["step"] == "where"
     chest = drona(sent, {"hurts": "chest", "action": "rest"}, pain=0.97).json()
     assert "medical help" in chest["text"]
 
@@ -324,7 +327,7 @@ def test_drona_only_hears_voice_clips(sent):
 
 
 def test_a_follow_up_carries_what_was_said_before(sent):
-    answer = {"hurts": "nothing", "action": "answer", "exercise": "none", "reps": 0, "reply": "Knees out over the toes."}
+    answer = {"hurts": "nothing", "how_bad": "unsaid", "action": "answer", "exercise": "none", "reps": 0, "reply": "Knees out over the toes."}
     client = make_client(sent, {
         "/v2/chat/completions": {"choices": [{"message": {"content": json.dumps(answer)}}]},
         "/v2/systemone": {"answers": {"answer": {"noul": 0.02}}},
@@ -509,3 +512,85 @@ def test_drona_and_the_commentator_have_different_voices(sent):
     # The same man in every language, and never one of the commentators.
     assert voice(kind="start", demo=True, language="ta-IN")["speaker"] == DRONA.speaker
     assert DRONA.speaker not in {language.speaker for language in LANGUAGES.values()}
+
+
+def test_drona_answers_in_the_language_the_player_spoke(sent):
+    def ask(transcript, code, sure, pain=0.02, reply="Sure."):
+        answer = {"hurts": "nothing", "how_bad": "unsaid", "action": "rest", "exercise": "none", "reps": 0, "reply": reply}
+        client = make_client(sent, {
+            "/v2/chat/completions": {"choices": [{"message": {"content": json.dumps(answer)}}]},
+            "/v2/systemone": {"answers": {"answer": {"noul": pain}}},
+            "/speech-to-text": {"transcript": transcript, "language_code": code, "language_probability": sure},
+        })
+        said = client.post("/api/hear", content=b"clip", headers={"content-type": "audio/mp4"}).json()["id"]
+        reply = client.post("/api/drona", json={**ASK, "heard": said}).json()
+        client.get(f"/api/speech/{reply['id']}")
+        prompt = json.loads(next(r for r in reversed(sent) if r.url.path == "/v2/chat/completions").content)["messages"][0]["content"]
+        assert f"everyday spoken {LANGUAGES[reply['language']].name}" in prompt
+        assert json.loads(sent[-1].content)["language_code"] == reply["language"]
+        return reply
+
+    # The screen is in English throughout.
+    assert ask("আমি ক্লান্ত", "bn-IN", 1.0, reply="ঠিক আছে।")["language"] == "bn-IN"
+    assert ask("ਰੁਕੋ", "pa-IN", 0.9, reply="ਠੀਕ ਹੈ।")["language"] == "pa-IN"  # no other language uses this script
+    assert ask("घुटने में दर्द है", "hi-IN", 1.0, pain=0.97)["step"] == "where"
+    assert ask("खाम्बा", "hi-IN", 0.9)["language"] == "en-IN"  # not sure
+    assert ask("म थाकेँ", "ne-IN", 1.0)["language"] == "en-IN"  # not one of ours
+    assert ask("hmm", None, None)["language"] == "en-IN"
+
+
+def test_a_borrowed_english_word_does_not_change_the_language():
+    assert reply_language("Stop.", "en-IN", "hi-IN") == "hi-IN"
+    assert reply_language("Can I rest now?", "en-IN", "hi-IN") == "en-IN"
+    assert reply_language("रुको", "hi-IN", "en-IN") == "hi-IN"
+
+
+def test_a_reply_in_two_scripts_is_not_used():
+    assert written_in("ठीक आहे, rest घ्या.", "mr-IN") and written_in("Sure.", "en-IN")
+    assert not written_in("ठीक आहे, మళ్లీ भेटूया.", "mr-IN")
+    assert not written_in("Sure, take a rest.", "mr-IN")
+    assert not written_in("ठीक है", "en-IN")
+
+
+def test_drona_asks_about_pain_and_then_offers_something_that_spares_it():
+    def step(part, how_bad="unsaid", before=None):
+        return pain_reply(part, how_bad, before, "en-IN")["step"]
+
+    assert (step("other"), step("knee"), step("knee", before="other")) == ("where", "howMuch", "howMuch")
+    assert (step("knee", "mild"), step("knee", "strong")) == ("spare", "strong")
+    # Never asks the same thing twice, and never offers an exercise for a back or neck.
+    assert step("knee", before="knee") == step("other", before="other") == step("back", "mild") == "stop"
+    assert all(step(part, "mild") == "urgent" for part in ("chest", "breath", "head"))
+    for language in LANGUAGES:
+        text = pain_reply("knee", "mild", "knee", language)["text"]
+        assert NAMES[language][SAFE["knee"]] in text and "{" not in text
+
+
+def test_a_short_answer_is_about_the_pain_drona_asked_about(sent):
+    said = {"hurts": "knee", "how_bad": "unsaid", "action": "answer", "exercise": "none", "reps": 0, "reply": "Sure."}
+
+    def talk(*later):
+        replies = [said, *({**said, "hurts": "nothing", **answer} for answer in later)]
+        prism = [0.97] + [0.1] * len(later)  # "a little" does not sound like pain by itself
+        client = make_client(sent, {
+            "/v2/chat/completions": lambda: {"choices": [{"message": {"content": json.dumps(replies.pop(0))}}]},
+            "/v2/systemone": lambda: {"answers": {"answer": {"noul": prism.pop(0)}}},
+        })
+        after, steps = "", []
+        for _ in range(1 + len(later)):
+            heard = client.post("/api/hear", content=b"clip", headers={"content-type": "audio/mp4"}).json()["id"]
+            reply = client.post("/api/drona", json={**ASK, "heard": heard, "after": after}).json()
+            after = heard
+            steps.append(reply.get("step", reply["action"]))
+        return steps
+
+    mild, strong = {"how_bad": "mild"}, {"how_bad": "strong"}
+    assert talk(mild) == ["howMuch", "spare"]
+    assert talk(strong) == ["howMuch", "strong"]
+    assert talk({"action": "swap"}) == ["howMuch", "spare"]
+    assert talk({}) == ["howMuch", "stop"]
+    assert talk({"action": "end"}) == ["howMuch", "end"]
+    # The pain is still remembered after the advice: never back to the same exercise with fewer reps.
+    assert talk(mild, {**strong, "action": "fewer_reps"}) == ["howMuch", "spare", "strong"]
+    assert talk(mild, {"action": "fewer_reps"}) == ["howMuch", "spare", "spare"]
+    assert talk(mild, {"action": "answer"}) == ["howMuch", "spare", "answer"]

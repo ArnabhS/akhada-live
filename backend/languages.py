@@ -3,6 +3,7 @@
 Checked against docs.sarvam.ai on 2026-12-25. Odia is `od-IN` on every endpoint used here.
 """
 
+import unicodedata
 from typing import Literal, NamedTuple, get_args
 
 
@@ -55,3 +56,20 @@ def calling(language: str, loud: bool = False) -> Voice:
 
 
 assert set(LANGUAGES) == set(get_args(LanguageCode))
+
+# As Unicode names them. Hindi and Marathi share one.
+SCRIPTS: dict[str, str] = {
+    "hi-IN": "DEVANAGARI", "mr-IN": "DEVANAGARI", "bn-IN": "BENGALI", "ta-IN": "TAMIL", "te-IN": "TELUGU", "gu-IN": "GUJARATI",
+    "kn-IN": "KANNADA", "ml-IN": "MALAYALAM", "pa-IN": "GURMUKHI", "od-IN": "ORIYA", "en-IN": "LATIN",
+}
+assert set(SCRIPTS) == set(LANGUAGES)
+
+
+def scripts_in(text: str) -> set[str]:
+    return {unicodedata.name(letter, "?").split()[0] for letter in text if letter.isalpha()}
+
+
+def written_in(text: str, language: str) -> bool:
+    """Whether the text uses the language's own script. English words may be mixed in, but no third script."""
+    own = SCRIPTS[language]
+    return own in (used := scripts_in(text)) and used <= {own, "LATIN"}

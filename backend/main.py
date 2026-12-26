@@ -18,12 +18,13 @@ from .diary import FORMAT as DIARY_FORMAT
 from .exercise import FORMAT as EXERCISE_FORMAT
 from .exercise import SYSTEM as EXERCISE_SYSTEM
 from .exercise import Named, how_to_count, known_exercise
-from .drona import FORMAT, Ask, decide, drona_prompt, pain_question
+from .drona import FORMAT, Ask, decide, drona_prompt, pain_question, reply_language
 from .duel import Duels, Times
 from .languages import DRONA, LanguageCode, Voice, calling
 from .limits import Limits
 from .names import BadName, Names
 from .sarvam import Sarvam, SarvamError
+from .pain import Sore
 from .plan import FORMAT as PLAN_FORMAT
 from .plan import MAX_ASKED, ROWS, known, matched, read_rows
 from .plan import SYSTEM as PLAN_SYSTEM
@@ -56,10 +57,12 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
     voices: OrderedDict[str, asyncio.Task[bytes]] = OrderedDict()
 
     # What players said, for the same reason: the text Drona reads always came from a voice clip.
-    heard: OrderedDict[str, str] = OrderedDict()
+    heard: OrderedDict[str, tuple[str, str | None]] = OrderedDict()
 
     # Each of those with Drona's reply, so a follow-up such as "why?" makes sense.
     talks: OrderedDict[str, tuple[str, str]] = OrderedDict()
+    # What hurts, by the id of what the player said.
+    sore: OrderedDict[str, Sore] = OrderedDict()
 
     def keep(store: OrderedDict, value, key: str = "") -> str:
         key = key or secrets.token_urlsafe(12)
@@ -207,29 +210,35 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
         """Turns a short voice clip into text. The clip is passed on and never stored."""
         kind, clip = await read_body(request, MAX_CLIP_BYTES)
         # Players may speak another language than the one on screen, or mix two.
-        text = (await client.transcribe(clip, "unknown", kind)).strip()[:300]
-        return {"id": keep(heard, text) if text else "", "text": text}
+        words, spoken = await client.transcribe(clip, "unknown", kind)
+        text = words.strip()[:300]
+        return {"id": keep(heard, (text, spoken)) if text else "", "text": text}
 
     @app.post("/api/drona")
     async def drona(ask: Ask, request: Request) -> dict[str, str | int]:
+        """Answers in the language the player spoke, which may not be the one on screen."""
         if ask.heard not in heard:
             raise HTTPException(404, "Please say that again.")
         limits.spend(request, calls=2)
-        said = heard[ask.heard]
+        said, spoken = heard[ask.heard]
+        hurt = sore.get(ask.after)
+        ask = ask.model_copy(update={"language": reply_language(said, spoken, ask.language)})
 
         # Two opinions on pain. One failing must not hide the other.
         choice, pain = await asyncio.gather(
             in_time(client.chat(*drona_prompt(ask, said, talks.get(ask.after)), FORMAT)), in_time(client.probability(**pain_question(said)))
         )
-        decision = decide(choice, pain, ask)
+        decision = decide(choice, pain, ask, hurt)
         if not decision:
-            # Now and then the reply is cut off half way. A second try is normally whole.
+            # Now and then the reply is cut off half way, or mixes two languages. A second try, without the earlier talk, is normally fine.
             limits.spend(request)
-            decision = decide(await in_time(client.chat(*drona_prompt(ask, said, talks.get(ask.after)), FORMAT)), pain, ask)
+            decision = decide(await in_time(client.chat(*drona_prompt(ask, said), FORMAT)), pain, ask, hurt)
         if not decision:
             raise HTTPException(502, "Drona could not answer.")
         keep(talks, (said, decision["text"]), ask.heard)
-        return {**decision, "id": keep(lines, (decision["text"], ask.language, DRONA))}
+        if decision["action"] == "pain":
+            keep(sore, Sore(decision["part"], decision["step"] in ("where", "howMuch")), ask.heard)
+        return {**decision, "language": ask.language, "id": keep(lines, (decision["text"], ask.language, DRONA))}
 
     @app.post("/api/diary")
     async def diary(request: Request) -> dict[str, str]:
@@ -357,6 +366,9 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
             ms = round((time.perf_counter() - started) * 1000)
             return {"product": product, "model": model, "ok": ok, "detail": detail, "ms": ms}, result
 
+        async def transcribe(audio: bytes) -> str:
+            return (await client.transcribe(audio, "hi-IN"))[0]
+
         async def dictate(audio: bytes) -> str:
             return (await client.dictate(audio, "audio/mpeg", RULES, CONTEXT))[0]
 
@@ -369,7 +381,7 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
                 skipped = {"product": "Saaras", "model": "saaras:v4", "ok": False, "detail": "Not tested: no clip from Bulbul.", "ms": 0}
                 return [spoken, skipped, {**skipped, "product": "Dictate", "model": "dictate-v1"}]
             heard, noted = await asyncio.gather(
-                check("Saaras", "saaras:v4", client.transcribe(audio, "hi-IN")),
+                check("Saaras", "saaras:v4", transcribe(audio)),
                 check("Dictate", "dictate-v1", dictate(audio)),
             )
             return [spoken, heard[0], noted[0]]

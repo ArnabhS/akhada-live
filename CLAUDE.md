@@ -93,16 +93,19 @@ Mobile-first, single column, max width about 480px and centered on desktop. A to
     - Before each exercise: a short demo with spoken instructions, then practice reps with the figure (not counted). Two buttons: Skip, and Continue, which unlocks only after a rep with the right form and then goes by itself after 5 seconds. A setting turns the demo off.
 3. **Scores:** the scorecard after a match (reps, clean-form percentage, comparison with last session) and a short history.
 
-The Duel tab shows a short "coming soon" state in Phase 1.
+The Duel tab invites a friend by link, or races a ghost.
 
 ## Two headline features: Dangal (multiplayer) and Drona (coach)
 
 These are what set the app apart. They are built in the later phases, not Phase 1.
 
-**Dangal, live battles**
+**Dangal, live battles** (built: rooms and ghost mode)
+
+Code: `backend/duel.py`, `frontend/src/match/use-duel.ts`, `frontend/src/match/duel.ts`, `frontend/src/match/ghost.ts`, `frontend/src/match/use-ghost.ts`, `frontend/src/app/duel/`. A live duel and a ghost race share one screen, `duel/live`.
+
 - A player creates a room and shares a link. A friend joins, no account needed.
 - 60-second rep battle. Only clean reps score. One commentator calls both players.
-- Send only rep events (player, rep number, clean or not, time) through a hosted realtime service. Never send video.
+- Send only rep events (player, rep number, clean or not, time) through our own backend, over a WebSocket at `/api/duel`. Never send video. Rooms are in memory and outlive a dropped connection.
 - **Ghost mode:** play against a recorded run (your own best, or a built-in rival), so a lone evaluator can try a battle.
 - Start with two players. Add more only if time allows.
 
@@ -198,7 +201,7 @@ Check what already exists before starting an item.
 1. Game layer: combo, rival ladder, share card.
 2. Commentary engine with the cached phrase bank and live lines; Drona coach interventions; voice talk-back.
 3. Dynamic exercises; sample mode. (The workout diary is built.)
-4. Dangal ghost mode, then live two-player rooms. (The tournament is built.)
+4. (Built: live two-player rooms, ghost mode and the tournament.)
 5. Third umpire with Prism; streaks and records; polish; demo video; README update; product feedback notes for Sarvam.
 
 ## Working rules

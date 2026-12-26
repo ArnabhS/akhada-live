@@ -8,7 +8,7 @@ from collections import OrderedDict
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import FastAPI, HTTPException, Request, Response, WebSocket
 from fastapi.responses import JSONResponse
 from pymongo.errors import PyMongoError
 
@@ -16,7 +16,8 @@ from .coach import CloseCall, Moment, backup_line, commentary_prompt, fixed_back
 from .diary import CONTEXT, MAX_NOTE, RULES, SYSTEM, Note, choose, note_question
 from .diary import FORMAT as DIARY_FORMAT
 from .drona import FORMAT, Ask, decide, drona_prompt, pain_question
-from .languages import LANGUAGES
+from .duel import Duels, Times
+from .languages import LANGUAGES, LanguageCode
 from .limits import Limits
 from .names import BadName, Names
 from .sarvam import Sarvam, SarvamError
@@ -26,6 +27,7 @@ from .plan import SYSTEM as PLAN_SYSTEM
 from .tournament import Join, Player, Refused, Score, Tournament, Viewer
 
 MAX_KEPT_LINES = 500
+MAX_KEPT_VOICES = 20
 MAX_CLIP_BYTES = 1_000_000  # the app stops recording after 10 seconds
 MAX_NOTE_BYTES = 2_000_000  # and a diary note after 30
 MAX_PHOTO_BYTES = 4_000_000  # the app shrinks photos to well under this
@@ -35,16 +37,21 @@ STATUS_KEPT_SECONDS = 300
 CHAT_SECONDS = 6  # a line later than this is stale; it normally takes under one second
 
 
-def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = None) -> FastAPI:
+def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = None, duel_times: Times | None = None) -> FastAPI:
     client = sarvam or Sarvam()
     limits = Limits()
     cup = tournament or Tournament(Names(client))
     # Looking at the board costs no Sarvam credits, so it has its own, wider limits.
     board_limits = Limits(per_minute=60, per_day=50_000, per_day_each=3000)
+    # Opening, joining and coming back to a duel room.
+    duel_limits = Limits(per_minute=40, per_day=20_000, per_day_each=1000)
     plan_limits = Limits(per_minute=4, per_day=150, per_day_each=15)  # each photo costs about a rupee
     join_limits = Limits(per_minute=30, per_day=2000, per_day_each=300)  # many players can share one Wi-Fi
     # Speech is only made for lines written here, so nobody can send their own text.
     lines: OrderedDict[str, tuple[str, str, float]] = OrderedDict()
+
+    # The voices for those lines. Both players in a duel ask for the same one.
+    voices: OrderedDict[str, asyncio.Task[bytes]] = OrderedDict()
 
     # What players said, for the same reason: the text Drona reads always came from a voice clip.
     heard: OrderedDict[str, str] = OrderedDict()
@@ -87,6 +94,17 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
                 raise failure
             translated_lines[key] = translated
         return translated_lines[key]
+
+    async def call_duel(language: LanguageCode, system: str, facts: str, loud: bool) -> dict | None:
+        """One line of a duel. The score is on the screen, so a late or failed line is simply left out."""
+        try:
+            async with asyncio.timeout(CHAT_SECONDS):
+                text = (await client.chat(system, facts))[:400]
+        except (SarvamError, TimeoutError):
+            return None
+        return {"id": keep(lines, (text, language, LOUD if loud else 1.0)), "text": text}
+
+    duels = Duels(cup.names.suggest, call_duel, duel_times)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -144,9 +162,18 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
     async def speech(line_id: str, request: Request) -> Response:
         if line_id not in lines:
             raise HTTPException(404, "That line is no longer available.")
-        limits.spend(request)
-        text, language, loudness = lines[line_id]
-        audio = await client.speak(text, language, LANGUAGES[language].speaker, loudness)
+        if line_id not in voices:
+            limits.spend(request)
+            text, language, loudness = lines[line_id]
+            voices[line_id] = asyncio.create_task(client.speak(text, language, LANGUAGES[language].speaker, loudness))
+            while len(voices) > MAX_KEPT_VOICES:
+                voices.popitem(last=False)
+        try:
+            # Shielded, so one player leaving does not take the voice away from the other.
+            audio = await asyncio.shield(voices[line_id])
+        except SarvamError:
+            voices.pop(line_id, None)
+            raise
         return Response(audio, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
     async def in_time(call):
@@ -283,6 +310,19 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
         board_limits.spend(request)
         await cup.add(score)
         return {"ok": True}
+
+    @app.websocket("/api/duel")
+    async def duel(socket: WebSocket) -> None:
+        # The check above covers ordinary requests only.
+        given = socket.headers.get("x-proxy-secret", "").encode()
+        if expected and not secrets.compare_digest(given, expected):
+            return await socket.close()
+
+        def visit() -> str:
+            duel_limits.spend(socket)
+            return duel_limits.client_ip(socket)
+
+        await duels.serve(socket, lambda calls: limits.spend(socket, calls), visit)
 
     @app.post("/api/status")
     async def status(request: Request) -> list[dict]:

@@ -48,6 +48,8 @@ export function useTracker({
   onRep: (rep: Rep) => void;
 }) {
   const [inView, setInView] = useState(true);
+  // Unlike `inView`, false until the whole body has been found.
+  const [seen, setSeen] = useState(false);
   const [failed, setFailed] = useState(false);
   const counterRef = useRef<RepCounter | null>(null);
   const reportRep = useEffectEvent(onRep);
@@ -91,12 +93,14 @@ export function useTracker({
           if (sides) {
             lastSeen = now;
             setInView(true);
+            setSeen(true);
             const rep = counter.update(world, sides, now);
             if (rep) reportRep(rep);
           } else if (now - lastSeen > 900) {
             // Ignore a blink; forget the rep if the person really left.
             counter.reset();
             setInView(false);
+            setSeen(false);
           }
         };
         look();
@@ -112,5 +116,5 @@ export function useTracker({
     };
   }, [running, exercise, video, canvas]);
 
-  return { inView, failed };
+  return { inView, seen, failed };
 }

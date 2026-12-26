@@ -1,24 +1,28 @@
 "use client";
 
+import Link from "next/link";
+import { useState } from "react";
+import { Athlete } from "@/components/athlete";
 import { useLanguage } from "@/components/language-provider";
-import { NoteCard } from "@/components/note-card";
-import { SoonButton } from "@/components/soon-button";
 import { PageTitle } from "@/components/top-bar";
-
-// Sample numbers from the design, labelled as a sample on the screen. Live duels are a later phase.
-const SAMPLE = { you: 14, ghost: 12, outOf: 20 };
+import { EXERCISES } from "@/match/plan";
+import { useRuns } from "@/match/use-ghost";
+import type { Exercise } from "@/tracking/exercises";
 
 export default function DuelPage() {
   const { t } = useLanguage();
-  const width = (reps: number) => ({ width: `${(reps / SAMPLE.outOf) * 100}%` });
+  const [exercise, setExercise] = useState<Exercise>("squats");
+  const best = useRuns()[exercise];
   return (
-    <div className="flex flex-1 flex-col gap-4">
+    <div className="flex flex-1 flex-col gap-3.5 pb-3">
       <PageTitle title={t("duelTitle")} note={t("duelBody")} />
-      <p className="rounded-[14px] bg-sand px-4 py-2.5 leading-snug font-bold">{t("sampleBattle")}</p>
 
-      <div className="relative grid grid-cols-2 gap-2.5 text-center text-white">
-        <Side className="in-l bg-clay" name={t("you")} reps={SAMPLE.you} label={t("cleanRepsLabel")} />
-        <Side className="in-r bg-green" name={t("ghostName")} reps={SAMPLE.ghost} label={t("ghostRival")} />
+      {/* Two wrestlers face to face, doing the same move. */}
+      <div className="ground relative grid min-h-36 flex-1 grid-cols-2 items-center overflow-hidden rounded-[28px] px-2">
+        <Athlete key={`you-${exercise}`} exercise={exercise} className="in-l h-[clamp(7.5rem,22dvh,15rem)] w-full" />
+        <div className="-scale-x-100">
+          <Athlete key={`friend-${exercise}`} exercise={exercise} className="in-l h-[clamp(7.5rem,22dvh,15rem)] w-full" />
+        </div>
         <span
           aria-hidden
           className="absolute top-1/2 left-1/2 grid h-[54px] w-[54px] -translate-1/2 place-items-center rounded-full border-3 border-green bg-white text-xl font-extrabold text-green"
@@ -27,31 +31,40 @@ export default function DuelPage() {
         </span>
       </div>
 
-      <div className="flex flex-col gap-3" aria-hidden>
-        <div className="h-4 rounded-lg bg-sand">
-          <div className="you h-4 rounded-lg bg-clay" style={width(SAMPLE.you)} />
-        </div>
-        <div className="h-4 rounded-lg bg-sand">
-          <div className="foe h-4 rounded-lg bg-green" style={width(SAMPLE.ghost)} />
+      <div role="group" aria-labelledby="duel-pick">
+        <h2 id="duel-pick" className="font-extrabold">
+          {t("duelPick")}
+        </h2>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          {EXERCISES.map((item) => (
+            <button
+              key={item}
+              type="button"
+              aria-pressed={item === exercise}
+              onClick={() => setExercise(item)}
+              className={`min-h-12 rounded-[16px] px-3 py-1.5 leading-tight font-bold ${item === exercise ? "bg-green text-white" : "bg-sand"}`}
+            >
+              {t(item)}
+            </button>
+          ))}
         </div>
       </div>
 
-      <NoteCard title={t("commentary")}>{t("duelLine")}</NoteCard>
-
-      <div className="mt-auto flex flex-col gap-2.5">
-        <SoonButton label={t("inviteFriend")} className="bg-green text-white" />
-        <SoonButton label={t("rematch")} className="border border-line" />
-      </div>
-    </div>
-  );
-}
-
-function Side({ className, name, reps, label }: { className: string; name: string; reps: number; label: string }) {
-  return (
-    <div className={`flex min-w-0 flex-col rounded-3xl px-3 py-5 ${className}`}>
-      <p className="my-auto text-lg leading-tight font-extrabold uppercase">{name}</p>
-      <p className="score mt-1 text-[5rem]">{reps}</p>
-      <p className="text-sm font-bold">{label}</p>
+      <Link
+        href={`/duel/live?new=${exercise}`}
+        data-testid="invite"
+        className="press flex min-h-15 shrink-0 items-center justify-center rounded-[20px] bg-clay px-4 py-2 text-center text-[1.2rem] leading-tight font-extrabold text-white"
+      >
+        {t("inviteFriend")}
+      </Link>
+      <Link
+        href={`/duel/live?ghost=${exercise}`}
+        data-testid="ghost"
+        className="press flex min-h-13 shrink-0 items-center justify-center rounded-[18px] border border-line bg-sand px-4 py-2 text-center text-[1.05rem] leading-tight font-bold"
+      >
+        {best ? t("raceBest", { n: best.length }) : t("raceGhost", { name: t("chhotu") })}
+      </Link>
+      <p className="text-center text-[0.95rem] leading-snug text-muted">{t("duelHow")}</p>
     </div>
   );
 }

@@ -9,6 +9,7 @@ from .coach import EXERCISES, Exercise
 from .drona import _one_of
 
 MAX_ROWS = 40
+MAX_ASKED = 15  # names in one photo that Sarvam-105B is asked about
 
 # For Document AI. It asks for exercises only, so names and health details on the page are not pulled out.
 ROWS = {

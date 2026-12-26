@@ -408,3 +408,14 @@ def test_only_photos_of_a_sensible_size_are_read(sent):
 def test_one_visitor_cannot_send_many_photos(sent):
     client = make_client(sent, {"/doc-ai/v1/job/j1/results": {"result": {"exercises": []}}})
     assert [client.post("/api/plan", content=b"x", headers=PHOTO).status_code for _ in range(5)] == [200] * 4 + [429]
+
+
+def test_every_name_the_model_reads_is_counted(sent, monkeypatch):
+    rows = [{"name": f"Move {n}"} for n in range(30)]
+    asked = lambda: sum(request.url.path == "/v2/chat/completions" for request in sent)
+    assert len(read_plan(sent, rows).json()["items"]) == 30
+    assert asked() == 15
+    sent.clear()
+    monkeypatch.setenv("CALLS_PER_DAY_EACH", "5")  # 3 for the photo leaves 2
+    assert len(read_plan(sent, rows).json()["items"]) == 30
+    assert asked() == 2

@@ -21,7 +21,7 @@ from .limits import Limits
 from .names import BadName, Names
 from .sarvam import Sarvam, SarvamError
 from .plan import FORMAT as PLAN_FORMAT
-from .plan import ROWS, known, matched, read_rows
+from .plan import MAX_ASKED, ROWS, known, matched, read_rows
 from .plan import SYSTEM as PLAN_SYSTEM
 from .tournament import Join, Player, Refused, Score, Tournament, Viewer
 
@@ -222,17 +222,21 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
             raise HTTPException(502, "Drona could not read the note.")
         return change
 
-    async def read_plan(photo: bytes) -> list[dict]:
+    async def read_plan(photo: bytes, request: Request) -> list[dict]:
         rows = read_rows(await client.extract(photo, "image/jpeg", ROWS))
+        found = {row.name: known(row.name) for row in rows}
         some = asyncio.Semaphore(6)
 
-        async def find(name: str) -> str | None:
+        async def find(name: str) -> None:
             # One name at a time: given a whole list, the model loses its place in it.
             async with some:
-                return known(name) or matched(await in_time(client.chat(PLAN_SYSTEM, f'The name: """{name}"""', PLAN_FORMAT)))
+                try:
+                    limits.spend(request)
+                except HTTPException:
+                    return  # it is then listed as one the camera cannot count, and the player can add it
+                found[name] = matched(await in_time(client.chat(PLAN_SYSTEM, f'The name: """{name}"""', PLAN_FORMAT)))
 
-        names = list(dict.fromkeys(row.name for row in rows))
-        found = dict(zip(names, await asyncio.gather(*(find(name) for name in names))))
+        await asyncio.gather(*(find(name) for name in [name for name in found if not found[name]][:MAX_ASKED]))
         return [{**row.model_dump(), "exercise": found[row.name]} for row in rows]
 
     @app.post("/api/plan")
@@ -240,7 +244,7 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
         """Reads a photo of the player's own workout plan. We pass the photo on and never store it."""
         plan_limits.spend(request)
         _, photo = await read_body(request, MAX_PHOTO_BYTES, "image/jpeg", calls=3)
-        return {"items": await read_plan(photo)}
+        return {"items": await read_plan(photo, request)}
 
     @app.post("/api/umpire")
     async def umpire(call: CloseCall, request: Request) -> dict[str, bool | int]:

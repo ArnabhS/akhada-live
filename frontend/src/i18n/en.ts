@@ -281,6 +281,15 @@ export const en = {
   yourBest: "Your best run",
   ghostWon: "You beat your best run!",
   ghostLost: "Your best run wins this one",
+  sample: "Sample",
+  sampleWatch: "No camera? Watch a sample match",
+  sampleIntro: "A sample player does the moves. The app counts and corrects them live.",
+  sampleNote: "The figure stands in for the camera. Turn yours on to be tracked yourself.",
+  sampleStart: "Start the sample",
+  sampleOver: "Sample over",
+  sampleNotSaved: "This was a sample, so nothing is saved.",
+  yourTurn: "Your turn: start a real match",
+  watchAgain: "Watch again",
 };
 
 export type Messages = typeof en;

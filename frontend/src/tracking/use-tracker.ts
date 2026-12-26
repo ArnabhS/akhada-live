@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { drawBody } from "./draw";
 import type { Exercise } from "./exercises";
 import { mainAngle, RepCounter, visibleSides, type Rep } from "./rep-counter";
+import { SAMPLE_PICTURE, sampleBody, sampleEffort, sampleRepSeconds, toPicture } from "./sample";
 
 let loading: Promise<PoseLandmarker> | null = null;
 
@@ -40,12 +41,15 @@ export function useTracker({
   exercise,
   running,
   onRep,
+  samplePeak,
 }: {
   video: React.RefObject<HTMLVideoElement | null>;
   canvas: React.RefObject<HTMLCanvasElement | null>;
   exercise: Exercise;
   running: boolean;
   onRep: (rep: Rep) => void;
+  /** Follow the sample player instead of the camera. Says how far the next rep goes. */
+  samplePeak?: () => number;
 }) {
   const [inView, setInView] = useState(true);
   // Unlike `inView`, false until the whole body has been found.
@@ -53,6 +57,8 @@ export function useTracker({
   const [failed, setFailed] = useState(false);
   const counterRef = useRef<RepCounter | null>(null);
   const reportRep = useEffectEvent(onRep);
+  const sampled = samplePeak !== undefined;
+  const nextPeak = useEffectEvent(() => samplePeak?.() ?? 0);
 
   useEffect(() => {
     if (!running) return;
@@ -62,6 +68,31 @@ export function useTracker({
     let stopped = false;
     let lastTime = -1;
     let lastSeen = performance.now();
+    const stop = () => {
+      stopped = true;
+      cancelAnimationFrame(frame);
+    };
+
+    if (sampled) {
+      // Stand for a moment, then one rep after another. Frames can be missed, so go by the clock.
+      let from = performance.now() + 700;
+      let peak: number | null = null;
+      const move = (now: number) => {
+        if (stopped) return;
+        frame = requestAnimationFrame(move);
+        if (now - from >= sampleRepSeconds(exercise) * 1000) {
+          from = now;
+          peak = null;
+        }
+        if (now >= from) peak ??= nextPeak();
+        const body = sampleBody(exercise, sampleEffort(exercise, peak ?? 0, Math.max(0, now - from) / 1000));
+        if (canvas.current) drawBody(canvas.current, SAMPLE_PICTURE, toPicture(exercise, body), exercise, (side) => mainAngle(exercise, body, side), true);
+        const rep = counter.update(body, visibleSides(exercise, body)!, now);
+        if (rep) reportRep(rep);
+      };
+      frame = requestAnimationFrame(move);
+      return stop;
+    }
 
     loadTracker().then(
       (tracker) => {
@@ -110,11 +141,8 @@ export function useTracker({
       },
     );
 
-    return () => {
-      stopped = true;
-      cancelAnimationFrame(frame);
-    };
-  }, [running, exercise, video, canvas]);
+    return stop;
+  }, [running, exercise, video, canvas, sampled]);
 
   return { inView, seen, failed };
 }

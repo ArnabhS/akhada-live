@@ -12,11 +12,14 @@ import { CommentaryCard } from "@/components/commentary-card";
 import { FormPicture } from "@/components/form-picture";
 import { useLanguage } from "@/components/language-provider";
 import { LanguageRow } from "@/components/language-picker";
+import { NoteCard } from "@/components/note-card";
+import { ScoreCard } from "@/components/score-card";
+import { PageTitle } from "@/components/top-bar";
 import { askUmpire } from "@/lib/api";
 import { applyChange, MAX_ROUNDS } from "@/match/changes";
 import { COMBO_AT, tally } from "@/match/combo";
 import { isOpen } from "@/match/diary";
-import { type Round, type RoundResult } from "@/match/history";
+import { topFault, type Match, type Round, type RoundResult } from "@/match/history";
 import { findRival, rivalFinal, rivalNow } from "@/match/rivals";
 import { useCommentator } from "@/match/use-commentator";
 import { useDemoSetting } from "@/match/use-demo-setting";
@@ -25,10 +28,12 @@ import { saveMatch, useMatches } from "@/match/use-matches";
 import { sendScores } from "@/match/use-tournament";
 import { CHECKS, type Check } from "@/tracking/exercises";
 import type { Rep } from "@/tracking/rep-counter";
+import { SAMPLE_ROUNDS, samplePeak } from "@/tracking/sample";
 import { useCamera } from "@/tracking/use-camera";
 import { loadTracker, useTracker } from "@/tracking/use-tracker";
 
 const REST_SECONDS = 15;
+const SAMPLE_REST_SECONDS = 4;
 // The demo lasts until the commentator has explained the move, within these limits.
 const DEMO_SECONDS = { least: 6, most: 14 };
 // After a correct practice rep the round starts by itself, as the player may be far from the phone.
@@ -60,12 +65,19 @@ function toResult(round: Round, reps: ScoredRep[]): RoundResult {
 export default function MatchPage() {
   return (
     <Suspense>
-      <LiveMatch />
+      <AnyMatch />
     </Suspense>
   );
 }
 
-function LiveMatch() {
+/** `?sample=1` plays a sample match without a camera. Each one starts fresh, and so does a real match after it. */
+function AnyMatch() {
+  const sample = useSearchParams().has("sample");
+  const [times, setTimes] = useState(0);
+  return <LiveMatch key={`${sample}-${times}`} sample={sample} onAgain={() => setTimes(times + 1)} />;
+}
+
+function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }) {
   const { language, t } = useLanguage();
   const router = useRouter();
   const matches = useMatches();
@@ -82,7 +94,8 @@ function LiveMatch() {
   const [seconds, setSeconds] = useState(0);
   const [restLeft, setRestLeft] = useState(REST_SECONDS);
   const [demoFor, setDemoFor] = useState(0);
-  const [demoOn, setDemoOn] = useDemoSetting();
+  const [demoSetting, setDemoOn] = useDemoSetting();
+  const demoOn = demoSetting && !sample;
   // What was wrong with the latest practice rep. Empty means the form was right.
   const [practice, setPractice] = useState<Check[] | null>(null);
   const [continueIn, setContinueIn] = useState(CONTINUE_SECONDS);
@@ -97,11 +110,12 @@ function LiveMatch() {
   const [fixing, setFixing] = useState<Check | null>(null);
   const [handled, setHandled] = useState<Check[]>([]);
 
-  const planned = useNextRounds();
+  const ownRounds = useNextRounds();
+  const planned = sample ? SAMPLE_ROUNDS : ownRounds;
   const rounds = plan ?? planned;
   const note = useLatestNote();
   // The player answers Drona's offer before the camera goes on.
-  const offered = phase === "ready" && isOpen(note);
+  const offered = !sample && phase === "ready" && isOpen(note);
   const round = rounds[roundIndex];
   const reps = scored[roundIndex];
   // `?vs=` names a rival from the ladder. Locked ones are ignored.
@@ -115,13 +129,15 @@ function LiveMatch() {
   const practiced = practice?.length === 0;
   const outOfView = round.exercise === "pushups" ? "sideOn" : "stepBack";
   const moving = phase === "together" || phase === "playing";
-  const tracking = moving && !paused && !asking && camera === "on";
+  const tracking = moving && !paused && !asking && (sample || camera === "on");
   const { inView, failed: trackerFailed } = useTracker({
     video: videoRef,
     canvas: canvasRef,
     exercise: round.exercise,
     running: tracking,
     onRep: handleRep,
+    // In practice the sample player always gets it right.
+    samplePeak: sample ? () => samplePeak(round.exercise, phase === "playing" ? reps.length : Infinity) : undefined,
   });
   const cameraLost = camera === "denied" || camera === "unavailable";
   const problem =
@@ -141,6 +157,10 @@ function LiveMatch() {
 
   async function begin() {
     commentator.unlock();
+    if (sample) {
+      setPlan(rounds);
+      return startRound(0, rounds);
+    }
     setLoadFailed(false);
     setPhase("loading");
     // Ask for the camera and fetch the rep counter at the same time.
@@ -319,7 +339,7 @@ function LiveMatch() {
     if (isLast) {
       setPhase("done");
     } else {
-      setRestLeft(REST_SECONDS);
+      setRestLeft(sample ? SAMPLE_REST_SECONDS : REST_SECONDS);
       setPhase("rest");
     }
   }
@@ -377,28 +397,32 @@ function LiveMatch() {
   // Save once every close call is settled, then let the last line be heard.
   const settled = scored.flat().every((rep) => rep.clean !== null);
   const savedRef = useRef(false);
-  const save = useEffectEvent(() => {
-    if (savedRef.current) return;
-    savedRef.current = true;
-    const played = rounds.map((item, i) => toResult(item, scored[i])).filter((item) => item.reps > 0);
+  function toMatch(at: string): Match {
     const { best, points } = tally(scored.flat());
-    if (!played.length) return;
-    saveMatch({
-      at: new Date().toISOString(),
-      rounds: played,
+    return {
+      at,
+      rounds: rounds.map((item, i) => toResult(item, scored[i])).filter((item) => item.reps > 0),
       planned: rounds.length,
       points,
       bestCombo: best,
       rival: rival ? { id: rival.id, clean: rivalFinal(rival, totalTarget) } : undefined,
-    });
+    };
+  }
+  const save = useEffectEvent(() => {
+    if (savedRef.current) return;
+    savedRef.current = true;
+    const match = toMatch(new Date().toISOString());
+    if (!match.rounds.length) return;
+    saveMatch(match);
     void sendScores();
   });
   useEffect(() => {
-    if (phase !== "done" || !settled) return;
+    // The sample player's reps are nobody's, so they are never saved.
+    if (sample || phase !== "done" || !settled) return;
     save();
     const timer = setTimeout(() => router.push("/scores"), 6000);
     return () => clearTimeout(timer);
-  }, [phase, settled, router]);
+  }, [sample, phase, settled, router]);
 
   function finishEarly() {
     stoppedRef.current = true;
@@ -419,6 +443,24 @@ function LiveMatch() {
     </svg>
   );
   const backStyle = "press grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-sand";
+
+  if (sample && phase === "done" && settled) {
+    const match = toMatch("");
+    const fault = topFault(match);
+    return (
+      <div className="flex flex-1 flex-col gap-3.5 pb-4">
+        <PageTitle title={t("sampleOver")} note={t("sampleNotSaved")} />
+        <ScoreCard match={match} won={false} />
+        <NoteCard title={t("dronaNote")}>{fault ? `${t(fault)}: ${t(`advice_${fault}`)}` : t("noFault")}</NoteCard>
+        <Link href="/match" data-testid="your-turn" className="press mt-auto flex min-h-16 shrink-0 items-center justify-center rounded-[20px] bg-clay px-4 py-2 text-center text-[1.2rem] leading-tight font-extrabold text-white">
+          {t("yourTurn")}
+        </Link>
+        <button type="button" onClick={onAgain} className="press min-h-13 shrink-0 rounded-[18px] border border-line bg-sand px-4 py-2 text-[1.05rem] leading-tight font-bold">
+          {t("watchAgain")}
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-1 flex-col gap-3 pt-4">
@@ -445,7 +487,7 @@ function LiveMatch() {
           }`}
         >
           {live && <span aria-hidden className="dot h-2 w-2 rounded-full bg-white" />}
-          {live && t("live")} {clock(seconds)}
+          {live && t(sample ? "sample" : "live")} {clock(seconds)}
         </p>
       </header>
 
@@ -499,10 +541,10 @@ function LiveMatch() {
                     {t("needMore", { name: t(rival.id), n: rivalFinal(rival, totalTarget) })}
                   </p>
                 )}
-                <p className="mt-2 text-lg leading-snug font-bold">{t("cameraIntro")}</p>
+                <p className="mt-2 text-lg leading-snug font-bold">{t(sample ? "sampleIntro" : "cameraIntro")}</p>
               </>
             )}
-            <p className="mt-1 text-sm leading-snug text-muted">{t("cameraPrivacy")}</p>
+            <p className="mt-1 text-sm leading-snug text-muted">{t(sample ? "sampleNote" : "cameraPrivacy")}</p>
             <button
               type="button"
               onClick={begin}
@@ -512,8 +554,13 @@ function LiveMatch() {
             >
               {phase === "loading"
                 ? t(camera === "starting" ? "cameraStarting" : "loadingTracker")
-                : t(problem ? "tryAgain" : "turnOnCamera")}
+                : t(problem ? "tryAgain" : sample ? "sampleStart" : "turnOnCamera")}
             </button>
+            {problem && (
+              <Link href="/match?sample=1" className="press mt-2 flex min-h-13 shrink-0 items-center justify-center rounded-[18px] bg-white px-4 py-2 text-[1.05rem] leading-tight font-bold">
+                {t("sampleWatch")}
+              </Link>
+            )}
           </div>
         )}
 
@@ -631,7 +678,7 @@ function LiveMatch() {
             <p className="text-xl leading-snug font-extrabold">
               {midway ? t(round.exercise) : t("nextUp", { name: t(rounds[upNext].exercise) })}
             </p>
-            {!midway && rounds[upNext].exercise === "pushups" && <PhoneTip />}
+            {!sample && !midway && rounds[upNext].exercise === "pushups" && <PhoneTip />}
             <button
               type="button"
               onClick={endRest}
@@ -694,13 +741,13 @@ function LiveMatch() {
       ) : (
         <LanguageRow />
       )}
-      {!inMatch && (
+      {!inMatch && !sample && (
         <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-3 rounded-[18px] bg-white px-4 py-2 leading-tight font-bold">
           <span className="min-w-0 flex-1">{t("demoSetting")}</span>
           <input
             type="checkbox"
             role="switch"
-            checked={demoOn}
+            checked={demoSetting}
             onChange={(event) => setDemoOn(event.target.checked)}
             className="h-6 w-6 shrink-0 accent-green"
           />

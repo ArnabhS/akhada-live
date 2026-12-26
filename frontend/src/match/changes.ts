@@ -1,4 +1,5 @@
-import type { Exercise } from "../tracking/exercises.ts";
+import type { Exercise, LibraryExercise } from "../tracking/exercises.ts";
+import { moveOf } from "../tracking/moves.ts";
 import type { Round } from "./history.ts";
 
 export type Part =
@@ -11,7 +12,7 @@ export type Change =
   | { action: "avoid"; part: Part };
 
 /** Exercises that leave a sore part alone. For anything not listed, the only safe choice is to stop. */
-const SAFE: Partial<Record<Part, Exercise>> = {
+const SAFE: Partial<Record<Part, LibraryExercise>> = {
   knee: "armRaises",
   leg: "armRaises",
   ankle: "armRaises",
@@ -19,14 +20,14 @@ const SAFE: Partial<Record<Part, Exercise>> = {
   shoulder: "squats",
   arm: "squats",
 };
-export const safeExercise = (part: Part): Exercise | null => SAFE[part] ?? null;
+export const safeExercise = (part: Part): LibraryExercise | null => SAFE[part] ?? null;
 
 const EASY_TARGET = 6;
 /** The backend takes no more than this in one match. */
 export const MAX_ROUNDS = 8;
 
 /** What to do instead when the player names nothing. Never push-ups, as the phone would have to move. */
-export const otherExercise = (exercise: Exercise): Exercise => (exercise === "squats" ? "jumpingJacks" : "squats");
+export const otherExercise = (exercise: Exercise): LibraryExercise => (exercise === "squats" ? "jumpingJacks" : "squats");
 export const halfLeft = (done: number, target: number) => done + Math.floor((target - done) / 2);
 
 /**
@@ -35,7 +36,11 @@ export const halfLeft = (done: number, target: number) => done + Math.floor((tar
  * different round is up now.
  */
 export function applyChange(rounds: Round[], index: number, done: number, change: Change) {
-  const planned = (exercise: Exercise) => rounds.find((round) => round.exercise === exercise)?.target ?? EASY_TARGET;
+  const usual = (exercise: Exercise) => {
+    const move = moveOf(exercise);
+    return move.timed ? move.amount : EASY_TARGET;
+  };
+  const planned = (exercise: Exercise) => rounds.find((round) => round.exercise === exercise)?.target ?? usual(exercise);
   const played = rounds.slice(0, done ? index + 1 : index);
   const later = rounds.slice(index + 1);
 

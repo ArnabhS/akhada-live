@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import type { Exercise } from "@/tracking/exercises";
+import { figureOf } from "@/tracking/moves";
+import { PosedFigure } from "./posed-figure";
 
 type Point = [x: number, y: number];
 
@@ -113,17 +115,34 @@ function FrontFigure({ jumping }: { jumping: boolean }) {
 /** The pehelwan showing the move. */
 export function Athlete({ exercise, className = "" }: { exercise: Exercise; className?: string }) {
   const ref = useRef<SVGSVGElement>(null);
+  const figure = figureOf(exercise);
+  const wide = figure === "pushups";
+  // Low on the floor, so the empty space above is cut off.
+  const low = figure === "plank" || figure === "gluteBridge";
   useEffect(() => {
     // CSS handles the two moves seen from the front. The others run on the SVG clock.
+    const drawing = ref.current;
+    drawing?.pauseAnimations();
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      ref.current?.pauseAnimations();
-      ref.current?.setCurrentTime(SQUAT_SECONDS / 2);
+      drawing?.setCurrentTime(SQUAT_SECONDS / 2);
+      return;
     }
+    // Chrome leaves a figure that is added after the page has loaded standing still, unless it is paused for a frame.
+    const frame = requestAnimationFrame(() => drawing?.unpauseAnimations());
+    return () => cancelAnimationFrame(frame);
   }, [exercise]);
   return (
-    <svg ref={ref} viewBox={exercise === "pushups" ? "24 100 300 172" : "0 0 340 280"} aria-hidden className={className}>
-      <ellipse cx={exercise === "pushups" ? 195 : 170} cy="252" rx={exercise === "pushups" ? 130 : 110} ry="12" className="fill-green/20" />
-      {exercise === "squats" ? <Squatter /> : exercise === "pushups" ? <Pusher /> : <FrontFigure jumping={exercise === "jumpingJacks"} />}
+    <svg ref={ref} viewBox={wide ? "24 100 300 172" : low ? "45 125 250 150" : "0 0 340 280"} aria-hidden className={className}>
+      <ellipse cx={wide ? 195 : 170} cy="252" rx={wide ? 130 : 110} ry="12" className="fill-green/20" />
+      {figure === "squats" ? (
+        <Squatter />
+      ) : figure === "pushups" ? (
+        <Pusher />
+      ) : figure === "jumpingJacks" || figure === "armRaises" ? (
+        <FrontFigure jumping={figure === "jumpingJacks"} />
+      ) : (
+        <PosedFigure key={figure} exercise={figure} />
+      )}
     </svg>
   );
 }

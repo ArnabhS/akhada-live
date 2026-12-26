@@ -1,4 +1,5 @@
-import type { Check, Exercise } from "@/tracking/exercises";
+import { isLibrary, isOwn, type Check, type Exercise, type LibraryExercise } from "@/tracking/exercises";
+import { SIGNALS, type Signal } from "@/tracking/moves";
 import type { CloseCall } from "@/tracking/rep-counter";
 import type { RivalId } from "@/match/rivals";
 import type { Part } from "@/match/changes";
@@ -54,8 +55,11 @@ async function call(path: string, body?: object | Blob, signal?: AbortSignal, ms
   return response;
 }
 
+/** The server only learns that it is one of the player's own. The name they gave it stays on the device. */
+const hidden = <T extends { exercise: Exercise }>(sent: T) => ({ ...sent, exercise: isOwn(sent.exercise) ? "own" : sent.exercise });
+
 export async function writeLine(moment: Moment, signal: AbortSignal): Promise<{ id: string; text: string }> {
-  return (await call("commentary", moment, signal)).json();
+  return (await call("commentary", hidden(moment), signal)).json();
 }
 
 export async function speakLine(id: string, signal: AbortSignal): Promise<Blob> {
@@ -65,14 +69,16 @@ export async function speakLine(id: string, signal: AbortSignal): Promise<Blob> 
 export async function askUmpire(
   question: CloseCall & { exercise: Exercise; rep: number },
 ): Promise<{ clean: boolean; percent: number }> {
-  return (await call("umpire", question)).json();
+  return (await call("umpire", hidden(question))).json();
 }
 
 /** What Drona decided. `text` is the reply, and `id` gets it spoken. */
 export type Decision = { id: string; text: string } & (
   | { action: "rest" | "pause" | "resume" | "end" | "answer" }
   | { action: "fewer_reps"; reps: number }
-  | { action: "swap" | "add"; exercise: Exercise }
+  | { action: "swap"; exercise: LibraryExercise }
+  /** "own" is one more round of the player's own exercise they are doing now. */
+  | { action: "add"; exercise: LibraryExercise | "own" }
   | { action: "pain"; part: Part }
 );
 
@@ -86,7 +92,7 @@ export async function askDrona(
   question: { heard: string; after?: string; language: LanguageCode; exercise: Exercise; rep: number; target: number; faults: Check[] },
   signal: AbortSignal,
 ): Promise<Decision> {
-  return (await call("drona", question, signal)).json();
+  return (await call("drona", hidden(question), signal)).json();
 }
 
 /** Sarvam Dictate's tidy note, and the words before tidying. Both are empty if nothing was heard. */
@@ -102,6 +108,15 @@ export async function readDiaryNote(note: { text: string; raw?: string }): Promi
 /** Reads a photo of a workout plan. Empty if there is no exercise on it. */
 export async function readPlanPhoto(photo: Blob, signal: AbortSignal): Promise<PaperRow[]> {
   return (await (await call("plan", photo, signal, PHOTO_TIMEOUT_MS)).json()).items;
+}
+
+export type Kind = LibraryExercise | Signal | "timed" | "none";
+
+/** How to count an exercise the player names: as one the app knows, one movement, on a timer, or not at all. */
+export async function nameExercise(name: string, signal: AbortSignal): Promise<Kind> {
+  const { kind } = await (await call("exercise", { name }, signal)).json();
+  if (isLibrary(kind) || SIGNALS.includes(kind) || kind === "timed" || kind === "none") return kind;
+  throw new Error("Unknown kind");
 }
 
 export async function checkProducts(): Promise<ProductStatus[]> {

@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field, model_validator
 from pymongo import AsyncMongoClient, DESCENDING
 from pymongo.errors import DuplicateKeyError
 
-from .coach import Exercise
+from .coach import Counted
 from .names import BadName, Names, skeleton
 
 INDIA = timezone(timedelta(hours=5, minutes=30))  # no daylight saving, so a fixed offset is right
@@ -41,7 +41,7 @@ class Viewer(BaseModel):
 
 
 class Played(BaseModel):
-    exercise: Exercise
+    exercise: Counted
     reps: int = Field(ge=1, le=30)
     clean: int = Field(ge=0, le=30)
 

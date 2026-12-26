@@ -11,6 +11,9 @@ import { Face } from "@/components/wrestler";
 import { recordClean } from "@/match/history";
 import { ladder, standing } from "@/match/rivals";
 import type { Exercise } from "@/tracking/exercises";
+import { isTimed } from "@/tracking/moves";
+import { minutesOf } from "@/match/workouts";
+import { useExerciseName } from "@/components/use-exercise-name";
 import { cupSecondsLeft, timeLeft } from "@/match/tournament";
 import { useLatestNote, useNextRounds } from "@/match/use-diary";
 import { usePlan } from "@/match/use-plan";
@@ -23,6 +26,7 @@ const readTimeLeft = () => cupSecondsLeft(Math.floor(Date.now() / 60_000) * 60_0
 export default function TodayPage() {
   const secondsLeft = useSyncExternalStore(never, readTimeLeft, () => null);
   const { t } = useLanguage();
+  const nameOf = useExerciseName();
   const matches = useMatches();
   const rounds = useNextRounds();
   const note = useLatestNote();
@@ -36,8 +40,7 @@ export default function TodayPage() {
   const current = kinds[shown] ?? kinds[0];
   const nextRival = ladder(matches).find(({ state }) => state === "next")?.rival;
   const rank = t(`rank_${standing(matches).rank.id}`);
-  // About three seconds a rep, plus the rests between rounds.
-  const minutes = Math.max(1, Math.round((rounds.reduce((sum, r) => sum + r.target, 0) * 3 + 20 * (rounds.length - 1)) / 60));
+  const minutes = minutesOf(rounds);
 
   return (
     <div className="flex flex-1 flex-col sm:px-1">
@@ -57,10 +60,10 @@ export default function TodayPage() {
       >
         <div className="absolute top-4 left-5">
           <p className="score text-[4rem] text-green">{current.target}</p>
-          <p className="text-sm text-muted">{t("reps")}</p>
+          <p className="text-sm text-muted">{t(isTimed(current.exercise) ? "seconds" : "reps")}</p>
         </div>
         <Athlete key={current.exercise} exercise={current.exercise} className="h-[clamp(12rem,30dvh,17.5rem)] w-full" />
-        <div className="flex gap-1.5" role="group" aria-label={t("todaysMatch")}>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("todaysMatch")}>
           {kinds.map(({ exercise }, index) => (
             <button
               key={exercise}
@@ -71,7 +74,7 @@ export default function TodayPage() {
                 exercise === current.exercise ? "bg-white" : "bg-ink/8"
               }`}
             >
-              {t(exercise)}
+              {nameOf(exercise)}
               {setsOf(exercise) > 1 && <span className="whitespace-nowrap text-clay"> ×{setsOf(exercise)}</span>}
             </button>
           ))}

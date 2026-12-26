@@ -7,8 +7,8 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.coach import FIXED_BACKUP
-from backend.languages import LANGUAGES
+from backend.coach import BACKUP_HOW_TO, BACKUP_TIPS, EXERCISES, FAULTS, FIXED_BACKUP, HOW_TO, Check
+from backend.languages import DRONA, LANGUAGES
 from backend.main import create_app
 from backend.sarvam import Sarvam
 
@@ -405,7 +405,7 @@ def test_a_plan_is_read_and_matched(sent):
 
 def test_an_exercise_that_cannot_be_matched_is_only_listed(sent):
     for key in ("none", "deadlift"):
-        assert read_plan(sent, [{"name": "Plank"}], key).json()["items"][0]["exercise"] is None
+        assert read_plan(sent, [{"name": "Deadlift"}], key).json()["items"][0]["exercise"] is None
 
 
 def test_a_page_without_exercises_gives_no_plan(sent):
@@ -437,3 +437,75 @@ def test_every_name_the_model_reads_is_counted(sent, monkeypatch):
     monkeypatch.setenv("CALLS_PER_DAY_EACH", "5")  # 3 for the photo leaves 2
     assert len(read_plan(sent, rows).json()["items"]) == 30
     assert asked() == 2
+
+
+def look_up(sent, name, reply=None):
+    content = reply if isinstance(reply, str) else json.dumps({"english": "x", "standing": True, "kind": "none", **(reply or {})})
+    client = make_client(sent, {"/v2/chat/completions": {"choices": [{"message": {"content": content}}]}})
+    return client.post("/api/exercise", json={"name": name})
+
+
+def test_a_well_known_exercise_needs_no_model(sent):
+    assert look_up(sent, "Walking lunges").json() == {"kind": "lunges"}
+    assert sent == []
+
+
+def test_a_named_exercise_becomes_one_fixed_choice(sent):
+    assert look_up(sent, "Lateral raise", {"kind": "armLift"}).json() == {"kind": "armLift"}
+    # The camera only follows someone on their feet.
+    assert look_up(sent, "Bench press", {"kind": "elbowBend", "standing": False}).json() == {"kind": "timed"}
+    for broken in ("not json", {"kind": "fly"}):
+        assert look_up(sent, "Something", broken).status_code == 502
+    assert look_up(sent, "x" * 41).status_code == 422
+
+
+def test_the_name_of_an_own_exercise_never_reaches_the_commentator(sent):
+    client = make_client(sent)
+    line = {**REP, "exercise": "own", "faults": ["fullRange"]}
+    assert client.post("/api/commentary", json=line).status_code == 200
+    assert "the player's own exercise" in sent[0].content.decode()
+    assert client.post("/api/commentary", json={**line, "exercise": "own:abcd12"}).status_code == 422
+
+
+def test_a_hold_is_called_in_seconds(sent):
+    line = {**REP, "kind": "start", "exercise": "plank", "rep": 0, "target": 20, "clean": 0, "faults": []}
+    assert make_client(sent).post("/api/commentary", json=line).status_code == 200
+    assert "20-second round of plank hold" in sent[0].content.decode()
+
+
+def test_holds_and_own_exercises_stay_off_the_board_and_out_of_duels():
+    from pydantic import ValidationError
+
+    from backend.duel import Hello
+    from backend.tournament import Played
+
+    for exercise in ("plank", "own"):
+        with pytest.raises(ValidationError):
+            Played(exercise=exercise, reps=5, clean=5)
+    with pytest.raises(ValidationError):
+        Hello(do="open", language="hi-IN", exercise="lunges")
+
+
+@pytest.mark.parametrize("exercise", EXERCISES)
+def test_every_exercise_has_words_for_its_demo(exercise):
+    assert HOW_TO[exercise] and BACKUP_HOW_TO[exercise]
+
+
+def test_every_fault_has_a_tip():
+    assert set(Check.__args__) == set(FAULTS) == set(BACKUP_TIPS)
+
+
+def test_drona_and_the_commentator_have_different_voices(sent):
+    client = make_client(sent)
+
+    def voice(**moment):
+        sent.clear()
+        client.get(f"/api/speech/{client.post('/api/commentary', json={**REP, **moment}).json()['id']}")
+        return json.loads(sent[-1].content)
+
+    commentator, coach = voice(), voice(kind="start", demo=True)
+    assert coach["speaker"] == DRONA.speaker and coach["speaker"] != commentator["speaker"]
+    assert coach["pitch"] < commentator["pitch"] and coach["pace"] < commentator["pace"]
+    # The same man in every language, and never one of the commentators.
+    assert voice(kind="start", demo=True, language="ta-IN")["speaker"] == DRONA.speaker
+    assert DRONA.speaker not in {language.speaker for language in LANGUAGES.values()}

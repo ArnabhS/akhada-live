@@ -19,14 +19,16 @@ import { askUmpire } from "@/lib/api";
 import { applyChange, MAX_ROUNDS } from "@/match/changes";
 import { COMBO_AT, tally } from "@/match/combo";
 import { isOpen } from "@/match/diary";
-import { topFault, type Match, type Round, type RoundResult } from "@/match/history";
+import { nextRounds, topFault, type Match, type Round, type RoundResult } from "@/match/history";
 import { findRival, rivalFinal, rivalNow } from "@/match/rivals";
 import { useCommentator } from "@/match/use-commentator";
 import { useDemoSetting } from "@/match/use-demo-setting";
 import { useLatestNote, useNextRounds } from "@/match/use-diary";
 import { saveMatch, useMatches } from "@/match/use-matches";
 import { sendScores } from "@/match/use-tournament";
-import { CHECKS, type Check } from "@/tracking/exercises";
+import { useExerciseName } from "@/components/use-exercise-name";
+import type { BuiltIn, Check, Exercise } from "@/tracking/exercises";
+import { isTimed, moveOf } from "@/tracking/moves";
 import type { Rep } from "@/tracking/rep-counter";
 import { SAMPLE_ROUNDS, samplePeak } from "@/tracking/sample";
 import { useCamera } from "@/tracking/use-camera";
@@ -35,9 +37,11 @@ import { loadTracker, useTracker } from "@/tracking/use-tracker";
 const REST_SECONDS = 15;
 const SAMPLE_REST_SECONDS = 4;
 // The demo lasts until the commentator has explained the move, within these limits.
-const DEMO_SECONDS = { least: 6, most: 14 };
+const DEMO_SECONDS = { least: 6, most: 18 };
 // After a correct practice rep the round starts by itself, as the player may be far from the phone.
 const CONTINUE_SECONDS = 5;
+// Time to get into position before a hold is timed.
+const GET_READY_SECONDS = 5;
 
 /**
  * Each round goes demo (watch the move), together (practise with the figure until one rep
@@ -56,7 +60,13 @@ const cleanCount = (reps: ScoredRep[]) => reps.filter((rep) => rep.clean).length
 const clock = (seconds: number) =>
   `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 
-function toResult(round: Round, reps: ScoredRep[]): RoundResult {
+const checksOf = (exercise: Exercise): readonly Check[] => {
+  const move = moveOf(exercise);
+  return move.timed ? [] : move.checks;
+};
+
+function toResult(round: Round, reps: ScoredRep[], held: number): RoundResult {
+  if (isTimed(round.exercise)) return { ...round, reps: 0, clean: 0, faults: {}, held };
   const faults: RoundResult["faults"] = {};
   for (const check of reps.flatMap((rep) => rep.faults)) faults[check] = (faults[check] ?? 0) + 1;
   return { ...round, reps: reps.length, clean: cleanCount(reps), faults };
@@ -79,6 +89,7 @@ function AnyMatch() {
 
 function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }) {
   const { language, t } = useLanguage();
+  const nameOf = useExerciseName();
   const router = useRouter();
   const matches = useMatches();
   const { videoRef, state: camera, start: startCamera } = useCamera();
@@ -89,6 +100,8 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
   const [phase, setPhase] = useState<Phase>("ready");
   const [plan, setPlan] = useState<Round[] | null>(null);
   const [scored, setScored] = useState<ScoredRep[][]>(() => Array.from({ length: MAX_ROUNDS }, () => []));
+  // Seconds done in each round that runs on a timer. Below zero while the player gets into position.
+  const [held, setHeld] = useState<number[]>(() => Array(MAX_ROUNDS).fill(0));
   const [roundIndex, setRoundIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [seconds, setSeconds] = useState(0);
@@ -111,25 +124,32 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
   const [handled, setHandled] = useState<Check[]>([]);
 
   const ownRounds = useNextRounds();
-  const planned = sample ? SAMPLE_ROUNDS : ownRounds;
-  const rounds = plan ?? planned;
   const note = useLatestNote();
   // The player answers Drona's offer before the camera goes on.
   const offered = !sample && phase === "ready" && isOpen(note);
-  const round = rounds[roundIndex];
-  const reps = scored[roundIndex];
   // `?vs=` names a rival from the ladder. Locked ones are ignored.
   const rival = findRival(useSearchParams().get("vs"), matches);
+  // A rival can only be raced on reps, so a plan of nothing but holds gives way to the usual match.
+  const planned = sample ? SAMPLE_ROUNDS : rival && ownRounds.every(({ exercise }) => isTimed(exercise)) ? nextRounds(matches) : ownRounds;
+  const rounds = plan ?? planned;
+  const round = rounds[roundIndex];
+  const reps = scored[roundIndex];
+  const timed = isTimed(round.exercise);
+  const doneIn = (index: number) => (isTimed(rounds[index].exercise) ? Math.max(0, held[index]) : scored[index].length);
+  const anyCounted = rounds.some(({ exercise }) => !isTimed(exercise));
   // A round that was swapped away counts only for the reps that were done, so the rival gains nothing by it.
-  const totalTarget = rounds.reduce((sum, item, i) => sum + (i < roundIndex ? scored[i].length : item.target), 0);
+  const totalTarget = rounds.reduce((sum, item, i) => sum + (isTimed(item.exercise) ? 0 : i < roundIndex ? scored[i].length : item.target), 0);
+  // The rival rests during holds too.
+  const raceSeconds = seconds - held.reduce((sum, time) => sum + Math.max(0, time), 0);
   // Between rounds, the round to talk about is the next one.
   const upNext = phase === "rest" && !midway ? roundIndex + 1 : roundIndex;
   // Nothing to show on the form chips until the umpire has ruled.
   const lastRep = reps.at(-1)?.clean === null ? undefined : reps.at(-1);
   const practiced = practice?.length === 0;
-  const outOfView = round.exercise === "pushups" ? "sideOn" : "stepBack";
+  const { view } = moveOf(round.exercise);
+  const outOfView = view === "floor" ? "sideOn" : "stepBack";
   const moving = phase === "together" || phase === "playing";
-  const tracking = moving && !paused && !asking && (sample || camera === "on");
+  const tracking = moving && !timed && !paused && !asking && (sample || camera === "on");
   const { inView, failed: trackerFailed } = useTracker({
     video: videoRef,
     canvas: canvasRef,
@@ -137,11 +157,12 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
     running: tracking,
     onRep: handleRep,
     // In practice the sample player always gets it right.
-    samplePeak: sample ? () => samplePeak(round.exercise, phase === "playing" ? reps.length : Infinity) : undefined,
+    samplePeak: sample ? () => samplePeak(round.exercise as BuiltIn, phase === "playing" ? reps.length : Infinity) : undefined,
   });
   const cameraLost = camera === "denied" || camera === "unavailable";
-  const problem =
-    camera === "denied"
+  const problem = timed && plan
+    ? null
+    : camera === "denied"
       ? t("cameraDenied")
       : camera === "unavailable"
         ? t("cameraUnavailable")
@@ -152,7 +173,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
   /** Both sides' clean reps in the whole match, for the commentator. */
   const race = (player: number, over = false) =>
     rival
-      ? { id: rival.id, player, clean: over ? rivalFinal(rival, totalTarget) : rivalNow(rival, totalTarget, seconds) }
+      ? { id: rival.id, player, clean: over ? rivalFinal(rival, totalTarget) : rivalNow(rival, totalTarget, raceSeconds) }
       : undefined;
 
   async function begin() {
@@ -162,6 +183,11 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
       return startRound(0, rounds);
     }
     setLoadFailed(false);
+    // A workout of holds needs no camera.
+    if (!anyCounted) {
+      setPlan(rounds);
+      return startRound(roundIndex, rounds);
+    }
     setPhase("loading");
     // Ask for the camera and fetch the rep counter at the same time.
     const loaded = loadTracker().then(
@@ -204,6 +230,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
     setPaused(false);
     setPhase("playing");
     const { exercise, target } = from[index];
+    if (isTimed(exercise)) setHeld((all) => all.map((time, i) => (i === index ? -GET_READY_SECONDS : time)));
     // The rival is introduced once, before the first round.
     const intro = index === 0 ? race(0) : undefined;
     void commentator.say(
@@ -256,16 +283,19 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
       setRestLeft(BREAK_SECONDS);
       return setPhase("rest");
     }
-    const { rounds: next, index, restart } = applyChange(rounds, upNext, scored[upNext].length, choice);
+    const { rounds: next, index, restart } = applyChange(rounds, upNext, doneIn(upNext), choice);
     setPlan(next);
     setScored(next.map((_, i) => scored[i] ?? []));
+    setHeld(next.map((_, i) => held[i] ?? 0));
+    // The first exercise the camera counts may have been added just now.
+    if (!sample && camera === "off" && next.some(({ exercise }) => !isTimed(exercise))) void startCamera();
     // During a rest between rounds, the new round simply starts when the rest is over.
     if (restart && upNext === roundIndex) startRound(index, next);
   }
 
   function endRest() {
     if (!midway) startRound(roundIndex + 1, rounds);
-    else if (reps.length || fixing || !demoOn) resumeRound();
+    else if (doneIn(roundIndex) || fixing || !demoOn) resumeRound();
     else startRound(roundIndex, rounds);
   }
 
@@ -335,22 +365,44 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
       announce(faults.length === 0, faults);
     }
 
-    if (!isRoundOver) return;
-    if (isLast) {
-      setPhase("done");
-    } else {
-      setRestLeft(sample ? SAMPLE_REST_SECONDS : REST_SECONDS);
-      setPhase("rest");
-    }
+    if (isRoundOver) endRound();
+  }
+
+  function endRound() {
+    if (roundIndex === rounds.length - 1) return setPhase("done");
+    setRestLeft(sample ? SAMPLE_REST_SECONDS : REST_SECONDS);
+    setPhase("rest");
+  }
+
+  /** One more second of a hold. */
+  function holdOn() {
+    const time = held[roundIndex] + 1;
+    setHeld(held.map((value, i) => (i === roundIndex ? time : value)));
+    const { exercise, target } = round;
+    if (time < target) return;
+    const isLast = roundIndex === rounds.length - 1;
+    const clean = cleanCount(scored.flat());
+    void commentator.say(
+      { kind: isLast ? "matchOver" : "roundOver", exercise, target, rep: target, clean, faults: [], combo: 0, rival: race(clean, isLast) },
+      true,
+    );
+    endRound();
   }
 
   // One clock for the match and the rests.
   const tick = useEffectEvent(() => {
-    if (phase === "playing") return setSeconds((value) => value + 1);
+    if (phase === "playing") {
+      if (timed) holdOn();
+      if (!timed || held[roundIndex] >= 0) setSeconds((value) => value + 1);
+      return;
+    }
     if (phase === "demo") {
       setDemoFor(demoFor + 1);
       const explained = demoFor >= DEMO_SECONDS.least && !commentator.speaking;
-      if (explained || demoFor >= DEMO_SECONDS.most) setPhase("together");
+      if (!explained && demoFor < DEMO_SECONDS.most) return;
+      // There is nothing to practise for a hold.
+      if (timed) startCounting();
+      else setPhase("together");
       return;
     }
     if (phase === "together") {
@@ -363,7 +415,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
     if (restLeft > 1) setRestLeft(restLeft - 1);
     else endRest();
   });
-  const ticking = tracking || ((phase === "rest" || phase === "demo") && !paused && !asking);
+  const ticking = tracking || ((phase === "rest" || phase === "demo" || (phase === "playing" && timed)) && !paused && !asking);
   useEffect(() => {
     stoppedRef.current = false;
     return () => {
@@ -401,7 +453,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
     const { best, points } = tally(scored.flat());
     return {
       at,
-      rounds: rounds.map((item, i) => toResult(item, scored[i])).filter((item) => item.reps > 0),
+      rounds: rounds.map((item, i) => toResult(item, scored[i], Math.max(0, held[i]))).filter((item) => item.reps > 0 || item.held),
       planned: rounds.length,
       points,
       bestCombo: best,
@@ -435,7 +487,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
   const live = phase === "playing" && !paused && !problem;
   const { run } = tally(scored.flat());
   const doubled = run >= COMBO_AT;
-  const broken = cameraLost || trackerFailed;
+  const broken = !!problem && (cameraLost || trackerFailed);
 
   const backIcon = (
     <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden className="fill-none stroke-ink" strokeWidth="2.5" strokeLinecap="round">
@@ -476,7 +528,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
           </Link>
         )}
         <div className="min-w-0 flex-1">
-          <h1 className="text-xl leading-tight font-extrabold uppercase">{t(round.exercise)}</h1>
+          <h1 className="text-xl leading-tight font-extrabold uppercase wrap-break-word">{nameOf(round.exercise)}</h1>
           <p className="text-[0.82rem] leading-tight text-muted">
             {t("round", { n: roundIndex + 1, total: rounds.length })}
           </p>
@@ -499,7 +551,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
           <p className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-[14px] bg-green px-3.5 py-1.5 leading-tight font-extrabold">
             {t(rival.id)}
             <span className="text-xl tabular-nums">
-              {phase === "done" ? rivalFinal(rival, totalTarget) : rivalNow(rival, totalTarget, seconds)}
+              {phase === "done" ? rivalFinal(rival, totalTarget) : rivalNow(rival, totalTarget, raceSeconds)}
             </span>
           </p>
         </div>
@@ -541,7 +593,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
                     {t("needMore", { name: t(rival.id), n: rivalFinal(rival, totalTarget) })}
                   </p>
                 )}
-                <p className="mt-2 text-lg leading-snug font-bold">{t(sample ? "sampleIntro" : "cameraIntro")}</p>
+                <p className="mt-2 text-lg leading-snug font-bold">{t(sample ? "sampleIntro" : anyCounted ? "cameraIntro" : "timerNote")}</p>
               </>
             )}
             <p className="mt-1 text-sm leading-snug text-muted">{t(sample ? "sampleNote" : "cameraPrivacy")}</p>
@@ -554,7 +606,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
             >
               {phase === "loading"
                 ? t(camera === "starting" ? "cameraStarting" : "loadingTracker")
-                : t(problem ? "tryAgain" : sample ? "sampleStart" : "turnOnCamera")}
+                : t(problem ? "tryAgain" : sample ? "sampleStart" : anyCounted ? "turnOnCamera" : "startMatch")}
             </button>
             {problem && (
               <Link href="/match?sample=1" className="press mt-2 flex min-h-13 shrink-0 items-center justify-center rounded-[18px] bg-white px-4 py-2 text-[1.05rem] leading-tight font-bold">
@@ -571,16 +623,17 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
             ) : (
               <p className="text-[0.82rem] font-extrabold text-clay uppercase">{t("watchFirst")}</p>
             )}
-            {round.exercise === "pushups" && !fixing && <PhoneTip />}
+            {!fixing && <PhoneTip exercise={round.exercise} />}
             {fixing ? (
-              <FormPicture check={fixing} className="min-h-24 w-full flex-1" />
+              <FormPicture check={fixing} exercise={round.exercise} className="min-h-24 w-full flex-1" />
             ) : (
               <Athlete exercise={round.exercise} className="min-h-24 w-full flex-1" />
             )}
-            <ul className={`flex justify-center leading-snug font-bold ${round.exercise === "pushups" ? "flex-wrap gap-x-4" : "flex-col gap-0.5"}`}>
-              {(fixing ? [fixing] : CHECKS[round.exercise]).map((check) => (
+            {timed && <p className="leading-snug font-bold">{t("timerNote")}</p>}
+            <ul className={`flex justify-center leading-snug font-bold empty:hidden ${view === "floor" ? "flex-wrap gap-x-4" : "flex-col gap-0.5"}`}>
+              {(fixing ? [fixing] : checksOf(round.exercise)).map((check) => (
                 // The phone tip already takes the room for whole sentences.
-                <li key={check}>{t(round.exercise === "pushups" && !fixing ? check : `advice_${check}`)}</li>
+                <li key={check}>{t(view === "floor" && !fixing ? check : `advice_${check}`)}</li>
               ))}
             </ul>
           </div>
@@ -590,7 +643,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
           <>
             <div className="ground absolute top-3 right-3 w-[34%] rounded-[18px] border-2 border-green p-1.5">
               {fixing ? (
-                <FormPicture check={fixing} className="w-full" />
+                <FormPicture check={fixing} exercise={round.exercise} className="w-full" />
               ) : (
                 <Athlete exercise={round.exercise} className="w-full" />
               )}
@@ -611,7 +664,22 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
           </>
         )}
 
-        {phase === "playing" && (
+        {phase === "playing" && timed && (
+          <div className="ground absolute inset-0 flex flex-col p-4 text-center">
+            <Athlete exercise={round.exercise} className="min-h-24 w-full flex-1" />
+            {held[roundIndex] < 0 ? (
+              <p className="text-[1.7rem] leading-tight font-extrabold">{t("getReady")}</p>
+            ) : (
+              <p className="leading-tight text-muted">{t("secondsLeft")}</p>
+            )}
+            <p data-testid="hold-left" className="score text-[6rem] text-green tabular-nums">
+              {held[roundIndex] < 0 ? -held[roundIndex] : round.target - held[roundIndex]}
+            </p>
+            <p className="mt-1 text-sm leading-snug text-muted">{t("timerNote")}</p>
+          </div>
+        )}
+
+        {phase === "playing" && !timed && (
           <>
             {/* The backing keeps the count readable over any room. */}
             <div className="absolute top-3 left-3 rounded-[22px] bg-mitti/85 px-4 pt-2.5 pb-2">
@@ -650,7 +718,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
                 </p>
               )}
               <ul className="flex flex-wrap justify-center gap-2">
-                {CHECKS[round.exercise].map((check) => {
+                {checksOf(round.exercise).map((check) => {
                   const fault = lastRep?.faults.includes(check);
                   const Icon = fault ? X : CheckIcon;
                   return (
@@ -676,9 +744,9 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
             <p className="text-xl font-bold text-muted">{t("rest")}</p>
             <p className="score text-[7rem] text-green">{restLeft}</p>
             <p className="text-xl leading-snug font-extrabold">
-              {midway ? t(round.exercise) : t("nextUp", { name: t(rounds[upNext].exercise) })}
+              {midway ? nameOf(round.exercise) : t("nextUp", { name: nameOf(rounds[upNext].exercise) })}
             </p>
-            {!sample && !midway && rounds[upNext].exercise === "pushups" && <PhoneTip />}
+            {!sample && !midway && <PhoneTip exercise={rounds[upNext].exercise} />}
             <button
               type="button"
               onClick={endRest}
@@ -691,8 +759,8 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
 
         {phase === "done" && (
           <div className="absolute inset-0 flex flex-col justify-end gap-2 bg-mitti/90 p-5">
-            <p className="score text-[8rem] text-green">{cleanCount(scored.flat())}</p>
-            <p className="text-2xl leading-snug font-extrabold">{t("cleanRepsLabel")}</p>
+            <p className="score text-[8rem] text-green">{anyCounted ? cleanCount(scored.flat()) : held.reduce((sum, time) => sum + Math.max(0, time), 0)}</p>
+            <p className="text-2xl leading-snug font-extrabold">{t(anyCounted ? "cleanRepsLabel" : "secondsHeld")}</p>
           </div>
         )}
 
@@ -728,15 +796,17 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
           >
             {t("skip")}
           </button>
-          <button
-            type="button"
-            onClick={goOn}
-            disabled={!practiced}
-            className="press min-h-13 min-w-0 flex-1 rounded-[18px] bg-green px-3 text-[1.05rem] leading-tight font-extrabold text-white disabled:bg-sand disabled:text-muted"
-          >
-            {t("continue")}
-            {practiced && ` (${continueIn})`}
-          </button>
+          {!timed && (
+            <button
+              type="button"
+              onClick={goOn}
+              disabled={!practiced}
+              className="press min-h-13 min-w-0 flex-1 rounded-[18px] bg-green px-3 text-[1.05rem] leading-tight font-extrabold text-white disabled:bg-sand disabled:text-muted"
+            >
+              {t("continue")}
+              {practiced && ` (${continueIn})`}
+            </button>
+          )}
         </div>
       ) : (
         <LanguageRow />
@@ -770,7 +840,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
         <DronaPanel
           now={{
             exercise: rounds[upNext].exercise,
-            rep: scored[upNext].length,
+            rep: doneIn(upNext),
             target: rounds[upNext].target,
             faults: scored[upNext].findLast((rep) => rep.faults.length)?.faults ?? [],
           }}
@@ -783,8 +853,10 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
   );
 }
 
-/** Push-ups are the one exercise the camera must see from the side, near the floor. */
-function PhoneTip() {
+/** Where to put the phone, for an exercise the camera must see from the side. */
+function PhoneTip({ exercise }: { exercise: Exercise }) {
   const { t } = useLanguage();
-  return <p className="rounded-[18px] bg-white px-3 py-2.5 leading-snug font-bold">{t("sideOn")}</p>;
+  const { view, timed } = moveOf(exercise);
+  if (timed || (view !== "floor" && view !== "side")) return null;
+  return <p className="rounded-[18px] bg-white px-3 py-2.5 leading-snug font-bold">{t(view === "floor" ? "sideOn" : "sideStand")}</p>;
 }

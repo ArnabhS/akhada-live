@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { plannedRounds, type Advice } from "./diary.ts";
 import type { Match } from "./history.ts";
 import { countSets, fromPaper, parsePlan, planDays, planToRounds, type PaperRow, type PlanItem } from "./plan.ts";
+import { minutesOf, roundsOf, WORKOUTS } from "./workouts.ts";
 
 const row = (exercise: PaperRow["exercise"], sets: number | null, reps: number | null, day: string | null = null, name = "x"): PaperRow => ({ name, day, sets, reps, exercise });
 
@@ -44,4 +45,17 @@ test("Drona's change also works on the player's own plan", () => {
   // The plan has nothing that spares the knee, so the usual safe exercise is used. Never the squats.
   assert.deepEqual(next({ change: "avoid", part: "knee" }), ["armRaises"]);
   assert.deepEqual(next({ change: "swap", exercise: "squats" }), ["jumpingJacks", "jumpingJacks", "jumpingJacks"]);
+});
+
+test("holds are planned in seconds, and floor exercises come last", () => {
+  const plan = parsePlan('[{"exercise":"plank","sets":2,"reps":5},{"exercise":"curls","sets":1,"reps":90},{"exercise":"own:abcd12","sets":1,"reps":20}]')!;
+  assert.deepEqual(plan.map(({ reps }) => reps), [10, 25, 20]);
+  assert.deepEqual(planToRounds(plan).map(({ exercise }) => exercise), ["curls", "own:abcd12", "plank", "plank"]);
+});
+
+test("every ready-made workout fits in one match as it is", () => {
+  for (const { id, items } of WORKOUTS) {
+    assert.deepEqual(parsePlan(JSON.stringify(items)), items, id);
+    assert.ok(minutesOf(roundsOf(items)) <= 8, id);
+  }
 });

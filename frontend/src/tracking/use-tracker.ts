@@ -3,8 +3,8 @@
 import type { PoseLandmarker } from "@mediapipe/tasks-vision";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { drawBody } from "./draw";
-import type { Exercise } from "./exercises";
-import { mainAngle, RepCounter, visibleSides, type Rep } from "./rep-counter";
+import type { BuiltIn } from "./exercises";
+import { mainAngle, RepCounter, visibleSides, type Counted, type Rep } from "./rep-counter";
 import { SAMPLE_PICTURE, sampleBody, sampleEffort, sampleRepSeconds, toPicture } from "./sample";
 
 let loading: Promise<PoseLandmarker> | null = null;
@@ -45,7 +45,8 @@ export function useTracker({
 }: {
   video: React.RefObject<HTMLVideoElement | null>;
   canvas: React.RefObject<HTMLCanvasElement | null>;
-  exercise: Exercise;
+  /** A stable value: a new object starts the count afresh. */
+  exercise: Counted;
   running: boolean;
   onRep: (rep: Rep) => void;
   /** Follow the sample player instead of the camera. Says how far the next rep goes. */
@@ -80,13 +81,13 @@ export function useTracker({
       const move = (now: number) => {
         if (stopped) return;
         frame = requestAnimationFrame(move);
-        if (now - from >= sampleRepSeconds(exercise) * 1000) {
+        if (now - from >= sampleRepSeconds(exercise as BuiltIn) * 1000) {
           from = now;
           peak = null;
         }
         if (now >= from) peak ??= nextPeak();
-        const body = sampleBody(exercise, sampleEffort(exercise, peak ?? 0, Math.max(0, now - from) / 1000));
-        if (canvas.current) drawBody(canvas.current, SAMPLE_PICTURE, toPicture(exercise, body), exercise, (side) => mainAngle(exercise, body, side), true);
+        const body = sampleBody(exercise as BuiltIn, sampleEffort(exercise as BuiltIn, peak ?? 0, Math.max(0, now - from) / 1000));
+        if (canvas.current) drawBody(canvas.current, SAMPLE_PICTURE, toPicture(exercise as BuiltIn, body), exercise, (side) => mainAngle(exercise, body, side), true);
         const rep = counter.update(body, visibleSides(exercise, body)!, now);
         if (rep) reportRep(rep);
       };

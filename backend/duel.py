@@ -15,7 +15,7 @@ from typing import Literal
 from fastapi import HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field, ValidationError
 
-from .coach import EXERCISES, Exercise
+from .coach import EXERCISES, BuiltIn
 from .languages import LANGUAGES, LanguageCode
 
 MAX_ROOMS = 200
@@ -46,7 +46,7 @@ class Hello(BaseModel):
 
     do: Literal["open", "join", "back"]
     language: LanguageCode
-    exercise: Exercise | None = None
+    exercise: BuiltIn | None = None
     room: str = Field(default="", max_length=20)
     key: str = Field(default="", max_length=40)
 
@@ -82,7 +82,7 @@ class Seat:
 @dataclass(eq=False)
 class Room:
     code: str
-    exercise: Exercise
+    exercise: BuiltIn
     seats: list[Seat]
     opener: str
     phase: Phase = "waiting"

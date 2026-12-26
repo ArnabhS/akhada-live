@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { LanguageCode } from "@/lib/languages";
-import type { Check, Exercise } from "@/tracking/exercises";
+import type { Check, BuiltIn } from "@/tracking/exercises";
 import { retryDelay, type End, type Message, type Room, type Seat } from "./duel";
 
 /** What the race screen needs, from a live room or from a ghost race on this phone. */
@@ -48,7 +48,7 @@ export function useDuel({
   onSeat,
   onLine,
 }: {
-  join: { room: string } | { exercise: Exercise } | null;
+  join: { room: string } | { exercise: BuiltIn } | null;
   language: LanguageCode;
   onSeat: (room: string) => void;
   onLine: (line: { id: string; text: string }) => void;

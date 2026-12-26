@@ -1,4 +1,4 @@
-import type { Exercise } from "./exercises.ts";
+import type { BuiltIn } from "./exercises.ts";
 import { POINTS, type Landmark } from "./rep-counter.ts";
 
 /**
@@ -7,7 +7,7 @@ import { POINTS, type Landmark } from "./rep-counter.ts";
  */
 
 /** How far each move goes, in degrees: the bend of the knee or elbow, or the lift of the arms. */
-const MOVES: Record<Exercise, { rest: number; full: number; seconds: number }> = {
+const MOVES: Record<BuiltIn, { rest: number; full: number; seconds: number }> = {
   squats: { rest: 6, full: 92, seconds: 2.5 },
   jumpingJacks: { rest: 12, full: 168, seconds: 1.5 },
   armRaises: { rest: 12, full: 172, seconds: 2.4 },
@@ -18,9 +18,9 @@ const PAUSE_SECONDS = 0.45;
 const CLOSE_CALL = 74; // a knee angle of 106, where a clean squat needs 100
 const SHALLOW = 62;
 /** One clean rep, a close call for the umpire, then the same mistake twice so that Drona steps in. */
-const SCRIPT: Partial<Record<Exercise, (number | null)[]>> = { squats: [null, CLOSE_CALL, null, SHALLOW, SHALLOW] };
+const SCRIPT: Partial<Record<BuiltIn, (number | null)[]>> = { squats: [null, CLOSE_CALL, null, SHALLOW, SHALLOW] };
 
-export const SAMPLE_ROUNDS: { exercise: Exercise; target: number }[] = [
+export const SAMPLE_ROUNDS: { exercise: BuiltIn; target: number }[] = [
   { exercise: "squats", target: 8 },
   { exercise: "jumpingJacks", target: 6 },
   { exercise: "armRaises", target: 3 },
@@ -28,31 +28,31 @@ export const SAMPLE_ROUNDS: { exercise: Exercise; target: number }[] = [
 ];
 
 /** How far the sample player goes in this rep of the round, counted from 0. Unscripted ones are clean. */
-export const samplePeak = (exercise: Exercise, rep: number) => SCRIPT[exercise]?.[rep] ?? MOVES[exercise].full;
+export const samplePeak = (exercise: BuiltIn, rep: number) => SCRIPT[exercise]?.[rep] ?? MOVES[exercise].full;
 
-export const sampleRepSeconds = (exercise: Exercise) => MOVES[exercise].seconds + PAUSE_SECONDS;
+export const sampleRepSeconds = (exercise: BuiltIn) => MOVES[exercise].seconds + PAUSE_SECONDS;
 
 /** The joint angle this many seconds into a rep: down and back, then a short stand. */
-export function sampleEffort(exercise: Exercise, peak: number, seconds: number): number {
+export function sampleEffort(exercise: BuiltIn, peak: number, seconds: number): number {
   const { rest, seconds: length } = MOVES[exercise];
   const t = Math.min(1, seconds / length);
   return rest + ((peak - rest) * (1 - Math.cos(t * 2 * Math.PI))) / 2;
 }
 
-type Point = [x: number, y: number];
+export type Point = [x: number, y: number];
 const rad = (degrees: number) => (degrees * Math.PI) / 180;
 /** A point `length` metres from another. 0 degrees is straight up, 90 is forwards. */
-const from = ([x, y]: Point, degrees: number, length: number): Point => [x + length * Math.sin(rad(degrees)), y - length * Math.cos(rad(degrees))];
+export const from = ([x, y]: Point, degrees: number, length: number): Point => [x + length * Math.sin(rad(degrees)), y - length * Math.cos(rad(degrees))];
 
 /** Where two equal halves of an arm meet, to join two points. */
-function between(a: Point, b: Point, half: number): Point {
+export function between(a: Point, b: Point, half: number): Point {
   const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
   const far = Math.hypot(dx, dy) || 1;
   const out = Math.sqrt(Math.max(0, half ** 2 - (far / 2) ** 2)) / far;
   return [a[0] + dx / 2 + dy * out, a[1] + dy / 2 - dx * out];
 }
 
-type Side = Record<keyof typeof POINTS, Point>;
+export type Side = Record<keyof typeof POINTS, Point>;
 
 function squat(bend: number): { side: Side; head: Point } {
   const depth = bend / 92;
@@ -95,7 +95,7 @@ function front(lift: number, jumping: boolean): { side: Side; head: Point } {
 const NOSE = 0;
 
 /** The figure's joints in metres, the way the tracker reports them. The floor is at y = 0. */
-export function sampleBody(exercise: Exercise, effort: number): Landmark[] {
+export function sampleBody(exercise: BuiltIn, effort: number): Landmark[] {
   const facing = exercise === "jumpingJacks" || exercise === "armRaises";
   const { side, head } = exercise === "squats" ? squat(effort) : exercise === "pushups" ? pushup(effort) : front(effort, exercise === "jumpingJacks");
   const points: Landmark[] = Array.from({ length: 33 }, () => ({ x: 0, y: 0, z: 0, visibility: 0 }));
@@ -113,7 +113,7 @@ export const SAMPLE_PICTURE = { videoWidth: 480, videoHeight: 480 };
 export const METRE = 0.36;
 
 /** Places the figure clear of the count at the top left, and of the umpire and form chips at the bottom. */
-export function toPicture(exercise: Exercise, points: Landmark[]): Landmark[] {
+export function toPicture(exercise: BuiltIn, points: Landmark[]): Landmark[] {
   const floor = exercise === "squats" ? 0.71 : exercise === "pushups" ? 0.75 : 0.8;
   // The picture is shown mirrored, so this turns a squat to face right.
   const [middle, turn] = exercise === "squats" ? [0.44, -1] : [0.5, 1];

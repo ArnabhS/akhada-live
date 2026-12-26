@@ -15,9 +15,12 @@ from pymongo.errors import PyMongoError
 from .coach import CloseCall, Moment, backup_line, commentary_prompt, fixed_backup, names_wrong_joint, umpire_question
 from .diary import CONTEXT, MAX_NOTE, RULES, SYSTEM, Note, choose, note_question
 from .diary import FORMAT as DIARY_FORMAT
+from .exercise import FORMAT as EXERCISE_FORMAT
+from .exercise import SYSTEM as EXERCISE_SYSTEM
+from .exercise import Named, how_to_count, known_exercise
 from .drona import FORMAT, Ask, decide, drona_prompt, pain_question
 from .duel import Duels, Times
-from .languages import LANGUAGES, LanguageCode
+from .languages import DRONA, LanguageCode, Voice, calling
 from .limits import Limits
 from .names import BadName, Names
 from .sarvam import Sarvam, SarvamError
@@ -32,7 +35,6 @@ MAX_CLIP_BYTES = 1_000_000  # the app stops recording after 10 seconds
 MAX_NOTE_BYTES = 2_000_000  # and a diary note after 30
 MAX_PHOTO_BYTES = 4_000_000  # the app shrinks photos to well under this
 SAMPLE_PLAN = Path(__file__).with_name("sample-plan.jpg")  # for the status page
-LOUD = 1.6  # Bulbul takes 0.1 to 2.5; 1.0 is normal
 STATUS_KEPT_SECONDS = 300
 CHAT_SECONDS = 6  # a line later than this is stale; it normally takes under one second
 
@@ -48,7 +50,7 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
     plan_limits = Limits(per_minute=4, per_day=150, per_day_each=15)  # each photo costs about a rupee
     join_limits = Limits(per_minute=30, per_day=2000, per_day_each=300)  # many players can share one Wi-Fi
     # Speech is only made for lines written here, so nobody can send their own text.
-    lines: OrderedDict[str, tuple[str, str, float]] = OrderedDict()
+    lines: OrderedDict[str, tuple[str, str, Voice]] = OrderedDict()
 
     # The voices for those lines. Both players in a duel ask for the same one.
     voices: OrderedDict[str, asyncio.Task[bytes]] = OrderedDict()
@@ -102,7 +104,7 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
                 text = (await client.chat(system, facts))[:400]
         except (SarvamError, TimeoutError):
             return None
-        return {"id": keep(lines, (text, language, LOUD if loud else 1.0)), "text": text}
+        return {"id": keep(lines, (text, language, calling(language, loud))), "text": text}
 
     duels = Duels(cup.names.suggest, call_duel, duel_times)
 
@@ -155,7 +157,8 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
     async def commentary(moment: Moment, request: Request) -> dict[str, str]:
         limits.spend(request)
         text = await write_line(moment)
-        line_id = keep(lines, (text[:400], moment.language, LOUD if moment.on_fire else 1.0))
+        voice = DRONA if moment.demo else calling(moment.language, moment.on_fire)
+        line_id = keep(lines, (text[:400], moment.language, voice))
         return {"id": line_id, "text": text}
 
     @app.get("/api/speech/{line_id}")
@@ -164,8 +167,8 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
             raise HTTPException(404, "That line is no longer available.")
         if line_id not in voices:
             limits.spend(request)
-            text, language, loudness = lines[line_id]
-            voices[line_id] = asyncio.create_task(client.speak(text, language, LANGUAGES[language].speaker, loudness))
+            text, language, voice = lines[line_id]
+            voices[line_id] = asyncio.create_task(client.speak(text, language, voice))
             while len(voices) > MAX_KEPT_VOICES:
                 voices.popitem(last=False)
         try:
@@ -226,7 +229,7 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
         if not decision:
             raise HTTPException(502, "Drona could not answer.")
         keep(talks, (said, decision["text"]), ask.heard)
-        return {**decision, "id": keep(lines, (decision["text"], ask.language, 1.0))}
+        return {**decision, "id": keep(lines, (decision["text"], ask.language, DRONA))}
 
     @app.post("/api/diary")
     async def diary(request: Request) -> dict[str, str]:
@@ -272,6 +275,17 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
         plan_limits.spend(request)
         _, photo = await read_body(request, MAX_PHOTO_BYTES, "image/jpeg", calls=3)
         return {"items": await read_plan(photo, request)}
+
+    @app.post("/api/exercise")
+    async def exercise(named: Named, request: Request) -> dict[str, str]:
+        """How to count an exercise the player names. Only a fixed choice comes back, never text."""
+        if found := known_exercise(named.name):
+            return {"kind": found}
+        for _ in range(2):
+            limits.spend(request)
+            if kind := how_to_count(await in_time(client.chat(EXERCISE_SYSTEM, f'The name: """{named.name}"""', EXERCISE_FORMAT))):
+                return {"kind": kind}
+        raise HTTPException(502, "That exercise could not be looked up.")
 
     @app.post("/api/umpire")
     async def umpire(call: CloseCall, request: Request) -> dict[str, bool | int]:
@@ -349,7 +363,7 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
         async def voice() -> list[dict]:
             # Saaras and Dictate write down the clip Bulbul just made.
             spoken, audio = await check(
-                "Bulbul", "bulbul:v4-flash", client.speak("नमस्ते, अखाड़ा लाइव में आपका स्वागत है।", "hi-IN", LANGUAGES["hi-IN"].speaker)
+                "Bulbul", "bulbul:v4-flash", client.speak("नमस्ते, अखाड़ा लाइव में आपका स्वागत है।", "hi-IN", calling("hi-IN"))
             )
             if not isinstance(audio, bytes):
                 skipped = {"product": "Saaras", "model": "saaras:v4", "ok": False, "detail": "Not tested: no clip from Bulbul.", "ms": 0}

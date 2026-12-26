@@ -7,8 +7,10 @@ import { useRecorder } from "@/lib/use-recorder";
 import { halfLeft, otherExercise, safeExercise, type Change } from "@/match/changes";
 import type { useCommentator } from "@/match/use-commentator";
 import type { Check, Exercise } from "@/tracking/exercises";
+import { isTimed } from "@/tracking/moves";
 import { MicIcon } from "./ask-drona";
 import { useLanguage } from "./language-provider";
+import { useExerciseName } from "./use-exercise-name";
 
 type Simple = "rest" | "pause" | "resume" | "end" | "nothing";
 export type Choice = { [Action in Simple]: { action: Action } }[Simple] | Change;
@@ -40,6 +42,8 @@ export function DronaPanel({
   onChoose: (choice: Choice) => void;
 }) {
   const { language, t } = useLanguage();
+  const nameOf = useExerciseName();
+  const timed = isTimed(now.exercise);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const requestRef = useRef<AbortController | null>(null);
   const lastHeardRef = useRef<string>(undefined);
@@ -68,7 +72,7 @@ export function DronaPanel({
       lastHeardRef.current = id;
       setGoIn(GO_SECONDS);
       setView({ step: "answer", heard: text, decision, spoken: false });
-      await commentator.reply(decision);
+      await commentator.reply(decision, true);
       if (!request.signal.aborted) setView({ step: "answer", heard: text, decision, spoken: true });
     } catch {
       if (!request.signal.aborted) setView({ step: "trouble", message: "dronaFailed" });
@@ -100,7 +104,7 @@ export function DronaPanel({
   }, []);
 
   const decision = view.step === "answer" ? view.decision : null;
-  const change = decision ? toChoice(decision, full) : null;
+  const change = decision ? toChoice(decision, full, now.exercise) : null;
   // Ending the match, and anything about pain, always waits for a tap.
   const goes = !!change && change.action !== "end";
   const counting = goes && view.step === "answer" && view.spoken && !commentator.speaking;
@@ -119,11 +123,11 @@ export function DronaPanel({
       case "rest":
         return t("restFor", { n: BREAK_SECONDS });
       case "fewer_reps":
-        return t("roundReps", { n: choice.reps });
+        return t(timed ? "roundSeconds" : "roundReps", { n: choice.reps });
       case "swap":
-        return t("switchTo", { name: t(choice.exercise) });
+        return t("switchTo", { name: nameOf(choice.exercise) });
       case "add":
-        return t("oneMore", { name: t(choice.exercise) });
+        return t("oneMore", { name: nameOf(choice.exercise) });
       case "pause":
         return t("pauseMatch");
       case "end":
@@ -252,7 +256,7 @@ export function DronaPanel({
                 onClick={() => choose({ action: "fewer_reps", reps: halfLeft(now.rep, now.target) })}
                 className={`${plain} disabled:text-muted`}
               >
-                {t("fewerReps")}
+                {t(timed ? "shorter" : "fewerReps")}
               </button>
               <button
                 type="button"
@@ -274,7 +278,7 @@ export function DronaPanel({
   );
 }
 
-function toChoice(decision: Decision, full: boolean): Choice | null {
+function toChoice(decision: Decision, full: boolean, current: Exercise): Choice | null {
   switch (decision.action) {
     case "pain":
       return null;
@@ -284,7 +288,7 @@ function toChoice(decision: Decision, full: boolean): Choice | null {
       return { action: "fewer_reps", reps: decision.reps };
     case "swap":
     case "add":
-      return full ? { action: "nothing" } : { action: decision.action, exercise: decision.exercise };
+      return full ? { action: "nothing" } : { action: decision.action, exercise: decision.exercise === "own" ? current : decision.exercise };
     default:
       return { action: decision.action };
   }

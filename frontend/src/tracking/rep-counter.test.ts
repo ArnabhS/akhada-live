@@ -30,9 +30,9 @@ function body({ knee = 175, lean = 5, kneesIn = 1, arms = 10, elbow = 175, stanc
 }
 
 /** Plays reps at 30 frames a second, easing between a rest and a peak shape. */
-function play(exercise: Exercise, rest: Shape, peak: Shape, times = 1, noise = 0): Rep[] {
+function play(exercise: Exercise, rest: Shape, peak: Shape, times = 1, noise = 0): Verdict[] {
   const counter = new RepCounter(exercise);
-  const reps: Rep[] = [];
+  const reps: Verdict[] = [];
   const FRAMES = 60;
   for (let frame = 0; frame <= FRAMES * times + 10; frame += 1) {
     const t = frame > FRAMES * times ? 0 : (1 - Math.cos((frame / FRAMES) * 2 * Math.PI)) / 2;
@@ -45,12 +45,14 @@ function play(exercise: Exercise, rest: Shape, peak: Shape, times = 1, noise = 0
     );
     const points = body(shape).map((p, i) => ({ ...p, y: p.y + noise * Math.sin(frame * 7 + i) }));
     const rep = counter.update(points, visibleSides(exercise, points)!, frame * 33);
-    if (rep) reps.push(rep);
+    if (rep) reps.push({ faults: rep.faults, closeCall: rep.closeCall });
   }
   return reps;
 }
 
+type Verdict = Omit<Rep, "peak">;
 const CLEAN = { faults: [], closeCall: null };
+
 
 test("angle at a joint", () => {
   assert.equal(Math.round(angle(point(1, 0), point(0, 0), point(0, 1))), 90);
@@ -126,14 +128,14 @@ function pushup(elbow: number, line = 176, lean = 80): Landmark[] {
   return points;
 }
 
-function playPushups(bottom: number, times = 1, line?: number, lean?: number): Rep[] {
+function playPushups(bottom: number, times = 1, line?: number, lean?: number): Verdict[] {
   const counter = new RepCounter("pushups");
-  const reps: Rep[] = [];
+  const reps: Verdict[] = [];
   for (let frame = 0; frame <= 60 * times + 5; frame += 1) {
     const t = frame > 60 * times ? 0 : (1 - Math.cos((frame / 60) * 2 * Math.PI)) / 2;
     const points = pushup(150 + (bottom - 150) * t, line, lean);
     const rep = counter.update(points, visibleSides("pushups", points)!, frame * 33);
-    if (rep) reps.push(rep);
+    if (rep) reps.push({ faults: rep.faults, closeCall: rep.closeCall });
   }
   return reps;
 }

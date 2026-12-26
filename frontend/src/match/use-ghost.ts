@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import type { Moment } from "@/lib/api";
 import { readSetting, subscribeToSettings, writeSetting } from "@/lib/storage";
-import type { Check, Exercise } from "@/tracking/exercises";
+import type { Check, BuiltIn } from "@/tracking/exercises";
 import { DUEL_SECONDS, type Phase } from "./duel";
 import { ghostFor, ghostNow, parseRuns, withRun, type Ghost, type Run, type Runs } from "./ghost";
 import type { DuelLink } from "./use-duel";
@@ -23,7 +23,7 @@ function currentRuns(): Runs {
 
 /** The player's best 60-second run in each exercise, kept on this device. */
 export const useRuns = () => useSyncExternalStore(subscribeToSettings, currentRuns, () => NONE);
-export function keepRun(exercise: Exercise, run: Run) {
+export function keepRun(exercise: BuiltIn, run: Run) {
   const runs = withRun(currentRuns(), exercise, run);
   if (runs) writeSetting(STORAGE_KEY, JSON.stringify(runs));
 }
@@ -38,7 +38,7 @@ export function useGhost({
   names,
   say,
 }: {
-  exercise: Exercise | null;
+  exercise: BuiltIn | null;
   /** The umpire still has to rule on a rep. */
   pending: boolean;
   names: { you: string; self: string; chhotu: string };

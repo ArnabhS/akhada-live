@@ -1,9 +1,11 @@
-import type { Check, Exercise } from "../tracking/exercises.ts";
+import { isExercise, type Check, type Exercise } from "../tracking/exercises.ts";
 import { REP_POINTS } from "./combo.ts";
 import type { RivalId } from "./rivals.ts";
 
+/** `target` is in seconds for an exercise that runs on a timer. */
 export type Round = { exercise: Exercise; target: number };
-export type RoundResult = Round & { reps: number; clean: number; faults: Partial<Record<Check, number>> };
+/** `held` is how many seconds of a timed round were done. Those have no reps and earn no points. */
+export type RoundResult = Round & { reps: number; clean: number; faults: Partial<Record<Check, number>>; held?: number };
 /**
  * `at` is when the match ended, as an ISO time. `planned` is how many rounds it had.
  * Older matches have no points, and no `planned`: they all had three rounds.
@@ -18,7 +20,7 @@ const RIVAL_IDS: RivalId[] = ["chhotu", "bijli", "rustam"];
 const FIRST_TARGETS: Round[] = [
   { exercise: "squats", target: 8 },
   { exercise: "jumpingJacks", target: 12 },
-  { exercise: "armRaises", target: 8 },
+  { exercise: "shoulderCircles", target: 10 },
   { exercise: "pushups", target: 6 },
 ];
 const HARDEST = 25;
@@ -27,6 +29,7 @@ const sum = (match: Match, key: "reps" | "clean") =>
   match.rounds.reduce((total, round) => total + round[key], 0);
 export const totalReps = (match: Match) => sum(match, "reps");
 export const totalClean = (match: Match) => sum(match, "clean");
+export const totalHeld = (match: Match) => match.rounds.reduce((total, { held }) => total + (held || 0), 0);
 export const cleanPercent = (match: Match) =>
   totalReps(match) ? Math.round((totalClean(match) / totalReps(match)) * 100) : 0;
 
@@ -44,7 +47,7 @@ export function parseMatches(saved: string | null): Match[] {
         Array.isArray(match.rounds) &&
         match.rounds.every(
           (round: RoundResult) =>
-            FIRST_TARGETS.some(({ exercise }) => exercise === round?.exercise) &&
+            isExercise(round?.exercise) &&
             [round.target, round.reps, round.clean].every(Number.isFinite),
         ),
     ).map(({ rival, ...match }) =>
@@ -56,11 +59,11 @@ export function parseMatches(saved: string | null): Match[] {
 }
 
 /**
- * Today's rounds: every exercise, set by how each went last time and led by a new one each match.
- * Push-ups come last, because the phone has to move to the floor for them.
+ * Today's rounds, set by how each went last time. Always in the same order: squats, jumping jacks,
+ * shoulder circles, and push-ups last, because the phone has to move to the floor for them.
  */
 export function nextRounds(matches: Match[]): Round[] {
-  const rounds = FIRST_TARGETS.map(({ exercise, target }) => {
+  return FIRST_TARGETS.map(({ exercise, target }) => {
     const last = matches
       .flatMap((match) => match.rounds)
       .find((round) => round.exercise === exercise && round.reps > 0);
@@ -68,9 +71,6 @@ export function nextRounds(matches: Match[]): Round[] {
     const strong = last.reps >= last.target && last.clean / last.reps >= 0.8;
     return { exercise, target: Math.min(HARDEST, last.target + (strong ? 2 : 0)) };
   });
-  const standing = rounds.filter(({ exercise }) => exercise !== "pushups");
-  const lead = matches.length % standing.length;
-  return [...standing.slice(lead), ...standing.slice(0, lead), ...rounds.filter(({ exercise }) => exercise === "pushups")];
 }
 
 const dayNumber = (date: Date) =>
@@ -93,7 +93,7 @@ export function recordClean(matches: Match[]): number {
 /** The rival was beaten or, without one, every planned round was played to its target. */
 export const isWon = (match: Match) =>
   match.rival ? totalClean(match) > match.rival.clean :
-  match.rounds.length === (match.planned ?? 3) && match.rounds.every((round) => round.reps >= round.target);
+  match.rounds.length === (match.planned ?? 3) && match.rounds.every((round) => (round.held ?? round.reps) >= round.target);
 
 /** The form fault that came up most often in a match. */
 export function topFault(match: Match): Check | null {

@@ -121,10 +121,15 @@ export function Athlete({ exercise, className = "" }: { exercise: Exercise; clas
   const low = figure === "plank" || figure === "gluteBridge";
   useEffect(() => {
     // CSS handles the two moves seen from the front. The others run on the SVG clock.
+    const drawing = ref.current;
+    drawing?.pauseAnimations();
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      ref.current?.pauseAnimations();
-      ref.current?.setCurrentTime(SQUAT_SECONDS / 2);
+      drawing?.setCurrentTime(SQUAT_SECONDS / 2);
+      return;
     }
+    // Chrome leaves a figure that is added after the page has loaded standing still, unless it is paused for a frame.
+    const frame = requestAnimationFrame(() => drawing?.unpauseAnimations());
+    return () => cancelAnimationFrame(frame);
   }, [exercise]);
   return (
     <svg ref={ref} viewBox={wide ? "24 100 300 172" : low ? "45 125 250 150" : "0 0 340 280"} aria-hidden className={className}>

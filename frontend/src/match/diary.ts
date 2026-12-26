@@ -1,0 +1,89 @@
+import type { Exercise } from "../tracking/exercises.ts";
+import { otherExercise, safeExercise, type Part } from "./changes.ts";
+import { nextRounds, type Match, type Round } from "./history.ts";
+
+/** What Drona makes of a note. `avoid` is for pain. */
+export type Advice =
+  | { change: "easier" | "same" | "harder" }
+  | { change: "swap"; exercise: Exercise }
+  | { change: "avoid"; part: Part };
+
+/**
+ * One note. `at` is the match it is about. `raw` is what was said before tidying: it is kept only until Drona has
+ * read the note. `answer` is what the player said to Drona's offer.
+ */
+export type Note = { at: string; text: string; raw?: string; advice?: Advice; answer?: "yes" | "no" };
+
+export const MAX_NOTE = 600;
+const MAX_NOTES = 60;
+const MOST_REPS = 25;
+
+const EXERCISES: Exercise[] = ["squats", "jumpingJacks", "armRaises", "pushups"];
+const PARTS: Part[] = ["knee", "leg", "ankle", "hip", "back", "shoulder", "arm", "neck", "chest", "breath", "head", "other"];
+
+/** Checks advice from the server or from storage. Anything unexpected becomes undefined. */
+export function toAdvice(value: unknown): Advice | undefined {
+  const { change, exercise, part } = (value ?? {}) as Record<string, unknown>;
+  if (change === "easier" || change === "same" || change === "harder") return { change };
+  if (change === "swap" && EXERCISES.includes(exercise as Exercise)) return { change, exercise: exercise as Exercise };
+  if (change === "avoid" && PARTS.includes(part as Part)) return { change, part: part as Part };
+}
+
+/** Reads saved notes, newest first. Anything damaged is skipped. */
+export function parseNotes(saved: string | null): Note[] {
+  try {
+    const list: unknown = JSON.parse(saved ?? "[]");
+    if (!Array.isArray(list)) return [];
+    return list
+      .filter((note) => !Number.isNaN(Date.parse(note?.at)) && typeof note.text === "string" && note.text)
+      .map(({ at, text, raw, advice, answer }) => ({
+        at,
+        text,
+        raw: typeof raw === "string" ? raw : undefined,
+        advice: toAdvice(advice),
+        answer: answer === "yes" || answer === "no" ? answer : undefined,
+      }));
+  } catch {
+    return [];
+  }
+}
+
+/** Adds a note, or replaces the one about the same match. */
+export const withNote = (notes: Note[], note: Note): Note[] =>
+  [note, ...notes.filter(({ at }) => at !== note.at)].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, MAX_NOTES);
+
+/** The note that can shape the next match: only one about the match just before it. */
+export const latestNote = (matches: Match[], notes: Note[]) => notes.find(({ at }) => at === matches[0]?.at);
+
+/** There is nothing safe to offer, so the only advice is to rest. */
+export const mustRest = (advice: Advice) => advice.change === "avoid" && !safeExercise(advice.part);
+
+/** Drona has something to say about the next match, and the player has not answered. */
+export const isOpen = (note: Note | undefined): note is Note & { advice: Advice } =>
+  !!note?.advice && note.advice.change !== "same" && !note.answer;
+
+function adjust(rounds: Round[], advice: Advice): Round[] {
+  switch (advice.change) {
+    case "same":
+      return rounds;
+    case "easier":
+      return rounds.map((round) => ({ ...round, target: Math.max(3, Math.floor(round.target * 0.7)) }));
+    case "harder":
+      return rounds.map((round) => ({ ...round, target: Math.max(round.target, Math.min(MOST_REPS, round.target + 3)) }));
+    case "swap": {
+      const instead = rounds.find(({ exercise }) => exercise === otherExercise(advice.exercise));
+      return instead ? rounds.map((round) => (round.exercise === advice.exercise ? { ...instead } : round)) : rounds;
+    }
+    case "avoid": {
+      const safe = rounds.filter(({ exercise }) => exercise === safeExercise(advice.part));
+      return safe.length ? safe : rounds;
+    }
+  }
+}
+
+/** The next match, with Drona's change if the player said yes to it. */
+export function plannedRounds(matches: Match[], notes: Note[]): Round[] {
+  const rounds = nextRounds(matches);
+  const note = latestNote(matches, notes);
+  return note?.advice && note.answer === "yes" ? adjust(rounds, note.advice) : rounds;
+}

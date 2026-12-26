@@ -10,8 +10,10 @@ import { TopBar } from "@/components/top-bar";
 import { Face } from "@/components/wrestler";
 import { recordClean } from "@/match/history";
 import { ladder, standing } from "@/match/rivals";
+import type { Exercise } from "@/tracking/exercises";
 import { cupSecondsLeft, timeLeft } from "@/match/tournament";
 import { useLatestNote, useNextRounds } from "@/match/use-diary";
+import { usePlan } from "@/match/use-plan";
 import { useMatches } from "@/match/use-matches";
 
 const never = () => () => {};
@@ -25,13 +27,17 @@ export default function TodayPage() {
   const rounds = useNextRounds();
   const note = useLatestNote();
   const record = recordClean(matches);
+  const plan = usePlan();
+  // Several sets of one exercise share a button.
+  const kinds = rounds.filter(({ exercise }, i) => rounds.findIndex((round) => round.exercise === exercise) === i);
+  const setsOf = (exercise: Exercise) => rounds.filter((round) => round.exercise === exercise).length;
   const [shown, setShown] = useState(0);
-  // Drona's change can leave fewer rounds than before.
-  const current = rounds[shown] ?? rounds[0];
+  // Drona's change can leave fewer exercises than before.
+  const current = kinds[shown] ?? kinds[0];
   const nextRival = ladder(matches).find(({ state }) => state === "next")?.rival;
   const rank = t(`rank_${standing(matches).rank.id}`);
   // About three seconds a rep, plus the rests between rounds.
-  const minutes = Math.max(1, Math.round((rounds.reduce((sum, r) => sum + r.target, 0) * 3 + 60) / 60));
+  const minutes = Math.max(1, Math.round((rounds.reduce((sum, r) => sum + r.target, 0) * 3 + 20 * (rounds.length - 1)) / 60));
 
   return (
     <div className="flex flex-1 flex-col sm:px-1">
@@ -55,17 +61,18 @@ export default function TodayPage() {
         </div>
         <Athlete key={current.exercise} exercise={current.exercise} className="h-[clamp(12rem,30dvh,17.5rem)] w-full" />
         <div className="flex gap-1.5" role="group" aria-label={t("todaysMatch")}>
-          {rounds.map(({ exercise }, index) => (
+          {kinds.map(({ exercise }, index) => (
             <button
-              key={index}
+              key={exercise}
               type="button"
-              aria-pressed={index === shown}
+              aria-pressed={exercise === current.exercise}
               onClick={() => setShown(index)}
               className={`min-h-[46px] min-w-min flex-auto rounded-[20px] px-1.5 py-1 text-sm leading-tight font-bold wrap-break-word ${
-                index === shown ? "bg-white" : "bg-ink/8"
+                exercise === current.exercise ? "bg-white" : "bg-ink/8"
               }`}
             >
               {t(exercise)}
+              {setsOf(exercise) > 1 && <span className="whitespace-nowrap text-clay"> ×{setsOf(exercise)}</span>}
             </button>
           ))}
         </div>
@@ -79,6 +86,14 @@ export default function TodayPage() {
           <path d="M6 3l15 9-15 9z" />
         </svg>
         {t("startMatch")}
+      </Link>
+
+      <Link href="/plan" data-testid="plan-link" className="press mt-3 flex min-h-14 items-center gap-3 rounded-[18px] border border-line px-4 py-2 leading-tight">
+        <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden className="shrink-0 fill-none stroke-green" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M6 3h9l4 4v14H6zM9.5 11h6M9.5 15h6M9.5 7H12" />
+        </svg>
+        <span className="min-w-0 flex-1 font-bold">{t(plan ? "planOn" : "planHook")}</span>
+        <span className="shrink-0 font-extrabold text-green underline underline-offset-4">{t(plan ? "edit" : "planAdd")}</span>
       </Link>
 
       <div className="mt-3 grid grid-cols-2 gap-3">
@@ -99,8 +114,8 @@ export default function TodayPage() {
         <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden className="shrink-0 fill-none stroke-green" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM7 6H4v2a3 3 0 003 3M17 6h3v2a3 3 0 01-3 3" />
         </svg>
-        <h2 className="min-w-0 flex-1 leading-tight text-muted">{t("recordToBeat")}</h2>
-        <p className="min-w-0 text-right leading-tight font-bold">
+        <h2 className="w-[42%] shrink-0 leading-tight text-muted">{t("recordToBeat")}</h2>
+        <p className="min-w-0 flex-1 text-right leading-tight font-bold">
           {record ? t("cleanReps", { n: record }) : t("noRecord")}
         </p>
       </section>

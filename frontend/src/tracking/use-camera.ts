@@ -9,6 +9,7 @@ export function useCamera() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const mountedRef = useRef(false);
+  const awakeRef = useRef<WakeLockSentinel | null>(null);
   const [state, setState] = useState<CameraState>("off");
 
   useEffect(() => {
@@ -17,6 +18,7 @@ export function useCamera() {
       mountedRef.current = false;
       streamRef.current?.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
+      void awakeRef.current?.release().catch(() => {});
     };
   }, []);
 
@@ -42,6 +44,14 @@ export function useCamera() {
       stream.getVideoTracks()[0]?.addEventListener("ended", () => setState("unavailable"));
       videoRef.current.srcObject = stream;
       setState("on");
+      // Nobody touches the phone during a workout, so ask it to keep the screen on.
+      void navigator.wakeLock
+        ?.request("screen")
+        .then((lock) => {
+          if (mountedRef.current) awakeRef.current = lock;
+          else void lock.release();
+        })
+        .catch(() => {});
       return true;
     } catch (error) {
       if (!mountedRef.current) return false;

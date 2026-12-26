@@ -48,6 +48,8 @@ Facts confirmed from docs.sarvam.ai on 25 December 2026:
 - Speech to text: `POST /speech-to-text`, multipart form with `file`, `model` (Saaras) and `mode` (`transcribe`, `translate`, `codemix` and others)
 - Dictate: `POST /v2/dictate`, optional `model` (`dictate-v1`; the app does not pin a dated one), for clips up to 30 seconds. Saaras plus an editing step, so it returns tidy text and the raw transcript. English and 22 Indian languages, ₹0.50 per minute of audio.
 - Text to speech (Bulbul): `POST /text-to-speech`
+- Document AI: `POST /doc-ai/v1/job/extract` (multipart `file` and a JSON `schema`), then `GET /doc-ai/v1/job/{id}/status` and `/results`. Model `sarvam-vision-v1`. ₹1 a page.
+- Token Factory is the `/v2` API that serves Sarvam-105B and Prism.
 - Translate (Mayura / Sarvam Translate): `POST /translate`
 - There are official Python and JavaScript SDKs, and a docs MCP server at `https://docs.sarvam.ai/_mcp/server`
 
@@ -130,6 +132,15 @@ Code: `backend/diary.py`, `frontend/src/match/diary.ts`, `frontend/src/match/use
 - Pain, dizziness or injury in a note follows the same safety rule as "Talking to Drona by voice".
 - Voice commands during a match stay on Saaras: they must be fast, and Sarvam-105B already works out the meaning.
 
+## Your own plan with Document AI (built)
+
+Code: `backend/plan.py`, `extract` in `backend/sarvam.py`, `frontend/src/match/plan.ts`, `frontend/src/app/plan/page.tsx`. Opened from Today.
+
+- A photo of a workout plan becomes sets and reps of the four built-in exercises. The player checks it before it is used. Everything else is listed as not counted yet.
+- With a plan, a match has only the exercises in it. Without one, every match has all four.
+- Drona's change from the diary also applies to a plan. Pain must never leave the painful exercise in.
+- Never store the photo. Sarvam keeps Document AI files for about 8 days: keep that note on the screen.
+
 ## Dynamic exercises
 
 Both the user and Drona can add exercises. An exercise is data, not code: name, body part, tracked joint angle, start and end thresholds, up to three form checks chosen from a fixed list, default reps.
@@ -137,7 +148,7 @@ Both the user and Drona can add exercises. An exercise is data, not code: name, 
 - **User adds:** types or says a name (for example "lunges"). Sarvam-105B fills the definition as JSON using only supported joints and checks. Validate it; reject anything else. Mayura translates its name and form tips into the chosen language.
 - **Teach by doing:** the user performs 2 slow reps and the app sets the thresholds from them.
 - **Drona adds or swaps:** suggests from the definitions when the user is tired, in pain or improving. The user confirms before it changes the match.
-- Push-ups are built in and counted from the side view (elbow angle, body line). Every match has all four built-in exercises, with push-ups last.
+- Push-ups are built in and counted from the side view (elbow angle, body line). Every match has all four built-in exercises, with push-ups last, unless the player uses their own plan.
 - Exercises the camera cannot judge reliably (other floor work, weights, holds) are offered as timer or manual count, and say so on screen.
 - Start with a built-in library of about 8 definitions. Save custom ones in `localStorage`.
 

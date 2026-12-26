@@ -16,7 +16,7 @@ import { askUmpire } from "@/lib/api";
 import { applyChange, MAX_ROUNDS } from "@/match/changes";
 import { COMBO_AT, tally } from "@/match/combo";
 import { isOpen } from "@/match/diary";
-import { nextRounds, type Round, type RoundResult } from "@/match/history";
+import { type Round, type RoundResult } from "@/match/history";
 import { findRival, rivalFinal, rivalNow } from "@/match/rivals";
 import { useCommentator } from "@/match/use-commentator";
 import { useDemoSetting } from "@/match/use-demo-setting";
@@ -76,7 +76,7 @@ function LiveMatch() {
 
   const [phase, setPhase] = useState<Phase>("ready");
   const [plan, setPlan] = useState<Round[] | null>(null);
-  const [scored, setScored] = useState<ScoredRep[][]>(() => nextRounds([]).map(() => []));
+  const [scored, setScored] = useState<ScoredRep[][]>(() => Array.from({ length: MAX_ROUNDS }, () => []));
   const [roundIndex, setRoundIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [seconds, setSeconds] = useState(0);
@@ -165,7 +165,8 @@ function LiveMatch() {
     setMidway(false);
     setFixing(null);
     setHandled([]);
-    if (!demoOn) return startCounting(index, from);
+    // Another set of the same exercise needs no second demo.
+    if (!demoOn || from[index - 1]?.exercise === from[index].exercise) return startCounting(index, from);
     setPaused(false);
     setPractice(null);
     setContinueIn(CONTINUE_SECONDS);

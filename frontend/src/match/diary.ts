@@ -1,6 +1,7 @@
 import type { Exercise } from "../tracking/exercises.ts";
 import { otherExercise, safeExercise, type Part } from "./changes.ts";
 import { nextRounds, type Match, type Round } from "./history.ts";
+import { planToRounds, type PlanItem } from "./plan.ts";
 
 /** What Drona makes of a note. `avoid` is for pain. */
 export type Advice =
@@ -62,7 +63,8 @@ export const mustRest = (advice: Advice) => advice.change === "avoid" && !safeEx
 export const isOpen = (note: Note | undefined): note is Note & { advice: Advice } =>
   !!note?.advice && note.advice.change !== "same" && !note.answer;
 
-function adjust(rounds: Round[], advice: Advice): Round[] {
+/** `usual` is the match without a plan. It has every exercise, so there is always something to change to. */
+function adjust(rounds: Round[], advice: Advice, usual: Round[]): Round[] {
   switch (advice.change) {
     case "same":
       return rounds;
@@ -71,19 +73,21 @@ function adjust(rounds: Round[], advice: Advice): Round[] {
     case "harder":
       return rounds.map((round) => ({ ...round, target: Math.max(round.target, Math.min(MOST_REPS, round.target + 3)) }));
     case "swap": {
-      const instead = rounds.find(({ exercise }) => exercise === otherExercise(advice.exercise));
+      const instead = [...rounds, ...usual].find(({ exercise }) => exercise === otherExercise(advice.exercise));
       return instead ? rounds.map((round) => (round.exercise === advice.exercise ? { ...instead } : round)) : rounds;
     }
     case "avoid": {
-      const safe = rounds.filter(({ exercise }) => exercise === safeExercise(advice.part));
-      return safe.length ? safe : rounds;
+      const isSafe = ({ exercise }: Round) => exercise === safeExercise(advice.part);
+      const safe = rounds.filter(isSafe);
+      return safe.length ? safe : usual.filter(isSafe);
     }
   }
 }
 
-/** The next match, with Drona's change if the player said yes to it. */
-export function plannedRounds(matches: Match[], notes: Note[]): Round[] {
-  const rounds = nextRounds(matches);
+/** The next match: the player's own plan or the usual rounds, with Drona's change if the player said yes to it. */
+export function plannedRounds(matches: Match[], notes: Note[], plan: PlanItem[] | null = null): Round[] {
+  const usual = nextRounds(matches);
+  const rounds = plan ? planToRounds(plan) : usual;
   const note = latestNote(matches, notes);
-  return note?.advice && note.answer === "yes" ? adjust(rounds, note.advice) : rounds;
+  return note?.advice && note.answer === "yes" ? adjust(rounds, note.advice, usual) : rounds;
 }

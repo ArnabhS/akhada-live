@@ -6,6 +6,7 @@ import secrets
 import time
 from collections import OrderedDict
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
@@ -19,11 +20,16 @@ from .languages import LANGUAGES
 from .limits import Limits
 from .names import BadName, Names
 from .sarvam import Sarvam, SarvamError
+from .plan import FORMAT as PLAN_FORMAT
+from .plan import MAX_ASKED, ROWS, known, matched, read_rows
+from .plan import SYSTEM as PLAN_SYSTEM
 from .tournament import Join, Player, Refused, Score, Tournament, Viewer
 
 MAX_KEPT_LINES = 500
 MAX_CLIP_BYTES = 1_000_000  # the app stops recording after 10 seconds
 MAX_NOTE_BYTES = 2_000_000  # and a diary note after 30
+MAX_PHOTO_BYTES = 4_000_000  # the app shrinks photos to well under this
+SAMPLE_PLAN = Path(__file__).with_name("sample-plan.jpg")  # for the status page
 LOUD = 1.6  # Bulbul takes 0.1 to 2.5; 1.0 is normal
 STATUS_KEPT_SECONDS = 300
 CHAT_SECONDS = 6  # a line later than this is stale; it normally takes under one second
@@ -35,6 +41,7 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
     cup = tournament or Tournament(Names(client))
     # Looking at the board costs no Sarvam credits, so it has its own, wider limits.
     board_limits = Limits(per_minute=60, per_day=50_000, per_day_each=3000)
+    plan_limits = Limits(per_minute=4, per_day=150, per_day_each=15)  # each photo costs about a rupee
     join_limits = Limits(per_minute=30, per_day=2000, per_day_each=300)  # many players can share one Wi-Fi
     # Speech is only made for lines written here, so nobody can send their own text.
     lines: OrderedDict[str, tuple[str, str, float]] = OrderedDict()
@@ -150,25 +157,25 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
         except (SarvamError, TimeoutError):
             return None
 
-    async def read_clip(request: Request, most: int) -> tuple[str, bytes]:
-        """The type and bytes of a voice clip sent as the whole body. Counts one Sarvam call."""
+    async def read_body(request: Request, most: int, family: str = "audio/", calls: int = 1) -> tuple[str, bytes]:
+        """The type and bytes of a voice clip or photo sent as the whole body. Counts it as `calls` Sarvam calls."""
         kind = request.headers.get("content-type", "").split(";")[0].strip().lower()
-        if not kind.startswith("audio/"):
-            raise HTTPException(415, "Please send a voice clip.")
-        limits.spend(request)
-        clip = bytearray()
+        if not kind.startswith(family):
+            raise HTTPException(415, "That kind of file does not work here.")
+        limits.spend(request, calls)
+        body = bytearray()
         async for chunk in request.stream():
-            clip += chunk
-            if len(clip) > most:
-                raise HTTPException(413, "That clip is too long.")
-        if not clip:
-            raise HTTPException(400, "That clip is empty.")
-        return kind, bytes(clip)
+            body += chunk
+            if len(body) > most:
+                raise HTTPException(413, "That file is too big.")
+        if not body:
+            raise HTTPException(400, "That file is empty.")
+        return kind, bytes(body)
 
     @app.post("/api/hear")
     async def hear(request: Request) -> dict[str, str]:
         """Turns a short voice clip into text. The clip is passed on and never stored."""
-        kind, clip = await read_clip(request, MAX_CLIP_BYTES)
+        kind, clip = await read_body(request, MAX_CLIP_BYTES)
         # Players may speak another language than the one on screen, or mix two.
         text = (await client.transcribe(clip, "unknown", kind)).strip()[:300]
         return {"id": keep(heard, text) if text else "", "text": text}
@@ -197,7 +204,7 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
     @app.post("/api/diary")
     async def diary(request: Request) -> dict[str, str]:
         """Writes down what the player says after a match. The clip is passed on and never stored, and neither is the note."""
-        kind, clip = await read_clip(request, MAX_NOTE_BYTES)
+        kind, clip = await read_body(request, MAX_NOTE_BYTES)
         text, raw = await client.dictate(clip, kind, RULES, CONTEXT)
         return {"text": text[:MAX_NOTE], "raw": raw[:2000]}
 
@@ -214,6 +221,30 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
         if not change:
             raise HTTPException(502, "Drona could not read the note.")
         return change
+
+    async def read_plan(photo: bytes, request: Request) -> list[dict]:
+        rows = read_rows(await client.extract(photo, "image/jpeg", ROWS))
+        found = {row.name: known(row.name) for row in rows}
+        some = asyncio.Semaphore(6)
+
+        async def find(name: str) -> None:
+            # One name at a time: given a whole list, the model loses its place in it.
+            async with some:
+                try:
+                    limits.spend(request)
+                except HTTPException:
+                    return  # it is then listed as one the camera cannot count, and the player can add it
+                found[name] = matched(await in_time(client.chat(PLAN_SYSTEM, f'The name: """{name}"""', PLAN_FORMAT)))
+
+        await asyncio.gather(*(find(name) for name in [name for name in found if not found[name]][:MAX_ASKED]))
+        return [{**row.model_dump(), "exercise": found[row.name]} for row in rows]
+
+    @app.post("/api/plan")
+    async def plan(request: Request) -> dict[str, list[dict]]:
+        """Reads a photo of the player's own workout plan. We pass the photo on and never store it."""
+        plan_limits.spend(request)
+        _, photo = await read_body(request, MAX_PHOTO_BYTES, "image/jpeg", calls=3)
+        return {"items": await read_plan(photo, request)}
 
     @app.post("/api/umpire")
     async def umpire(call: CloseCall, request: Request) -> dict[str, bool | int]:
@@ -258,7 +289,7 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
         """Calls each Sarvam product once with a tiny input. A full pass is reused for a while."""
         if time.monotonic() < last_status["until"]:
             return last_status["results"]
-        limits.spend(request, calls=6)
+        limits.spend(request, calls=8)
 
         async def check(product: str, model: str, call) -> tuple[dict, object]:
             started = time.perf_counter()
@@ -291,13 +322,17 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
 
         sample = Moment(language="hi-IN", kind="rep", exercise="squats", rep=7, target=12, clean=6, faults=["knees"])
         close_call = CloseCall(exercise="squats", rep=6, check="depth", measured=104, standard=100)
-        chat, voices, translated, decided = await asyncio.gather(
+        async def read_sample() -> str:
+            return ", ".join(row.name for row in read_rows(await client.extract(SAMPLE_PLAN.read_bytes(), "image/jpeg", ROWS)))
+
+        chat, voices, translated, decided, read = await asyncio.gather(
             check("Sarvam-105B", "sarvam-105b", client.chat(*commentary_prompt(sample))),
             voice(),
             check("Mayura", "mayura:v1", client.translate("Start the match", "en-IN", "hi-IN")),
             check("Prism", "sarvam-prism", client.probability(**umpire_question(close_call))),
+            check("Document AI", "sarvam-vision-v1", read_sample()),
         )
-        results = [chat[0], *voices, translated[0], decided[0]]
+        results = [chat[0], *voices, translated[0], decided[0], read[0]]
         if all(result["ok"] for result in results):
             last_status.update(until=time.monotonic() + STATUS_KEPT_SECONDS, results=results)
         return results

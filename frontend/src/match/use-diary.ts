@@ -5,6 +5,7 @@ import { readDiaryNote } from "@/lib/api";
 import { readSetting, subscribeToSettings, writeSetting } from "@/lib/storage";
 import { latestNote, parseNotes, plannedRounds, withNote, type Note } from "./diary";
 import type { Round } from "./history";
+import { usePlan } from "./use-plan";
 import { useMatches } from "./use-matches";
 
 const STORAGE_KEY = "akhada.diary";
@@ -58,4 +59,4 @@ export function useLatestNote(): Note | undefined {
 }
 
 /** The rounds of the next match. */
-export const useNextRounds = (): Round[] => plannedRounds(useMatches(), useNotes());
+export const useNextRounds = (): Round[] => plannedRounds(useMatches(), useNotes(), usePlan());

@@ -56,8 +56,8 @@ sample numbers and says so.
 
 | Product | Model | Used for |
 | --- | --- | --- |
-| Sarvam-105B | `sarvam-105b` | Writes each commentary line, and invents the tournament names |
-| Bulbul | `bulbul:v4-flash` | Speaks it, with one voice per language |
+| Sarvam-105B | `sarvam-105b` | Writes each commentary line. Works out what the player asks Drona for, picks one allowed change and writes the answer. Also invents the tournament names |
+| Bulbul | `bulbul:v4-flash` | Speaks the commentary and Drona's answers, with one voice per language |
 | Sarvam Prism | `sarvam-prism` | Third umpire: is a borderline rep clean, and how sure. Checks what the player tells Drona for pain or dizziness. It also checks tournament names for abuse |
 | Saaras | `saaras:v4` | Hears the player talk to Drona, in mixed language too ("my knee hurts", "make it shorter") |
 | Sarvam Dictate | `dictate-v1-2026-11-05` | Planned, not called yet: turns what the player says after a match into a tidy diary note for Drona |
@@ -130,15 +130,14 @@ The look is the Mitti (akhada clay) theme. The screens it follows and its colour
 
 ## Privacy
 
-Camera video is handled on the device and is never uploaded or saved. The backend receives only
-numbers and fixed names, such as "squats, rep 7, knees".
+Camera video is handled on the device and is never uploaded or saved. About your movement, the backend
+receives only numbers and fixed names, such as "squats, rep 7, knees".
 
 The microphone is on only while Drona listens, for at most 10 seconds. The clip goes through our backend to Sarvam, which turns it
 into text. We never save the clip. The text stays in the backend's memory for a while, so a follow-up question makes sense, and is
 never written to a database.
 
-Matches and settings are kept in
-the browser.
+Matches and settings are kept in the browser.
 
 The tournament is optional, and nothing is sent to it until you join. Then we store the name you chose,
 a scrambled random id for your device, and for each match the points, clean reps, exercises and time. Your

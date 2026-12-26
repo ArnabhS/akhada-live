@@ -1,0 +1,518 @@
+{
+ "demo-squats": [
+  {
+   "text": "Stand with feet shoulder-width apart, sit back and down until thighs are level, keep chest up and knees out, then stand up. Do one whole rep with me from start to finish.",
+   "file": "demo-squats-e703ceb2.m4a"
+  }
+ ],
+ "demo-jumpingJacks": [
+  {
+   "text": "Jump your feet wide and swing both hands above your head, then jump back with your arms down. Do one whole rep from start to finish with me.",
+   "file": "demo-jumpingJacks-35bd134d.m4a"
+  }
+ ],
+ "demo-armRaises": [
+  {
+   "text": "Stand tall and lift both straight arms until they point up, then lower them slowly. Do one whole rep from start to finish with me.",
+   "file": "demo-armRaises-040f8b72.m4a"
+  }
+ ],
+ "demo-pushups": [
+  {
+   "text": "Place both hands on the floor with your body straight. Bend your elbows to lower down then push back up. Do one full rep from start to finish right alongside me.",
+   "file": "demo-pushups-e8342e75.m4a"
+  }
+ ],
+ "demo-shoulderCircles": [
+  {
+   "text": "Rest your hands on your shoulders with your arms folded, then turn both elbows in big slow circles forward, up, back and down. Do one whole rep from start to finish along with me.",
+   "file": "demo-shoulderCircles-061f55d4.m4a"
+  }
+ ],
+ "demo-lunges": [
+  {
+   "text": "Take a big step forward and lower your hips straight down until the front thigh is level with the floor, then push back up. Do one whole rep from start to finish right along with me.",
+   "file": "demo-lunges-86572877.m4a"
+  }
+ ],
+ "demo-kneeRaises": [
+  {
+   "text": "Stand tall and lift one knee to hip height, then put it down and lift the other. Do one whole rep from start to finish with me.",
+   "file": "demo-kneeRaises-afb2c33e.m4a"
+  }
+ ],
+ "demo-sideLegRaises": [
+  {
+   "text": "Stand tall with your hands on your hips and lift one straight leg out to the side, then lower it slowly. Do one full rep from start to finish right along with me.",
+   "file": "demo-sideLegRaises-477e7131.m4a"
+  }
+ ],
+ "demo-toeTouches": [
+  {
+   "text": "Stand with your legs straight, bend forward from the hips and reach your hands toward your toes, then stand up slowly. Do one whole rep from start to finish with me.",
+   "file": "demo-toeTouches-a879782a.m4a"
+  }
+ ],
+ "demo-sideBends": [
+  {
+   "text": "Stand with your feet apart and bend slowly to one side with the opposite arm over your head, then come back up. Do one whole rep from start to finish along with me.",
+   "file": "demo-sideBends-07c7d0d4.m4a"
+  }
+ ],
+ "demo-curls": [
+  {
+   "text": "Stand with your arms down, then bend them to bring your hands to your shoulders. Do one whole rep from start to finish with me.",
+   "file": "demo-curls-c6860e28.m4a"
+  }
+ ],
+ "demo-plank": [
+  {
+   "text": "Rest on your forearms and toes and hold your body in one straight line. The clock starts soon.",
+   "file": "demo-plank-899855a0.m4a"
+  }
+ ],
+ "demo-wallSit": [
+  {
+   "text": "Lean your back against the wall and slide down like you are sitting on a chair, then hold. The clock starts soon.",
+   "file": "demo-wallSit-fa74677c.m4a"
+  }
+ ],
+ "demo-gluteBridge": [
+  {
+   "text": "Lie on your back with your knees bent and feet flat, then lift your hips and hold. The clock starts soon.",
+   "file": "demo-gluteBridge-10b9ec1d.m4a"
+  }
+ ],
+ "demo-treePose": [
+  {
+   "text": "Stand on one leg and place the other foot on your inner leg but not on the knee. Join your hands above your head and hold. The clock starts soon.",
+   "file": "demo-treePose-aa75bb57.m4a"
+  }
+ ],
+ "demo-own": [
+  {
+   "text": "Start the way you did and go just as far, then come back slowly. Do one whole rep from start to finish with me.",
+   "file": "demo-own-43e012a8.m4a"
+  }
+ ],
+ "fix-depth": [
+  {
+   "text": "Sit lower, until your thighs are level with the floor. Try that once more.",
+   "file": "fix-depth-6e7be163.m4a"
+  }
+ ],
+ "fix-back": [
+  {
+   "text": "Lift your chest and keep your back straight. Try that once more.",
+   "file": "fix-back-9fce8e8f.m4a"
+  }
+ ],
+ "fix-knees": [
+  {
+   "text": "Push your knees out, in line with your toes. Try that once more.",
+   "file": "fix-knees-dc18645a.m4a"
+  }
+ ],
+ "fix-hands": [
+  {
+   "text": "Take both hands all the way above your head. Try that once more.",
+   "file": "fix-hands-b4712b14.m4a"
+  }
+ ],
+ "fix-feet": [
+  {
+   "text": "Jump your feet wider than your shoulders. Try that once more.",
+   "file": "fix-feet-9541680b.m4a"
+  }
+ ],
+ "fix-height": [
+  {
+   "text": "Raise your arms until they point straight up. Try that once more.",
+   "file": "fix-height-3c062069.m4a"
+  }
+ ],
+ "fix-elbows": [
+  {
+   "text": "Keep your elbows straight as your arms go up. Try that once more.",
+   "file": "fix-elbows-028577db.m4a"
+  }
+ ],
+ "fix-chest": [
+  {
+   "text": "Bend your elbows more, until your chest is near the floor. Try that once more.",
+   "file": "fix-chest-a73c7a37.m4a"
+  }
+ ],
+ "fix-hips": [
+  {
+   "text": "Keep your body in one straight line, from shoulders to knees. Try that once more.",
+   "file": "fix-hips-881fea4e.m4a"
+  }
+ ],
+ "fix-elbowsUp": [
+  {
+   "text": "Make bigger circles: lift your elbows higher. Try that once more.",
+   "file": "fix-elbowsUp-34a83839.m4a"
+  }
+ ],
+ "fix-handsOnShoulders": [
+  {
+   "text": "Keep your hands on your shoulders as you turn. Try that once more.",
+   "file": "fix-handsOnShoulders-879d61fa.m4a"
+  }
+ ],
+ "fix-lungeDeep": [
+  {
+   "text": "Lower your hips until your front thigh is level with the floor. Try that once more.",
+   "file": "fix-lungeDeep-88dd99d0.m4a"
+  }
+ ],
+ "fix-kneeHigh": [
+  {
+   "text": "Lift your knee until it is as high as your hip. Try that once more.",
+   "file": "fix-kneeHigh-370a1fa0.m4a"
+  }
+ ],
+ "fix-legHigh": [
+  {
+   "text": "Lift your leg further out to the side. Try that once more.",
+   "file": "fix-legHigh-502b8037.m4a"
+  }
+ ],
+ "fix-reachLow": [
+  {
+   "text": "Bend from your hips and reach closer to your toes. Try that once more.",
+   "file": "fix-reachLow-bc356010.m4a"
+  }
+ ],
+ "fix-legsStraight": [
+  {
+   "text": "Keep your legs straight as you bend. Try that once more.",
+   "file": "fix-legsStraight-db56950f.m4a"
+  }
+ ],
+ "fix-tall": [
+  {
+   "text": "Keep your body upright, do not lean. Try that once more.",
+   "file": "fix-tall-62275570.m4a"
+  }
+ ],
+ "fix-bendMore": [
+  {
+   "text": "Bend a little further to the side. Try that once more.",
+   "file": "fix-bendMore-93eabf9d.m4a"
+  }
+ ],
+ "fix-curlFull": [
+  {
+   "text": "Bring your hands all the way up to your shoulders. Try that once more.",
+   "file": "fix-curlFull-67cee4aa.m4a"
+  }
+ ],
+ "fix-fullRange": [
+  {
+   "text": "Go as far as when you taught it. Try that once more.",
+   "file": "fix-fullRange-e1051f4b.m4a"
+  }
+ ],
+ "fault-depth": [
+  {
+   "text": "Oh, not quite! Sit lower, until your thighs are level with the floor.",
+   "file": "fault-depth-b99e3427.m4a"
+  },
+  {
+   "text": "Careful now! Sit lower, until your thighs are level with the floor.",
+   "file": "fault-depth-9b21e399.m4a"
+  }
+ ],
+ "fault-back": [
+  {
+   "text": "Oh, not quite! Lift your chest and keep your back straight.",
+   "file": "fault-back-f266fddd.m4a"
+  },
+  {
+   "text": "Careful now! Lift your chest and keep your back straight.",
+   "file": "fault-back-5ce16683.m4a"
+  }
+ ],
+ "fault-knees": [
+  {
+   "text": "Oh, not quite! Push your knees out, in line with your toes.",
+   "file": "fault-knees-c61ad9e7.m4a"
+  },
+  {
+   "text": "Careful now! Push your knees out, in line with your toes.",
+   "file": "fault-knees-9c27eadd.m4a"
+  }
+ ],
+ "fault-hands": [
+  {
+   "text": "Oh, not quite! Take both hands all the way above your head.",
+   "file": "fault-hands-d489761f.m4a"
+  },
+  {
+   "text": "Careful now! Take both hands all the way above your head.",
+   "file": "fault-hands-95a683f0.m4a"
+  }
+ ],
+ "fault-feet": [
+  {
+   "text": "Oh, not quite! Jump your feet wider than your shoulders.",
+   "file": "fault-feet-da37ce17.m4a"
+  },
+  {
+   "text": "Careful now! Jump your feet wider than your shoulders.",
+   "file": "fault-feet-7d6e302c.m4a"
+  }
+ ],
+ "fault-height": [
+  {
+   "text": "Oh, not quite! Raise your arms until they point straight up.",
+   "file": "fault-height-d56bfd94.m4a"
+  },
+  {
+   "text": "Careful now! Raise your arms until they point straight up.",
+   "file": "fault-height-9b6435d6.m4a"
+  }
+ ],
+ "fault-elbows": [
+  {
+   "text": "Oh, not quite! Keep your elbows straight as your arms go up.",
+   "file": "fault-elbows-40e16e82.m4a"
+  },
+  {
+   "text": "Careful now! Keep your elbows straight as your arms go up.",
+   "file": "fault-elbows-57d55a95.m4a"
+  }
+ ],
+ "fault-chest": [
+  {
+   "text": "Oh, not quite! Bend your elbows more, until your chest is near the floor.",
+   "file": "fault-chest-21f131d6.m4a"
+  },
+  {
+   "text": "Careful now! Bend your elbows more, until your chest is near the floor.",
+   "file": "fault-chest-831e3c48.m4a"
+  }
+ ],
+ "fault-hips": [
+  {
+   "text": "Oh, not quite! Keep your body in one straight line, from shoulders to knees.",
+   "file": "fault-hips-44d84fdb.m4a"
+  },
+  {
+   "text": "Careful now! Keep your body in one straight line, from shoulders to knees.",
+   "file": "fault-hips-0f637493.m4a"
+  }
+ ],
+ "fault-elbowsUp": [
+  {
+   "text": "Oh, not quite! Make bigger circles: lift your elbows higher.",
+   "file": "fault-elbowsUp-720b936c.m4a"
+  },
+  {
+   "text": "Careful now! Make bigger circles: lift your elbows higher.",
+   "file": "fault-elbowsUp-9952f028.m4a"
+  }
+ ],
+ "fault-handsOnShoulders": [
+  {
+   "text": "Oh, not quite! Keep your hands on your shoulders as you turn.",
+   "file": "fault-handsOnShoulders-13e6247d.m4a"
+  },
+  {
+   "text": "Careful now! Keep your hands on your shoulders as you turn.",
+   "file": "fault-handsOnShoulders-63a7c3a5.m4a"
+  }
+ ],
+ "fault-lungeDeep": [
+  {
+   "text": "Oh, not quite! Lower your hips until your front thigh is level with the floor.",
+   "file": "fault-lungeDeep-397eebbe.m4a"
+  }
+ ],
+ "fault-kneeHigh": [
+  {
+   "text": "Oh, not quite! Lift your knee until it is as high as your hip.",
+   "file": "fault-kneeHigh-7316a66e.m4a"
+  }
+ ],
+ "fault-legHigh": [
+  {
+   "text": "Oh, not quite! Lift your leg further out to the side.",
+   "file": "fault-legHigh-2ea432a2.m4a"
+  }
+ ],
+ "fault-reachLow": [
+  {
+   "text": "Oh, not quite! Bend from your hips and reach closer to your toes.",
+   "file": "fault-reachLow-9d193cd7.m4a"
+  }
+ ],
+ "fault-legsStraight": [
+  {
+   "text": "Oh, not quite! Keep your legs straight as you bend.",
+   "file": "fault-legsStraight-43db7c8b.m4a"
+  }
+ ],
+ "fault-tall": [
+  {
+   "text": "Oh, not quite! Keep your body upright, do not lean.",
+   "file": "fault-tall-e93bedc2.m4a"
+  }
+ ],
+ "fault-bendMore": [
+  {
+   "text": "Oh, not quite! Bend a little further to the side.",
+   "file": "fault-bendMore-010209ad.m4a"
+  }
+ ],
+ "fault-curlFull": [
+  {
+   "text": "Oh, not quite! Bring your hands all the way up to your shoulders.",
+   "file": "fault-curlFull-9cfd492f.m4a"
+  }
+ ],
+ "fault-fullRange": [
+  {
+   "text": "Oh, not quite! Go as far as when you taught it.",
+   "file": "fault-fullRange-b0a4ad33.m4a"
+  }
+ ],
+ "clean": [
+  {
+   "text": "What a clean finish, you are on fire!",
+   "file": "clean-d93b0e66.m4a"
+  },
+  {
+   "text": "Lovely execution there, keep it up!",
+   "file": "clean-c0871b25.m4a"
+  },
+  {
+   "text": "Superb work, you nailed that rep!",
+   "file": "clean-b6d5647c.m4a"
+  },
+  {
+   "text": "That was spot on, brilliant stuff!",
+   "file": "clean-8f01d8f5.m4a"
+  },
+  {
+   "text": "Clean as a whistle, you are flying!",
+   "file": "clean-9455a376.m4a"
+  },
+  {
+   "text": "Ace that rep, you are smashing it!",
+   "file": "clean-4e5d2154.m4a"
+  },
+  {
+   "text": "Top drawer, you are doing great!",
+   "file": "clean-0df77b85.m4a"
+  },
+  {
+   "text": "Well done, that was pure class!",
+   "file": "clean-89bed132.m4a"
+  },
+  {
+   "text": "Great job, you are on a roll!",
+   "file": "clean-2d2e3677.m4a"
+  },
+  {
+   "text": "Spot on, you absolutely nailed that rep!",
+   "file": "clean-16bfe20e.m4a"
+  }
+ ],
+ "double": [
+  {
+   "text": "You nailed those clean reps, so your points count double!",
+   "file": "double-b2440989.m4a"
+  },
+  {
+   "text": "You are nailing clean reps and your points count double!",
+   "file": "double-272998b8.m4a"
+  }
+ ],
+ "fire": [
+  {
+   "text": "What a run you are on, every point counts double!",
+   "file": "fire-231fdbbe.m4a"
+  },
+  {
+   "text": "You are flying now, double points for this streak!",
+   "file": "fire-a58c3edc.m4a"
+  },
+  {
+   "text": "Incredible clean run you have, double points apply!",
+   "file": "fire-7f12782f.m4a"
+  },
+  {
+   "text": "You are on fire today, double points on your run!",
+   "file": "fire-2a07a1fd.m4a"
+  }
+ ],
+ "half": [
+  {
+   "text": "Half the round's done and that last rep was clean, so push on!",
+   "file": "half-0443ae9c.m4a"
+  },
+  {
+   "text": "That last rep was clean and you're halfway there, keep going!",
+   "file": "half-3857e06e.m4a"
+  }
+ ],
+ "oneLeft": [
+  {
+   "text": "One rep left, so nail this last clean one!",
+   "file": "oneLeft-baf6e2f9.m4a"
+  },
+  {
+   "text": "Only one rep left, give it your best shot!",
+   "file": "oneLeft-800b3619.m4a"
+  },
+  {
+   "text": "You have one rep left, make it a good one!",
+   "file": "oneLeft-c20a8516.m4a"
+  }
+ ],
+ "start": [
+  {
+   "text": "Off you go now, brilliant!",
+   "file": "start-d587ca4b.m4a"
+  },
+  {
+   "text": "You're up, smash it!",
+   "file": "start-95486df5.m4a"
+  },
+  {
+   "text": "Right then, let's get this session moving with plenty of energy!",
+   "file": "start-9e72ce77.m4a"
+  }
+ ],
+ "hold": [
+  {
+   "text": "Off you go, just hold steady now!",
+   "file": "hold-62feb674.m4a"
+  },
+  {
+   "text": "Steady as she goes, keep that hold!",
+   "file": "hold-e0be50b2.m4a"
+  }
+ ],
+ "rest": [
+  {
+   "text": "Great hustle, now take a short rest!",
+   "file": "rest-4de0c23a.m4a"
+  },
+  {
+   "text": "Brilliant round, catch your breath for a bit!",
+   "file": "rest-f07335e3.m4a"
+  },
+  {
+   "text": "Well done, time for a short rest!",
+   "file": "rest-2c87ef0a.m4a"
+  },
+  {
+   "text": "Super effort, rest up before the next one!",
+   "file": "rest-c3c23af7.m4a"
+  }
+ ]
+}

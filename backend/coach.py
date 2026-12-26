@@ -153,21 +153,22 @@ class CloseCall(BaseModel):
     standard: int = Field(ge=0, le=180)
 
 
-def commentary_prompt(moment: Moment) -> tuple[str, str]:
-    language = LANGUAGES[moment.language].name
-    system = " ".join(
+def style(code: str, demo: bool, on_fire: bool) -> str:
+    """Who is speaking, and how."""
+    language = LANGUAGES[code].name
+    return " ".join(
         [
             # Demos and corrections are Drona's, in his own voice.
             f"You are Drona, the player's fitness coach, speaking {language}: calm, steady and sure of yourself, like an experienced trainer."
-            if moment.demo
+            if demo
             else f"You are a much-loved local cricket commentator calling a home workout live in {language}.",
-            f"Say {'two short, simple sentences, at most 28 words' if moment.demo else 'exactly one short line, at most 16 words'}, "
+            f"Say {'two short, simple sentences, at most 28 words' if demo else 'exactly one short line, at most 16 words'}, "
             f"in everyday spoken {language} in its native script.",
             "Think in the language; do not translate from English. Everyday English gym words are fine.",
             "Shout with joy, as if the crowd is on its feet. Vary how you begin."
-            if moment.on_fire
+            if on_fire
             else "Give plain, firm instructions. No excitement, no exclamation marks, no filler words such as 'hey' or 'wow'."
-            if moment.demo
+            if demo
             else "Sound excited, in short bursts, and vary how you begin.",
             "Speak to the player as 'you'. Never call them by a name, a nickname, 'mate', 'dear' or any word for their looks, "
             "skin, age or gender: you cannot see them.",
@@ -177,6 +178,11 @@ def commentary_prompt(moment: Moment) -> tuple[str, str]:
             "Reply with the line only: no quotes, emoji, labels or translation.",
         ]
     )
+
+
+def commentary_prompt(moment: Moment) -> tuple[str, str]:
+    language = LANGUAGES[moment.language].name
+    system = style(moment.language, moment.demo, moment.on_fire)
     exercise = name_of(moment.exercise)
     timed = moment.exercise in TIMED
     if moment.race:

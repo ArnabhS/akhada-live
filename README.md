@@ -27,6 +27,9 @@ is nothing to install and no account to create.
 - **Workout diary.** After a match, say how it went in up to 30 seconds, or type it. Sarvam Dictate writes a tidy note
   that you can edit or delete. Drona reads it and offers one change to the next match: easier, harder, another exercise
   instead of one you disliked, or only what is safe if something hurt. You say yes or no, and can undo it.
+- **Your own plan.** Take a photo of a coach's sheet, a notebook page or a printout. Sarvam Document AI reads the
+  exercises, sets and reps, in English or an Indian language. You check and change them, pick a day if it is a weekly plan,
+  and then play it. It lists what the camera cannot count yet, such as planks.
 - **Combo.** A clean rep is worth 10 points. From the fifth in a row it is worth 20 and the
   commentator gets louder. A bad rep ends the run.
 - **Rival ladder.** Beat Chhotu Chela, Bijli Bai and Rustam in order. They are bots, and each beaten
@@ -57,11 +60,13 @@ sample numbers and says so.
 
 | Product | Model | Used for |
 | --- | --- | --- |
-| Sarvam-105B | `sarvam-105b` | Writes each commentary line. Works out what the player asks Drona for, picks one allowed change and writes the answer. Picks the change to offer from a diary note. Also invents the tournament names |
+| Sarvam-105B | `sarvam-105b` | Writes each commentary line. Works out what the player asks Drona for, picks one allowed change and writes the answer. Picks the change to offer from a diary note. Works out which exercise a name in a photographed plan means. Also invents the tournament names |
 | Bulbul | `bulbul:v4-flash` | Speaks the commentary and Drona's answers, with one voice per language |
 | Sarvam Prism | `sarvam-prism` | Third umpire: is a borderline rep clean, and how sure. Checks what the player tells Drona, and each diary note, for pain or dizziness. It also checks tournament names for abuse |
 | Saaras | `saaras:v4` | Hears the player talk to Drona, in mixed language too ("my knee hurts", "make it shorter") |
 | Sarvam Dictate | `dictate-v1` | Turns what the player says after a match into a tidy diary note, in the language they spoke |
+| Document AI | `sarvam-vision-v1` | Reads the exercises, sets and reps from a photo of the player's own workout plan |
+| Token Factory | `/v2` API | Serves Sarvam-105B and Sarvam Prism: every commentary line, Drona's decisions and the third umpire run through it |
 | Mayura | `mayura:v1` | Backup commentator: if Sarvam-105B fails or takes over 6 seconds, Mayura puts a plain English line into the player's language, in all 10 Indian languages. Planned: the name and form tips of exercises the player adds |
 
 Languages: Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia
@@ -99,6 +104,7 @@ nginx forwards `/api` to the backend, so the browser sees one address.
 | `POST /api/umpire` | A decision on a close rep |
 | `POST /api/diary` | A tidy diary note from a voice clip |
 | `POST /api/diary/advice` | The one change to offer for the next match |
+| `POST /api/plan` | The exercises on a photo of a workout plan |
 | `POST /api/tournament` | The board, with the player's own place |
 | `POST /api/tournament/name` | A ready-made name |
 | `POST /api/tournament/join`, `/leave` | Joins or changes the name; deletes the name and scores |
@@ -140,7 +146,11 @@ The microphone is on only while Drona listens, for at most 10 seconds, or while 
 into text. We never save the clip. The text stays in the backend's memory for a while, so a follow-up question makes sense, and is
 never written to a database.
 
-Matches, settings and diary notes are kept in the browser. Each time you save a note, its text goes once through our backend to
+If you add your own plan, the photo goes through our backend to Sarvam to be read. We never save it. Sarvam's settings show that it
+keeps Document AI files for about 8 days, and we found no way to delete them sooner, so cover names and health details first. The app
+makes the photo smaller and removes hidden details such as the location before sending it.
+
+Matches, settings, diary notes and your plan are kept in the browser. Each time you save a note, its text goes once through our backend to
 Sarvam, which picks the change to offer. If you spoke the note, the words before tidying go with it. We do not save either.
 Deleting a note removes it from your device.
 
@@ -168,6 +178,10 @@ name and scores are public. Typed names are checked by Sarvam. Please do not use
 - **The diary checks for pain in the words before tidying too,** in case tidying drops them. If something hurt, the offer is only
   exercises that spare it, or a rest. A sentence like "it was very hard" can be taken for pain in some languages. We
   prefer that mistake to the opposite one, and the player can say no.
+- **A plan is checked by the player before it is used.** Reading a photo can go wrong, so nothing changes until they tap "Play this
+  plan". A match holds up to 8 sets of 3 to 25 reps. Push-ups come last, so the phone moves only once.
+- **Exercise names are matched one at a time.** Given a whole list, Sarvam-105B lost its place and gave answers to the wrong names.
+  Common names, such as baithak and dand, come from a fixed list.
 - **A diary note shapes only the next match.** After that, a new note is needed.
 - **Changes happen by themselves after 5 seconds,** because the player may be far from the phone. Ending the match and
   anything about pain wait for a tap.

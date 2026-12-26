@@ -24,6 +24,9 @@ is nothing to install and no account to create.
   it. You can answer back. Pain or dizziness always stops the exercise. Every important choice also has a button.
 - **Drona steps in.** The same mistake twice in a row stops the count, shows the right position and asks for one
   practice rep. Not in a race with a rival, where the bad rep just does not score.
+- **Workout diary.** After a match, say how it went in up to 30 seconds, or type it. Sarvam Dictate writes a tidy note
+  that you can edit or delete. Drona reads it and offers one change to the next match: easier, harder, another exercise
+  instead of one you disliked, or only what is safe if something hurt. You say yes or no, and can undo it.
 - **Combo.** A clean rep is worth 10 points. From the fifth in a row it is worth 20 and the
   commentator gets louder. A bad rep ends the run.
 - **Rival ladder.** Beat Chhotu Chela, Bijli Bai and Rustam in order. They are bots, and each beaten
@@ -41,8 +44,6 @@ is nothing to install and no account to create.
 None of this is built yet. Where the app already has a place for it, it says "Coming soon" or shows
 sample numbers and says so.
 
-- **Workout diary.** After a match, say how it went. Sarvam Dictate turns it into a tidy note, and Drona
-  reads it before planning your next match.
 - **Dangal, live duels.** Share a link and race a friend for 60 seconds. Only clean reps score, and only
   rep counts are sent, never video. Ghost mode lets you race your own best run.
 - **Your own exercises.** Name one, or show the app two slow reps. Sarvam-105B fills in the rules and
@@ -56,11 +57,11 @@ sample numbers and says so.
 
 | Product | Model | Used for |
 | --- | --- | --- |
-| Sarvam-105B | `sarvam-105b` | Writes each commentary line. Works out what the player asks Drona for, picks one allowed change and writes the answer. Also invents the tournament names |
+| Sarvam-105B | `sarvam-105b` | Writes each commentary line. Works out what the player asks Drona for, picks one allowed change and writes the answer. Picks the change to offer from a diary note. Also invents the tournament names |
 | Bulbul | `bulbul:v4-flash` | Speaks the commentary and Drona's answers, with one voice per language |
-| Sarvam Prism | `sarvam-prism` | Third umpire: is a borderline rep clean, and how sure. Checks what the player tells Drona for pain or dizziness. It also checks tournament names for abuse |
+| Sarvam Prism | `sarvam-prism` | Third umpire: is a borderline rep clean, and how sure. Checks what the player tells Drona, and each diary note, for pain or dizziness. It also checks tournament names for abuse |
 | Saaras | `saaras:v4` | Hears the player talk to Drona, in mixed language too ("my knee hurts", "make it shorter") |
-| Sarvam Dictate | `dictate-v1-2026-11-05` | Planned, not called yet: turns what the player says after a match into a tidy diary note for Drona |
+| Sarvam Dictate | `dictate-v1` | Turns what the player says after a match into a tidy diary note, in the language they spoke |
 | Mayura | `mayura:v1` | Backup commentator: if Sarvam-105B fails or takes over 6 seconds, Mayura puts a plain English line into the player's language, in all 10 Indian languages. Planned: the name and form tips of exercises the player adds |
 
 Languages: Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia
@@ -96,6 +97,8 @@ nginx forwards `/api` to the backend, so the browser sees one address.
 | `POST /api/commentary` | One line for a workout moment |
 | `GET /api/speech/{id}` | Audio for a line written above |
 | `POST /api/umpire` | A decision on a close rep |
+| `POST /api/diary` | A tidy diary note from a voice clip |
+| `POST /api/diary/advice` | The one change to offer for the next match |
 | `POST /api/tournament` | The board, with the player's own place |
 | `POST /api/tournament/name` | A ready-made name |
 | `POST /api/tournament/join`, `/leave` | Joins or changes the name; deletes the name and scores |
@@ -133,11 +136,13 @@ The look is the Mitti (akhada clay) theme. The screens it follows and its colour
 Camera video is handled on the device and is never uploaded or saved. About your movement, the backend
 receives only numbers and fixed names, such as "squats, rep 7, knees".
 
-The microphone is on only while Drona listens, for at most 10 seconds. The clip goes through our backend to Sarvam, which turns it
+The microphone is on only while Drona listens, for at most 10 seconds, or while you record a diary note, for at most 30. The clip goes through our backend to Sarvam, which turns it
 into text. We never save the clip. The text stays in the backend's memory for a while, so a follow-up question makes sense, and is
 never written to a database.
 
-Matches and settings are kept in the browser.
+Matches, settings and diary notes are kept in the browser. Each time you save a note, its text goes once through our backend to
+Sarvam, which picks the change to offer. If you spoke the note, the words before tidying go with it. We do not save either.
+Deleting a note removes it from your device.
 
 The tournament is optional, and nothing is sent to it until you join. Then we store the name you chose,
 a scrambled random id for your device, and for each match the points, clean reps, exercises and time. Your
@@ -147,7 +152,7 @@ name and scores are public. Typed names are checked by Sarvam. Please do not use
 ## Decisions
 
 - **The browser cannot chat with Sarvam.** The backend writes every prompt and only speaks lines it
-  wrote. A player can type only a short tournament name, which Prism only scores, and Drona reads only what Saaras heard in a voice clip, so a shared link is not an open chatbot. There are also limits per visitor and
+  wrote. A player can type a short tournament name, which Prism only scores, and a diary note, which can only lead to one of a few fixed changes. In a match, Drona reads only what Saaras heard in a voice clip, so a shared link is not an open chatbot. There are also limits per visitor and
   per day, and on Render the backend refuses calls that did not come through the frontend.
 - **`reasoning_effort: "none"` for chat.** The docs say `null`, but on `/v2` that left thinking on
   and returned an empty line.
@@ -160,6 +165,10 @@ name and scores are public. Typed names are checked by Sarvam. Please do not use
   Punjabi. The prompt now carries the right words, a line that never says elbow is thrown away, and the backup is a fixed line.
 - **Two checks for pain.** Sarvam-105B picks the change and Prism separately scores whether something is wrong. If one
   fails, the other still stops the exercise. The advice is a fixed line in each language, never written by a model.
+- **The diary checks for pain in the words before tidying too,** in case tidying drops them. If something hurt, the offer is only
+  exercises that spare it, or a rest. A sentence like "it was very hard" can be taken for pain in some languages. We
+  prefer that mistake to the opposite one, and the player can say no.
+- **A diary note shapes only the next match.** After that, a new note is needed.
 - **Changes happen by themselves after 5 seconds,** because the player may be far from the phone. Ending the match and
   anything about pain wait for a tap.
 - **Commentary drops lines it cannot keep up with,** so the voice never falls behind the body.

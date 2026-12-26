@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useLanguage } from "@/components/language-provider";
+import { Diary } from "@/components/diary";
 import { Gada } from "@/components/gada";
 import { Logo } from "@/components/logo";
 import { NoteCard } from "@/components/note-card";
@@ -124,9 +125,11 @@ export default function ScoresPage() {
         {fault ? `${t(fault)}: ${t(`advice_${fault}`)}` : t("noFault")}
       </NoteCard>
 
+      <Diary key={last.at} at={last.at} formatDate={formatDate} />
+
       <ul className="divide-y divide-line rounded-[22px] border border-line px-4">
-        {last.rounds.map((round) => (
-          <li key={round.exercise} className="flex items-baseline justify-between gap-3 py-2.5 leading-tight">
+        {last.rounds.map((round, index) => (
+          <li key={index} className="flex items-baseline justify-between gap-3 py-2.5 leading-tight">
             <span className="font-bold">{t(round.exercise)}</span>
             <span className="text-muted tabular-nums">
               {round.clean} / {round.reps}

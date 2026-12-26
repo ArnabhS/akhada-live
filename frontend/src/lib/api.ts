@@ -2,6 +2,7 @@ import type { Check, Exercise } from "@/tracking/exercises";
 import type { CloseCall } from "@/tracking/rep-counter";
 import type { RivalId } from "@/match/rivals";
 import type { Part } from "@/match/changes";
+import { toAdvice, type Advice } from "@/match/diary";
 import type { Board, Score } from "@/match/tournament";
 import type { LanguageCode } from "./languages";
 
@@ -82,6 +83,16 @@ export async function askDrona(
   signal: AbortSignal,
 ): Promise<Decision> {
   return (await call("drona", question, signal)).json();
+}
+
+/** Sarvam Dictate's tidy note, and the words before tidying. Both are empty if nothing was heard. */
+export async function writeDiaryNote(clip: Blob, signal: AbortSignal): Promise<{ text: string; raw: string }> {
+  return (await call("diary", clip, signal)).json();
+}
+
+/** The one change Drona would make to the next match. */
+export async function readDiaryNote(note: { text: string; raw?: string }): Promise<Advice | undefined> {
+  return toAdvice(await (await call("diary/advice", note)).json());
 }
 
 export async function checkProducts(): Promise<ProductStatus[]> {

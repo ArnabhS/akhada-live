@@ -46,7 +46,7 @@ Facts confirmed from docs.sarvam.ai on 25 December 2026:
 - Chat: `POST /v2/chat/completions`, model `sarvam-105b` (`/v1` is legacy). Send `reasoning_effort: "none"`: `null` leaves thinking on and returns an empty line.
 - Decisions (Prism): `POST /v2/systemone`, model `sarvam-prism`. Takes text or JSON and returns a probability.
 - Speech to text: `POST /speech-to-text`, multipart form with `file`, `model` (Saaras) and `mode` (`transcribe`, `translate`, `codemix` and others)
-- Dictate: `POST /v2/dictate`, optional `model` (latest `dictate-v1-2026-11-05`), for clips up to 30 seconds. Saaras plus an editing step, so it returns tidy text and the raw transcript. English and 22 Indian languages, ₹0.50 per minute of audio.
+- Dictate: `POST /v2/dictate`, optional `model` (`dictate-v1`; the app does not pin a dated one), for clips up to 30 seconds. Saaras plus an editing step, so it returns tidy text and the raw transcript. English and 22 Indian languages, ₹0.50 per minute of audio.
 - Text to speech (Bulbul): `POST /text-to-speech`
 - Translate (Mayura / Sarvam Translate): `POST /translate`
 - There are official Python and JavaScript SDKs, and a docs MCP server at `https://docs.sarvam.ai/_mcp/server`
@@ -120,7 +120,9 @@ Code: `backend/drona.py`, `frontend/src/components/drona-panel.tsx`, `frontend/s
 - Pain, dizziness or injury: stop the exercise at once. Offer a swap that avoids that body part, or end the match. Suggest a doctor if it continues. Never diagnose.
 - Show what was heard and what will change, so a wrong transcription can be corrected. Always have buttons as a fallback.
 
-## Workout diary with Sarvam Dictate (to do, not built)
+## Workout diary with Sarvam Dictate (built)
+
+Code: `backend/diary.py`, `frontend/src/match/diary.ts`, `frontend/src/match/use-diary.ts`, `frontend/src/components/diary.tsx`, `diary-offer.tsx`. A note shapes only the match right after it.
 
 - After a match, on Scores, the user can say how it went, in up to 30 seconds. Optional, with a skip.
 - Sarvam Dictate turns it into a short, tidy note. Show it so the user can correct or delete it. Save it in `localStorage`; never store the audio.
@@ -184,7 +186,7 @@ Check what already exists before starting an item.
 
 1. Game layer: combo, rival ladder, share card.
 2. Commentary engine with the cached phrase bank and live lines; Drona coach interventions; voice talk-back.
-3. Dynamic exercises; sample mode; workout diary with Sarvam Dictate.
+3. Dynamic exercises; sample mode. (The workout diary is built.)
 4. Dangal ghost mode, then live two-player rooms. (The tournament is built.)
 5. Third umpire with Prism; streaks and records; polish; demo video; README update; product feedback notes for Sarvam.
 

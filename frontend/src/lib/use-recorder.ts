@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-export const MAX_SECONDS = 10;
+const MAX_SECONDS = 10;
 // The clip ends by itself after this much quiet, once the player has said something.
 const QUIET_MS = 1400;
 const SPEECH_LEVEL = 0.03;
@@ -31,7 +31,7 @@ function watchForQuiet(stream: MediaStream, onQuiet: () => void) {
 }
 
 /** Records one short voice clip at a time. The microphone is on only while recording. */
-export function useRecorder(onClip: (clip: Blob) => void) {
+export function useRecorder(onClip: (clip: Blob) => void, { seconds = MAX_SECONDS, endOnQuiet = true } = {}) {
   const [recording, setRecording] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
   // Goes up on every start and cancel, so an older recording knows it is no longer wanted.
@@ -71,11 +71,11 @@ export function useRecorder(onClip: (clip: Blob) => void) {
       const parts: Blob[] = [];
       let stopWatching = () => {};
       try {
-        stopWatching = watchForQuiet(stream, stop);
+        if (endOnQuiet) stopWatching = watchForQuiet(stream, stop);
       } catch {
         // Without it, the Done button and the time limit still end the clip.
       }
-      const limit = setTimeout(stop, MAX_SECONDS * 1000);
+      const limit = setTimeout(stop, seconds * 1000);
       recorder.ondataavailable = ({ data }) => parts.push(data);
       recorder.onstop = () => {
         clearTimeout(limit);

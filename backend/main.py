@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from pymongo.errors import PyMongoError
 
 from .coach import CloseCall, Moment, backup_line, commentary_prompt, fixed_backup, names_wrong_joint, umpire_question
+from .drona import FORMAT, Ask, decide, drona_prompt, pain_question
 from .languages import LANGUAGES
 from .limits import Limits
 from .names import BadName, Names
@@ -19,6 +20,7 @@ from .sarvam import Sarvam, SarvamError
 from .tournament import Join, Player, Refused, Score, Tournament, Viewer
 
 MAX_KEPT_LINES = 500
+MAX_CLIP_BYTES = 1_000_000  # the app stops recording after 10 seconds
 LOUD = 1.6  # Bulbul takes 0.1 to 2.5; 1.0 is normal
 STATUS_KEPT_SECONDS = 300
 CHAT_SECONDS = 6  # a line later than this is stale; it normally takes under one second
@@ -33,6 +35,19 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
     join_limits = Limits(per_minute=30, per_day=2000, per_day_each=300)  # many players can share one Wi-Fi
     # Speech is only made for lines written here, so nobody can send their own text.
     lines: OrderedDict[str, tuple[str, str, float]] = OrderedDict()
+
+    # What players said, for the same reason: the text Drona reads always came from a voice clip.
+    heard: OrderedDict[str, str] = OrderedDict()
+
+    # Each of those with Drona's reply, so a follow-up such as "why?" makes sense.
+    talks: OrderedDict[str, tuple[str, str]] = OrderedDict()
+
+    def keep(store: OrderedDict, value, key: str = "") -> str:
+        key = key or secrets.token_urlsafe(12)
+        store[key] = value
+        while len(store) > MAX_KEPT_LINES:
+            store.popitem(last=False)
+        return key
 
     # The backup lines are fixed, so each needs translating only once per language.
     translated_lines: dict[tuple[str, str], str] = {}
@@ -112,10 +127,7 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
     async def commentary(moment: Moment, request: Request) -> dict[str, str]:
         limits.spend(request)
         text = await write_line(moment)
-        line_id = secrets.token_urlsafe(12)
-        lines[line_id] = (text[:400], moment.language, LOUD if moment.on_fire else 1.0)
-        while len(lines) > MAX_KEPT_LINES:
-            lines.popitem(last=False)
+        line_id = keep(lines, (text[:400], moment.language, LOUD if moment.on_fire else 1.0))
         return {"id": line_id, "text": text}
 
     @app.get("/api/speech/{line_id}")
@@ -126,6 +138,52 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
         text, language, loudness = lines[line_id]
         audio = await client.speak(text, language, LANGUAGES[language].speaker, loudness)
         return Response(audio, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
+
+    @app.post("/api/hear")
+    async def hear(request: Request) -> dict[str, str]:
+        """Turns a short voice clip into text. The clip is passed on and never stored."""
+        kind = request.headers.get("content-type", "").split(";")[0].strip().lower()
+        if not kind.startswith("audio/"):
+            raise HTTPException(415, "Please send a voice clip.")
+        limits.spend(request)
+        clip = bytearray()
+        async for chunk in request.stream():
+            clip += chunk
+            if len(clip) > MAX_CLIP_BYTES:
+                raise HTTPException(413, "That clip is too long.")
+        if not clip:
+            raise HTTPException(400, "That clip is empty.")
+        # Players may speak another language than the one on screen, or mix two.
+        text = (await client.transcribe(bytes(clip), "unknown", kind)).strip()[:300]
+        return {"id": keep(heard, text) if text else "", "text": text}
+
+    @app.post("/api/drona")
+    async def drona(ask: Ask, request: Request) -> dict[str, str | int]:
+        if ask.heard not in heard:
+            raise HTTPException(404, "Please say that again.")
+        limits.spend(request, calls=2)
+        said = heard[ask.heard]
+
+        async def in_time(call):
+            try:
+                async with asyncio.timeout(CHAT_SECONDS):
+                    return await call
+            except (SarvamError, TimeoutError):
+                return None
+
+        # Two opinions on pain. One failing must not hide the other.
+        choice, pain = await asyncio.gather(
+            in_time(client.chat(*drona_prompt(ask, said, talks.get(ask.after)), FORMAT)), in_time(client.probability(**pain_question(said)))
+        )
+        decision = decide(choice, pain, ask)
+        if not decision:
+            # Now and then the reply is cut off half way. A second try is normally whole.
+            limits.spend(request)
+            decision = decide(await in_time(client.chat(*drona_prompt(ask, said, talks.get(ask.after)), FORMAT)), pain, ask)
+        if not decision:
+            raise HTTPException(502, "Drona could not answer.")
+        keep(talks, (said, decision["text"]), ask.heard)
+        return {**decision, "id": keep(lines, (decision["text"], ask.language, 1.0))}
 
     @app.post("/api/umpire")
     async def umpire(call: CloseCall, request: Request) -> dict[str, bool | int]:

@@ -6,10 +6,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useEffectEvent, useRef, useState } from "react";
 import { AskDrona } from "@/components/ask-drona";
 import { Athlete } from "@/components/athlete";
+import { BREAK_SECONDS, DronaPanel, type Choice } from "@/components/drona-panel";
 import { CommentaryCard } from "@/components/commentary-card";
+import { FormPicture } from "@/components/form-picture";
 import { useLanguage } from "@/components/language-provider";
 import { LanguageRow } from "@/components/language-picker";
 import { askUmpire } from "@/lib/api";
+import { applyChange, MAX_ROUNDS } from "@/match/changes";
 import { COMBO_AT, tally } from "@/match/combo";
 import { nextRounds, type Round, type RoundResult } from "@/match/history";
 import { findRival, rivalFinal, rivalNow } from "@/match/rivals";
@@ -82,19 +85,30 @@ function LiveMatch() {
   const [continueIn, setContinueIn] = useState(CONTINUE_SECONDS);
   const [ruling, setRuling] = useState<Ruling | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [asking, setAsking] = useState(false);
+  // The umpire's ruling can arrive while the player is talking to Drona. It is shown, not called.
+  const askingRef = useRef(false);
+  // A rest the player asked for, in the middle of a round rather than before the next one.
+  const [midway, setMidway] = useState(false);
+  // The fault Drona has stepped in to fix, and the ones already handled in this round.
+  const [fixing, setFixing] = useState<Check | null>(null);
+  const [handled, setHandled] = useState<Check[]>([]);
 
   const rounds = plan ?? nextRounds(matches);
   const round = rounds[roundIndex];
   const reps = scored[roundIndex];
   // `?vs=` names a rival from the ladder. Locked ones are ignored.
   const rival = findRival(useSearchParams().get("vs"), matches);
-  const totalTarget = rounds.reduce((sum, item) => sum + item.target, 0);
+  // A round that was swapped away counts only for the reps that were done, so the rival gains nothing by it.
+  const totalTarget = rounds.reduce((sum, item, i) => sum + (i < roundIndex ? scored[i].length : item.target), 0);
+  // Between rounds, the round to talk about is the next one.
+  const upNext = phase === "rest" && !midway ? roundIndex + 1 : roundIndex;
   // Nothing to show on the form chips until the umpire has ruled.
   const lastRep = reps.at(-1)?.clean === null ? undefined : reps.at(-1);
   const practiced = practice?.length === 0;
   const outOfView = round.exercise === "pushups" ? "sideOn" : "stepBack";
   const moving = phase === "together" || phase === "playing";
-  const tracking = moving && !paused && camera === "on";
+  const tracking = moving && !paused && !asking && camera === "on";
   const { inView, failed: trackerFailed } = useTracker({
     video: videoRef,
     canvas: canvasRef,
@@ -141,6 +155,9 @@ function LiveMatch() {
   function startRound(index: number, from: Round[]) {
     setRoundIndex(index);
     setRuling(null);
+    setMidway(false);
+    setFixing(null);
+    setHandled([]);
     if (!demoOn) return startCounting(index, from);
     setPaused(false);
     setPractice(null);
@@ -167,6 +184,63 @@ function LiveMatch() {
     );
   }
 
+  /** Back to counting where the round was left. */
+  function resumeRound() {
+    setPaused(false);
+    setMidway(false);
+    setFixing(null);
+    setPhase("playing");
+  }
+  const goOn = () => (fixing ? resumeRound() : startCounting());
+
+  /** The same mistake twice in a row: stop the count, show the right position and ask for one practice rep. */
+  function stepIn(check: Check) {
+    setFixing(check);
+    setHandled([...handled, check]);
+    setPractice(null);
+    setContinueIn(CONTINUE_SECONDS);
+    setDemoFor(0);
+    setPhase("demo");
+    const { exercise, target } = round;
+    void commentator.say(
+      { kind: "start", demo: true, exercise, target, rep: 0, clean: 0, faults: [check], combo: 0 },
+      true,
+    );
+  }
+
+  function openDrona() {
+    commentator.stop();
+    askingRef.current = true;
+    setAsking(true);
+  }
+
+  /** Makes the change agreed with Drona. "nothing" goes back to how things were. */
+  function handleChoice(choice: Choice) {
+    askingRef.current = false;
+    setAsking(false);
+    if (choice.action === "nothing") return;
+    if (choice.action === "end") return finishEarly();
+    setPaused(choice.action === "pause");
+    if (choice.action === "pause" || choice.action === "resume") return;
+    if (choice.action === "rest") {
+      if (phase === "rest") return setRestLeft(restLeft + BREAK_SECONDS);
+      setMidway(true);
+      setRestLeft(BREAK_SECONDS);
+      return setPhase("rest");
+    }
+    const { rounds: next, index, restart } = applyChange(rounds, upNext, scored[upNext].length, choice);
+    setPlan(next);
+    setScored(next.map((_, i) => scored[i] ?? []));
+    // During a rest between rounds, the new round simply starts when the rest is over.
+    if (restart && upNext === roundIndex) startRound(index, next);
+  }
+
+  function endRest() {
+    if (!midway) startRound(roundIndex + 1, rounds);
+    else if (reps.length || fixing || !demoOn) resumeRound();
+    else startRound(roundIndex, rounds);
+  }
+
   /** A close call passes: the camera could be wrong, and practice scores nothing. */
   function handlePractice(faults: Check[]) {
     if (practiced) return;
@@ -189,7 +263,7 @@ function LiveMatch() {
     const isLast = isRoundOver && index === rounds.length - 1;
 
     const announce = (clean: boolean, found: Check[]) => {
-      if (stoppedRef.current) return;
+      if (stoppedRef.current || askingRef.current) return;
       const before = scored.flat();
       const { run } = tally([...before, { clean }]);
       const earlier = isLast ? cleanCount(scored.flat()) : cleanCount(reps);
@@ -227,6 +301,9 @@ function LiveMatch() {
         () => settle(false, { rep, state: "failed" }),
       );
     } else {
+      const repeated = faults.find((check) => lastRep?.faults.includes(check) && !handled.includes(check));
+      // Never in a race: there the bad rep just does not score.
+      if (repeated && !rival && !isRoundOver) return stepIn(repeated);
       announce(faults.length === 0, faults);
     }
 
@@ -251,14 +328,14 @@ function LiveMatch() {
     if (phase === "together") {
       if (!practiced) return;
       if (continueIn > 1) setContinueIn(continueIn - 1);
-      else startCounting();
+      else goOn();
       return;
     }
     if (phase !== "rest") return;
     if (restLeft > 1) setRestLeft(restLeft - 1);
-    else startRound(roundIndex + 1, rounds);
+    else endRest();
   });
-  const ticking = tracking || ((phase === "rest" || phase === "demo") && !paused);
+  const ticking = tracking || ((phase === "rest" || phase === "demo") && !paused && !asking);
   useEffect(() => {
     stoppedRef.current = false;
     return () => {
@@ -426,13 +503,21 @@ function LiveMatch() {
 
         {phase === "demo" && (
           <div className="ground absolute inset-0 flex flex-col gap-3 p-4 text-center">
-            <p className="text-[0.82rem] font-extrabold text-clay uppercase">{t("watchFirst")}</p>
-            {round.exercise === "pushups" && <PhoneTip />}
-            <Athlete exercise={round.exercise} className="min-h-24 w-full flex-1" />
+            {fixing ? (
+              <p className="text-[1.2rem] leading-tight font-extrabold text-clay">{t("dronaStepsIn")}</p>
+            ) : (
+              <p className="text-[0.82rem] font-extrabold text-clay uppercase">{t("watchFirst")}</p>
+            )}
+            {round.exercise === "pushups" && !fixing && <PhoneTip />}
+            {fixing ? (
+              <FormPicture check={fixing} className="min-h-24 w-full flex-1" />
+            ) : (
+              <Athlete exercise={round.exercise} className="min-h-24 w-full flex-1" />
+            )}
             <ul className={`flex justify-center leading-snug font-bold ${round.exercise === "pushups" ? "flex-wrap gap-x-4" : "flex-col gap-0.5"}`}>
-              {CHECKS[round.exercise].map((check) => (
+              {(fixing ? [fixing] : CHECKS[round.exercise]).map((check) => (
                 // The phone tip already takes the room for whole sentences.
-                <li key={check}>{t(round.exercise === "pushups" ? check : `advice_${check}`)}</li>
+                <li key={check}>{t(round.exercise === "pushups" && !fixing ? check : `advice_${check}`)}</li>
               ))}
             </ul>
           </div>
@@ -441,7 +526,11 @@ function LiveMatch() {
         {phase === "together" && (
           <>
             <div className="ground absolute top-3 right-3 w-[34%] rounded-[18px] border-2 border-green p-1.5">
-              <Athlete exercise={round.exercise} className="w-full" />
+              {fixing ? (
+                <FormPicture check={fixing} className="w-full" />
+              ) : (
+                <Athlete exercise={round.exercise} className="w-full" />
+              )}
             </div>
             <div
               role="status"
@@ -524,12 +613,12 @@ function LiveMatch() {
             <p className="text-xl font-bold text-muted">{t("rest")}</p>
             <p className="score text-[7rem] text-green">{restLeft}</p>
             <p className="text-xl leading-snug font-extrabold">
-              {t("nextUp", { name: t(rounds[roundIndex + 1].exercise) })}
+              {midway ? t(round.exercise) : t("nextUp", { name: t(rounds[upNext].exercise) })}
             </p>
-            {rounds[roundIndex + 1].exercise === "pushups" && <PhoneTip />}
+            {!midway && rounds[upNext].exercise === "pushups" && <PhoneTip />}
             <button
               type="button"
-              onClick={() => startRound(roundIndex + 1, rounds)}
+              onClick={endRest}
               className="press min-h-15 rounded-[20px] bg-green px-4 text-[1.2rem] font-extrabold text-white"
             >
               {t("skipRest")}
@@ -571,14 +660,14 @@ function LiveMatch() {
         <div className="flex shrink-0 gap-2.5">
           <button
             type="button"
-            onClick={() => startCounting()}
+            onClick={goOn}
             className="press min-h-13 min-w-0 flex-1 rounded-[18px] border border-line bg-sand px-3 text-[1.05rem] leading-tight font-bold"
           >
             {t("skip")}
           </button>
           <button
             type="button"
-            onClick={() => startCounting()}
+            onClick={goOn}
             disabled={!practiced}
             className="press min-h-13 min-w-0 flex-1 rounded-[18px] bg-green px-3 text-[1.05rem] leading-tight font-extrabold text-white disabled:bg-sand disabled:text-muted"
           >
@@ -602,9 +691,9 @@ function LiveMatch() {
         </label>
       )}
 
-      <div className="flex shrink-0 gap-2.5">
-        <AskDrona />
-        {canPause && (
+      {canPause && (
+        <div className="flex shrink-0 gap-2.5">
+          <AskDrona onClick={openDrona} />
           <button
             type="button"
             onClick={broken ? () => location.reload() : () => setPaused(!paused)}
@@ -612,9 +701,21 @@ function LiveMatch() {
           >
             {t(broken ? "tryAgain" : paused ? "resume" : "pause")}
           </button>
-        )}
-      </div>
-
+        </div>
+      )}
+      {asking && (
+        <DronaPanel
+          now={{
+            exercise: rounds[upNext].exercise,
+            rep: scored[upNext].length,
+            target: rounds[upNext].target,
+            faults: scored[upNext].findLast((rep) => rep.faults.length)?.faults ?? [],
+          }}
+          full={rounds.length >= MAX_ROUNDS}
+          commentator={commentator}
+          onChoose={handleChoice}
+        />
+      )}
     </div>
   );
 }

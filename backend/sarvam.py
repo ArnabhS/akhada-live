@@ -83,10 +83,10 @@ class Sarvam:
             raise SarvamError(502, "Sarvam returned no audio.")
         return base64.b64decode(audios[0])
 
-    async def transcribe(self, audio: bytes, language: str) -> str:
+    async def transcribe(self, audio: bytes, language: str, kind: str = "audio/mpeg") -> str:
         data = await self._post(
             "/speech-to-text",
-            files={"file": ("clip.mp3", audio, "audio/mpeg")},
+            files={"file": ("clip", audio, kind)},
             data={"model": "saaras:v4", "mode": "transcribe", "language_code": language},
         )
         return data.get("transcript") or ""

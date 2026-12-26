@@ -1,6 +1,7 @@
 import type { Check, Exercise } from "@/tracking/exercises";
 import type { CloseCall } from "@/tracking/rep-counter";
 import type { RivalId } from "@/match/rivals";
+import type { Part } from "@/match/changes";
 import type { Board, Score } from "@/match/tournament";
 import type { LanguageCode } from "./languages";
 
@@ -32,12 +33,13 @@ export class ApiError extends Error {
   }
 }
 
-async function call(path: string, body?: object, signal?: AbortSignal): Promise<Response> {
+async function call(path: string, body?: object | Blob, signal?: AbortSignal): Promise<Response> {
   const timeout = AbortSignal.timeout(TIMEOUT_MS);
+  const clip = body instanceof Blob;
   const response = await fetch(`/api/${path}`, {
     method: body ? "POST" : "GET",
-    headers: body ? { "Content-Type": "application/json" } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
+    headers: body ? { "Content-Type": clip ? body.type || "audio/webm" : "application/json" } : undefined,
+    body: clip ? body : body && JSON.stringify(body),
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   });
   if (!response.ok) {
@@ -59,6 +61,27 @@ export async function askUmpire(
   question: CloseCall & { exercise: Exercise; rep: number },
 ): Promise<{ clean: boolean; percent: number }> {
   return (await call("umpire", question)).json();
+}
+
+/** What Drona decided. `text` is the reply, and `id` gets it spoken. */
+export type Decision = { id: string; text: string } & (
+  | { action: "rest" | "pause" | "resume" | "end" | "answer" }
+  | { action: "fewer_reps"; reps: number }
+  | { action: "swap" | "add"; exercise: Exercise }
+  | { action: "pain"; part: Part }
+);
+
+/** Turns a voice clip into text. The text is empty if nothing was heard. */
+export async function hear(clip: Blob, signal: AbortSignal): Promise<{ id: string; text: string }> {
+  return (await call("hear", clip, signal)).json();
+}
+
+/** `heard` is the id from `hear`. `after` is the id of what was said just before, for "why?" and "less than that". */
+export async function askDrona(
+  question: { heard: string; after?: string; language: LanguageCode; exercise: Exercise; rep: number; target: number; faults: Check[] },
+  signal: AbortSignal,
+): Promise<Decision> {
+  return (await call("drona", question, signal)).json();
 }
 
 export async function checkProducts(): Promise<ProductStatus[]> {

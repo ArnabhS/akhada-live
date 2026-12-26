@@ -19,6 +19,11 @@ is nothing to install and no account to create.
   you what to fix. Practice reps are not counted. Skip any demo, or turn them off before a match.
 - **Live commentary** written and spoken as you move, in 10 Indian languages and English.
 - **Third umpire** for reps too close to call.
+- **Talk to Drona, the coach.** Tap "Ask Drona" and speak in your own language, or mix two: "I'm tired", "fewer reps",
+  "another exercise", "how low should I go?". Drona answers aloud, shows what was heard and what will change, and then does
+  it. You can answer back. Pain or dizziness always stops the exercise. Every important choice also has a button.
+- **Drona steps in.** The same mistake twice in a row stops the count, shows the right position and asks for one
+  practice rep. Not in a race with a rival, where the bad rep just does not score.
 - **Combo.** A clean rep is worth 10 points. From the fifth in a row it is worth 20 and the
   commentator gets louder. A bad rep ends the run.
 - **Rival ladder.** Beat Chhotu Chela, Bijli Bai and Rustam in order. They are bots, and each beaten
@@ -36,11 +41,8 @@ is nothing to install and no account to create.
 None of this is built yet. Where the app already has a place for it, it says "Coming soon" or shows
 sample numbers and says so.
 
-- **Talk to Drona, the coach.** Say "my knee hurts" or "make it shorter" in your own language. Saaras
-  hears it, Sarvam-105B decides what to change, and Bulbul answers. Pain always stops the exercise.
 - **Workout diary.** After a match, say how it went. Sarvam Dictate turns it into a tidy note, and Drona
   reads it before planning your next match.
-- **Drona steps in.** The same mistake twice in a row pauses the count and shows the right position.
 - **Dangal, live duels.** Share a link and race a friend for 60 seconds. Only clean reps score, and only
   rep counts are sent, never video. Ghost mode lets you race your own best run.
 - **Your own exercises.** Name one, or show the app two slow reps. Sarvam-105B fills in the rules and
@@ -54,10 +56,10 @@ sample numbers and says so.
 
 | Product | Model | Used for |
 | --- | --- | --- |
-| Sarvam-105B | `sarvam-105b` | Writes each commentary line, and invents the tournament names |
-| Bulbul | `bulbul:v4-flash` | Speaks it, with one voice per language |
-| Sarvam Prism | `sarvam-prism` | Third umpire: is a borderline rep clean, and how sure. It also checks tournament names for abuse |
-| Saaras | `saaras:v4` | Planned: hears the player talk to Drona, in mixed language too ("my knee hurts", "make it shorter"), so the match can change. Today: connection check only |
+| Sarvam-105B | `sarvam-105b` | Writes each commentary line. Works out what the player asks Drona for, picks one allowed change and writes the answer. Also invents the tournament names |
+| Bulbul | `bulbul:v4-flash` | Speaks the commentary and Drona's answers, with one voice per language |
+| Sarvam Prism | `sarvam-prism` | Third umpire: is a borderline rep clean, and how sure. Checks what the player tells Drona for pain or dizziness. It also checks tournament names for abuse |
+| Saaras | `saaras:v4` | Hears the player talk to Drona, in mixed language too ("my knee hurts", "make it shorter") |
 | Sarvam Dictate | `dictate-v1-2026-11-05` | Planned, not called yet: turns what the player says after a match into a tidy diary note for Drona |
 | Mayura | `mayura:v1` | Backup commentator: if Sarvam-105B fails or takes over 6 seconds, Mayura puts a plain English line into the player's language, in all 10 Indian languages. Planned: the name and form tips of exercises the player adds |
 
@@ -128,9 +130,14 @@ The look is the Mitti (akhada clay) theme. The screens it follows and its colour
 
 ## Privacy
 
-Camera video is handled on the device and is never uploaded or saved. The backend receives only
-numbers and fixed names, such as "squats, rep 7, knees". Matches and settings are kept in
-the browser.
+Camera video is handled on the device and is never uploaded or saved. About your movement, the backend
+receives only numbers and fixed names, such as "squats, rep 7, knees".
+
+The microphone is on only while Drona listens, for at most 10 seconds. The clip goes through our backend to Sarvam, which turns it
+into text. We never save the clip. The text stays in the backend's memory for a while, so a follow-up question makes sense, and is
+never written to a database.
+
+Matches and settings are kept in the browser.
 
 The tournament is optional, and nothing is sent to it until you join. Then we store the name you chose,
 a scrambled random id for your device, and for each match the points, clean reps, exercises and time. Your
@@ -140,7 +147,7 @@ name and scores are public. Typed names are checked by Sarvam. Please do not use
 ## Decisions
 
 - **The browser cannot chat with Sarvam.** The backend writes every prompt and only speaks lines it
-  wrote. The one text a player types is a short tournament name, which Prism only scores, so a shared link is not an open chatbot. There are also limits per visitor and
+  wrote. A player can type only a short tournament name, which Prism only scores, and Drona reads only what Saaras heard in a voice clip, so a shared link is not an open chatbot. There are also limits per visitor and
   per day, and on Render the backend refuses calls that did not come through the frontend.
 - **`reasoning_effort: "none"` for chat.** The docs say `null`, but on `/v2` that left thinking on
   and returned an empty line.
@@ -151,6 +158,10 @@ name and scores are public. Typed names are checked by Sarvam. Please do not use
   reversed a form tip ("keep them in" for "keep them out"). Short, plain English lines translate well.
 - **Tips about elbows get extra care.** In testing, Sarvam-105B wrote "knees" for "elbows" in Tamil, and Mayura did in
   Punjabi. The prompt now carries the right words, a line that never says elbow is thrown away, and the backup is a fixed line.
+- **Two checks for pain.** Sarvam-105B picks the change and Prism separately scores whether something is wrong. If one
+  fails, the other still stops the exercise. The advice is a fixed line in each language, never written by a model.
+- **Changes happen by themselves after 5 seconds,** because the player may be far from the phone. Ending the match and
+  anything about pain wait for a tap.
 - **Commentary drops lines it cannot keep up with,** so the voice never falls behind the body.
 - **Practice needs one rep with the right form.** The round then starts by itself after 5 seconds,
   because the player may be too far from the phone to tap Continue. A rep too close to call passes,

@@ -41,6 +41,13 @@ server {
   location /_next/static/ {
     expires 1y;
   }
+  # Prepared commentary. A clip's name changes when its line does; the list of lines is always checked again.
+  location ~ ^/lines/.*\.m4a$ {
+    expires 1y;
+  }
+  location /lines/ {
+    expires -1;
+  }
   location ~ ^/(mediapipe|models)/ {
     expires 7d;
   }

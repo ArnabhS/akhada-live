@@ -59,7 +59,7 @@ class Sarvam:
             raise SarvamError(502, "Sarvam sent a reply we could not read.")
         return data
 
-    async def chat(self, system: str, user: str, shape: dict | None = None) -> str:
+    async def chat(self, system: str, user: str, shape: dict | None = None, most_tokens: int = 200) -> str:
         """`shape` is a response_format, for a reply that must be JSON of a fixed form."""
         data = await self._post(
             "/v2/chat/completions",
@@ -69,7 +69,7 @@ class Sarvam:
                 # answer is written. The docs say null turns it off, but on /v2
                 # only "none" does (checked live on 2026-12-25).
                 "reasoning_effort": "none",
-                "max_tokens": 200,
+                "max_tokens": most_tokens,
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
                 **({"response_format": shape} if shape else {}),
             },
@@ -80,7 +80,7 @@ class Sarvam:
             raise SarvamError(502, "Sarvam returned an empty line.")
         return text
 
-    async def speak(self, text: str, language: str, voice: Voice) -> bytes:
+    async def speak(self, text: str, language: str, voice: Voice, codec: str = "mp3") -> bytes:
         data = await self._post(
             "/text-to-speech",
             json={
@@ -88,7 +88,7 @@ class Sarvam:
                 "model": "bulbul:v4-flash",
                 "language_code": language,
                 **voice._asdict(),
-                "output_audio_codec": "mp3",
+                "output_audio_codec": codec,
                 "enable_preprocessing": True,
             },
         )

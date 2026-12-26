@@ -195,6 +195,7 @@ A board of real players at `/tournament`, alongside the bot rival ladder. Code: 
     - Pre-generate a bank of lines and audio per event type and per language, and cache them, so common moments play instantly.
     - Generate live with Sarvam-105B and Bulbul only for unusual moments (a record, a comeback, the final rep).
     - Never queue more than one line; drop stale lines so commentary does not lag behind the body.
+    - Built: the bank is `frontend/public/lines/`, made by `backend/make_lines.py` and played by `frontend/src/match/bank.ts`, which decides what is prepared and what is live. Form tips in it are the on-screen `advice_` strings, never written by the model. A new exercise or form check needs its lines too: run the generator again and read the new demo. Prepared lines hold no numbers.
 - **Talking back:** Saaras transcribes the user, Sarvam-105B decides the change (swap exercise, shorten the round, rest), and the commentator says it.
 - **Third umpire:** for a borderline rep, send a text summary of the joint angles to Sarvam Prism for a valid or not-valid decision with a probability, and show it.
 - **Sample mode (built):** a drawn figure whose joint positions run through the same pipeline, at `/match?sample=1`, so an evaluator can try everything without a camera. Code: `frontend/src/tracking/sample.ts`. Never save its reps.

@@ -94,7 +94,6 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
   const matches = useMatches();
   const { videoRef, state: camera, start: startCamera } = useCamera();
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const commentator = useCommentator(language);
   const stoppedRef = useRef(false);
 
   const [phase, setPhase] = useState<Phase>("ready");
@@ -132,6 +131,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
   // A rival can only be raced on reps, so a plan of nothing but holds gives way to the usual match.
   const planned = sample ? SAMPLE_ROUNDS : rival && ownRounds.every(({ exercise }) => isTimed(exercise)) ? nextRounds(matches) : ownRounds;
   const rounds = plan ?? planned;
+  const commentator = useCommentator(language, rounds.map(({ exercise }) => exercise));
   const round = rounds[roundIndex];
   const reps = scored[roundIndex];
   const timed = isTimed(round.exercise);

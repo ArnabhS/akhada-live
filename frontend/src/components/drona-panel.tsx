@@ -4,7 +4,8 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { askDrona, hear, type Decision } from "@/lib/api";
 import { webLanguage } from "@/lib/languages";
 import { useRecorder } from "@/lib/use-recorder";
-import { halfLeft, otherExercise, safeExercise, type Change } from "@/match/changes";
+import { halfLeft, otherExercise, safeExercise, type Change, type Part } from "@/match/changes";
+import { SORE, SORE_NAMES, painStep } from "@/match/pain";
 import type { useCommentator } from "@/match/use-commentator";
 import type { Check, Exercise } from "@/tracking/exercises";
 import { isTimed } from "@/tracking/moves";
@@ -85,12 +86,22 @@ export function DronaPanel({
     onChoose(choice);
   }
 
-  /** The same stop as for spoken pain, without needing the network. */
-  function hurts() {
+  /** The same questions and advice as for spoken pain, without needing the network. */
+  function hurts(part: Part = "other", howBad?: "mild" | "strong") {
     requestRef.current?.abort();
     recorder.cancel();
     commentator.stop();
-    setView({ step: "answer", heard: "", decision: { action: "pain", part: "other", id: "", text: t("stopAdvice") }, spoken: true });
+    const step = painStep(part, howBad);
+    const exercise = safeExercise(part);
+    const text = {
+      where: t("painWhere"),
+      howMuch: t("painHowMuch"),
+      spare: t("painSpare", { name: exercise ? t(exercise) : "" }),
+      strong: t("painStrong"),
+      stop: t("stopAdvice"),
+      urgent: t("painUrgent"),
+    }[step];
+    setView({ step: "answer", heard: "", decision: { action: "pain", part, step, id: "", text, language }, spoken: true });
   }
 
   const listenFirst = useEffectEvent(listen);
@@ -139,7 +150,9 @@ export function DronaPanel({
 
   const main = "press min-h-15 w-full rounded-[20px] px-4 py-2 text-[1.2rem] leading-tight font-extrabold text-white";
   const plain = "press min-h-13 w-full min-w-0 rounded-[18px] border border-line bg-sand px-3 py-2 text-[1.05rem] leading-tight font-bold";
-  const safe = decision?.action === "pain" ? safeExercise(decision.part) : null;
+  const pain = decision?.action === "pain" ? decision : null;
+  const safe = pain && pain.step !== "strong" ? safeExercise(pain.part) : null;
+  const asking = pain?.step === "where" || pain?.step === "howMuch";
   const heard = view.step === "thinking" || view.step === "answer" ? view.heard : "";
 
   return (
@@ -193,20 +206,34 @@ export function DronaPanel({
           )}
         </div>
 
-        {decision?.action === "pain" ? (
+        {pain ? (
           <>
-            <button type="button" onClick={() => choose({ action: "end" })} className={`${main} bg-green`}>
-              {t("finishMatch")}
-            </button>
-            {safe && (
-              <button type="button" onClick={() => choose({ action: "avoid", part: decision.part })} className={plain}>
+            {asking && (
+              <>
+                <PainAnswers part={pain.step === "where" ? null : pain.part} className={plain} onAnswer={hurts} />
+                <button type="button" onClick={listen} className={`${main} bg-green`}>
+                  {t("replyToDrona")}
+                </button>
+              </>
+            )}
+            {safe && !asking && (
+              <button
+                type="button"
+                onClick={() => choose({ action: "avoid", part: pain.part })}
+                className={pain.step === "spare" ? `${main} bg-green` : `${plain} order-1`}
+              >
                 {t("switchTo", { name: t(safe) })}
               </button>
             )}
-            <div className="flex gap-2.5">
-              <button type="button" onClick={listen} className={plain}>
-                {t("sayAgain")}
-              </button>
+            <button type="button" onClick={() => choose({ action: "end" })} className={asking || pain.step === "spare" ? plain : `${main} bg-green`}>
+              {t("finishMatch")}
+            </button>
+            <div className="order-2 flex gap-2.5">
+              {!asking && (
+                <button type="button" onClick={listen} className={plain}>
+                  {t("sayAgain")}
+                </button>
+              )}
               <button type="button" onClick={() => choose({ action: "nothing" })} className={plain}>
                 {t("iAmFine")}
               </button>
@@ -244,7 +271,7 @@ export function DronaPanel({
             {/* Everything urgent also works without the microphone. */}
             <p className="text-sm font-bold text-muted">{t("tapInstead")}</p>
             <div className="grid grid-cols-2 gap-2.5">
-              <button type="button" onClick={hurts} className={`${plain} text-clay`}>
+              <button type="button" onClick={() => hurts()} className={`${plain} text-clay`}>
                 {t("somethingHurts")}
               </button>
               <button type="button" onClick={() => choose({ action: "rest" })} className={plain}>
@@ -275,6 +302,39 @@ export function DronaPanel({
         )}
       </div>
     </dialog>
+  );
+}
+
+/** Buttons for where it hurts, or for how much once the part is known. */
+function PainAnswers({
+  part,
+  className,
+  onAnswer,
+}: {
+  part: Part | null;
+  className: string;
+  onAnswer: (part: Part, howBad?: "mild" | "strong") => void;
+}) {
+  const { t } = useLanguage();
+  return (
+    <div className="grid grid-cols-2 gap-2.5">
+      {part ? (
+        <>
+          <button type="button" onClick={() => onAnswer(part, "mild")} className={className}>
+            {t("painLittle")}
+          </button>
+          <button type="button" onClick={() => onAnswer(part, "strong")} className={className}>
+            {t("painLot")}
+          </button>
+        </>
+      ) : (
+        SORE.map((sore) => (
+          <button key={sore} type="button" onClick={() => onAnswer(sore)} className={className}>
+            {t(SORE_NAMES[sore])}
+          </button>
+        ))
+      )}
+    </div>
   );
 }
 

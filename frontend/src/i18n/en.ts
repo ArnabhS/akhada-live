@@ -364,6 +364,21 @@ export const en = {
   handsOnShoulders: "Hands on shoulders",
   advice_elbowsUp: "Make bigger circles: lift your elbows higher.",
   advice_handsOnShoulders: "Keep your hands on your shoulders as you turn.",
+  painWhere: "Stop there. Where does it hurt, and is it a little or a lot?",
+  painHowMuch: "Stop there. Is the pain a little or a lot?",
+  painSpare: "Then we rest that part. From now on we do only this, slowly: {name}. If it hurts again, stop. If the pain stays, see a doctor.",
+  painStrong: "Then no more exercise today. End the match and rest. If it does not get better, see a doctor.",
+  painLittle: "A little",
+  painLot: "A lot",
+  partKnee: "Knee",
+  partLeg: "Leg or foot",
+  partHip: "Hip",
+  partBack: "Back",
+  partShoulder: "Shoulder",
+  partArm: "Arm or hand",
+  partNeck: "Neck",
+  partChest: "Chest, head or breath",
+  painUrgent: "Stop now and sit down. If you do not feel better, get medical help right away.",
 };
 
 export type Messages = typeof en;

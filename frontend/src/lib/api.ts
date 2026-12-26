@@ -3,6 +3,7 @@ import { SIGNALS, type Signal } from "@/tracking/moves";
 import type { CloseCall } from "@/tracking/rep-counter";
 import type { RivalId } from "@/match/rivals";
 import type { Part } from "@/match/changes";
+import type { PainStep } from "@/match/pain";
 import { toAdvice, type Advice } from "@/match/diary";
 import type { PaperRow } from "@/match/plan";
 import type { Board, Score } from "@/match/tournament";
@@ -80,7 +81,8 @@ export type Decision = { id: string; text: string; language?: LanguageCode } & (
   | { action: "swap"; exercise: LibraryExercise }
   /** "own" is one more round of the player's own exercise they are doing now. */
   | { action: "add"; exercise: LibraryExercise | "own" }
-  | { action: "pain"; part: Part }
+  /** An older server sends no `step`: it only says to stop. */
+  | { action: "pain"; part: Part; step?: PainStep }
 );
 
 /** Turns a voice clip into text. The text is empty if nothing was heard. */

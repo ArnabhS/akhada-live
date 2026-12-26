@@ -20,7 +20,7 @@ is nothing to install and no account to create.
 - **Third umpire** for reps too close to call.
 - **Talk to Drona, the coach.** Tap "Ask Drona" and speak in your own language, or mix two: "I'm tired", "fewer reps",
   "another exercise", "how low should I go?". Drona answers aloud in the language you spoke, whatever the screen is set to, shows what was heard and what will change, and then does
-  it. You can answer back. Pain or dizziness always stops the exercise. Every important choice also has a button.
+  it. You can answer back. Pain always stops the exercise: Drona asks where it hurts and how much, then offers a move that spares that part or ends the match. Chest pain and dizziness stop it with no questions. Every important choice also has a button.
 - **Drona steps in.** The same mistake twice in a row stops the count, shows the right position and asks for one
   practice rep. Not in a race with a rival, where the bad rep just does not score.
 - **Workout diary.** After a match, say how it went in up to 30 seconds, or type it. Sarvam Dictate writes a tidy note

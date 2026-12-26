@@ -24,6 +24,7 @@ from .languages import DRONA, LanguageCode, Voice, calling
 from .limits import Limits
 from .names import BadName, Names
 from .sarvam import Sarvam, SarvamError
+from .pain import Sore
 from .plan import FORMAT as PLAN_FORMAT
 from .plan import MAX_ASKED, ROWS, known, matched, read_rows
 from .plan import SYSTEM as PLAN_SYSTEM
@@ -60,6 +61,8 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
 
     # Each of those with Drona's reply, so a follow-up such as "why?" makes sense.
     talks: OrderedDict[str, tuple[str, str]] = OrderedDict()
+    # What hurts, by the id of what the player said.
+    sore: OrderedDict[str, Sore] = OrderedDict()
 
     def keep(store: OrderedDict, value, key: str = "") -> str:
         key = key or secrets.token_urlsafe(12)
@@ -218,20 +221,23 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
             raise HTTPException(404, "Please say that again.")
         limits.spend(request, calls=2)
         said, spoken = heard[ask.heard]
+        hurt = sore.get(ask.after)
         ask = ask.model_copy(update={"language": reply_language(said, spoken, ask.language)})
 
         # Two opinions on pain. One failing must not hide the other.
         choice, pain = await asyncio.gather(
             in_time(client.chat(*drona_prompt(ask, said, talks.get(ask.after)), FORMAT)), in_time(client.probability(**pain_question(said)))
         )
-        decision = decide(choice, pain, ask)
+        decision = decide(choice, pain, ask, hurt)
         if not decision:
             # Now and then the reply is cut off half way, or mixes two languages. A second try, without the earlier talk, is normally fine.
             limits.spend(request)
-            decision = decide(await in_time(client.chat(*drona_prompt(ask, said), FORMAT)), pain, ask)
+            decision = decide(await in_time(client.chat(*drona_prompt(ask, said), FORMAT)), pain, ask, hurt)
         if not decision:
             raise HTTPException(502, "Drona could not answer.")
         keep(talks, (said, decision["text"]), ask.heard)
+        if decision["action"] == "pain":
+            keep(sore, Sore(decision["part"], decision["step"] in ("where", "howMuch")), ask.heard)
         return {**decision, "language": ask.language, "id": keep(lines, (decision["text"], ask.language, DRONA))}
 
     @app.post("/api/diary")

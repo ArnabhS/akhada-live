@@ -123,7 +123,7 @@ Code: `backend/drona.py`, `frontend/src/components/drona-panel.tsx`, `frontend/s
 - Drona answers in the language the player spoke, not the one on screen. If Saaras is unsure, or it was only one or two English words, he uses the one on screen (`reply_language`).
 - Push to talk. Saaras transcribes (mixed language is fine), Sarvam-105B returns a structured action, and Bulbul speaks the reply. All calls go through the backend service.
 - Allowed actions: pause, resume, rest, swap exercise, fewer reps, end match, answer a question, add exercise.
-- Pain, dizziness or injury: stop the exercise at once. Offer a swap that avoids that body part, or end the match. Suggest a doctor if it continues. Never diagnose.
+- Pain, dizziness or injury: stop the exercise at once. Ask where it hurts and whether it is a little or a lot, unless they said so. A little: offer an exercise that spares that part. A lot, or a back or neck: end the match. Chest, head or breathing: stop at once, no questions. Suggest a doctor if it continues. Never diagnose. These lines are written by hand (`backend/pain.py`, `frontend/src/match/pain.ts`), never by the model.
 - Show what was heard and what will change, so a wrong transcription can be corrected. Always have buttons as a fallback.
 
 Drona has his own voice, `DRONA` in `backend/languages.py`: deep, slow and steady, the same man in every language. He speaks demos, corrections and answers. The commentator speaks everything else.

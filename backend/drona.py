@@ -6,40 +6,9 @@ from pydantic import BaseModel, Field, ValidationError
 
 from .coach import ELBOW_WORDS, EXERCISES, FAULTS, HOW_TO, TIMED, Check, Exercise, Played, name_of
 from .languages import LANGUAGES, LanguageCode, written_in
+from .pain import HowBad, Part, Sore, pain_reply
 
 Action = Literal["rest", "fewer_reps", "swap", "add", "pause", "resume", "end", "answer"]
-Part = Literal["nothing", "knee", "leg", "ankle", "hip", "back", "shoulder", "arm", "neck", "chest", "breath", "head", "other"]
-
-# Written by hand, not by the model: advice about pain must never vary or diagnose.
-STOP: dict[str, str] = {
-    "hi-IN": "रुक जाइए और आराम कीजिए। दर्द बना रहे तो डॉक्टर को दिखाइए।",
-    "bn-IN": "থামুন আর বিশ্রাম নিন। ব্যথা না কমলে ডাক্তার দেখান।",
-    "ta-IN": "நிறுத்துங்கள், ஓய்வெடுங்கள். வலி தொடர்ந்தால் மருத்துவரைப் பாருங்கள்.",
-    "te-IN": "ఆపండి, విశ్రాంతి తీసుకోండి. నొప్పి తగ్గకపోతే డాక్టర్‌ను కలవండి.",
-    "mr-IN": "थांबा आणि आराम करा. दुखणं थांबलं नाही तर डॉक्टरांना दाखवा.",
-    "gu-IN": "અટકો અને આરામ કરો. દુખાવો ચાલુ રહે તો ડૉક્ટરને બતાવો.",
-    "kn-IN": "ನಿಲ್ಲಿಸಿ, ವಿಶ್ರಾಂತಿ ತೆಗೆದುಕೊಳ್ಳಿ. ನೋವು ಮುಂದುವರಿದರೆ ವೈದ್ಯರನ್ನು ಭೇಟಿ ಮಾಡಿ.",
-    "ml-IN": "നിർത്തൂ, വിശ്രമിക്കൂ. വേദന തുടർന്നാൽ ഡോക്ടറെ കാണൂ.",
-    "pa-IN": "ਰੁਕੋ ਅਤੇ ਆਰਾਮ ਕਰੋ। ਦਰਦ ਬਣਿਆ ਰਹੇ ਤਾਂ ਡਾਕਟਰ ਨੂੰ ਦਿਖਾਓ।",
-    "od-IN": "ବନ୍ଦ କରନ୍ତୁ, ବିଶ୍ରାମ ନିଅନ୍ତୁ। ଯନ୍ତ୍ରଣା ରହିଲେ ଡାକ୍ତରଙ୍କୁ ଦେଖାନ୍ତୁ।",
-    "en-IN": "Stop and rest. If it keeps hurting, see a doctor.",
-}
-URGENT: dict[str, str] = {
-    "hi-IN": "तुरंत रुक जाइए और बैठ जाइए। ठीक न लगे तो अभी डॉक्टर की मदद लीजिए।",
-    "bn-IN": "এখনই থামুন আর বসে পড়ুন। ভালো না লাগলে এখনই ডাক্তারের সাহায্য নিন।",
-    "ta-IN": "உடனே நிறுத்தி உட்காருங்கள். சரியாகவில்லை என்றால் இப்போதே மருத்துவ உதவி பெறுங்கள்.",
-    "te-IN": "వెంటనే ఆపి కూర్చోండి. బాగా అనిపించకపోతే ఇప్పుడే డాక్టర్ సహాయం తీసుకోండి.",
-    "mr-IN": "लगेच थांबा आणि बसा. बरं वाटत नसेल तर आत्ताच डॉक्टरांची मदत घ्या.",
-    "gu-IN": "તરત અટકો અને બેસી જાઓ. સારું ન લાગે તો હમણાં જ ડૉક્ટરની મદદ લો.",
-    "kn-IN": "ತಕ್ಷಣ ನಿಲ್ಲಿಸಿ ಕುಳಿತುಕೊಳ್ಳಿ. ಸರಿ ಅನಿಸದಿದ್ದರೆ ಈಗಲೇ ವೈದ್ಯರ ಸಹಾಯ ಪಡೆಯಿರಿ.",
-    "ml-IN": "ഉടൻ നിർത്തി ഇരിക്കൂ. ഭേദമായില്ലെങ്കിൽ ഇപ്പോൾ തന്നെ ഡോക്ടറുടെ സഹായം തേടൂ.",
-    "pa-IN": "ਤੁਰੰਤ ਰੁਕੋ ਅਤੇ ਬੈਠ ਜਾਓ। ਠੀਕ ਨਾ ਲੱਗੇ ਤਾਂ ਹੁਣੇ ਡਾਕਟਰ ਦੀ ਮਦਦ ਲਓ।",
-    "od-IN": "ତୁରନ୍ତ ବନ୍ଦ କରି ବସନ୍ତୁ। ଭଲ ନ ଲାଗିଲେ ଏବେ ଡାକ୍ତରଙ୍କ ସାହାଯ୍ୟ ନିଅନ୍ତୁ।",
-    "en-IN": "Stop now and sit down. If you do not feel better, get medical help right away.",
-}
-assert set(STOP) == set(URGENT) == set(LANGUAGES)
-
-URGENT_PARTS = {"chest", "breath", "head"}
 
 # Prism decides whether something is wrong. On spoken phrases in 11 languages, pain and dizziness
 # scored 0.92 or more and plain tiredness 0.66 or less. Sarvam-105B alone read dizziness as "pause".
@@ -61,6 +30,7 @@ class Ask(BaseModel):
 
 class Answer(BaseModel):
     hurts: Part
+    how_bad: HowBad
     action: Action
     exercise: Literal[Exercise, "none"]
     reps: int
@@ -80,9 +50,10 @@ FORMAT = {
         "schema": {
             "type": "object",
             "additionalProperties": False,
-            "required": ["hurts", "action", "exercise", "reps", "reply"],
+            "required": ["hurts", "how_bad", "action", "exercise", "reps", "reply"],
             "properties": {
                 "hurts": _one_of(*Part.__args__),
+                "how_bad": _one_of(*HowBad.__args__),
                 "action": _one_of(*Action.__args__),
                 "exercise": _one_of(*EXERCISES, "none"),
                 "reps": {"type": "integer"},
@@ -111,6 +82,8 @@ def drona_prompt(ask: Ask, heard: str, before: tuple[str, str] | None = None) ->
     system = f"""You are Drona, a calm, steady, experienced fitness coach in a home workout app. You are kind but firm, and you never sound like a commentator: no exclamation marks, no cheering. The player speaks to you in the middle of a match.
 
 hurts: the part of the body the player says hurts or feels wrong. knee for a knee. leg for thigh, calf or foot. arm for elbow, wrist or hand. head for dizziness, faintness or headache. breath for breathlessness. chest for chest or heart. other if unclear. nothing if they are fine, only tired, or asking a question.
+
+how_bad: how strong they say the pain is, now or in answer to your question. mild for a little, slight or bearable. strong for a lot, sharp, unbearable, swollen, numb, after a fall or getting worse. unsaid if they only say that something hurts, such as "my knee hurts", "I have knee pain" or the same in any language, or if nothing hurts. Never guess: without a word such as "a little" or "a lot" it is unsaid.
 
 action: exactly one of these.
 rest: they are tired or want a break.
@@ -156,18 +129,31 @@ def pain_part(hurts: Part, pain: float | None) -> Part | None:
     return "other" if hurts == "nothing" else hurts
 
 
-def decide(raw: str | None, pain: float | None, ask: Ask) -> dict | None:
+def decide(raw: str | None, pain: float | None, ask: Ask, sore: Sore | None = None) -> dict | None:
     """Checks the model's choice against what the app can really do. None if there is nothing to act on.
 
-    `raw` or `pain` is None when that call failed. Pain is acted on if either one is enough to go by.
+    `sore` is the pain they told Drona about just before, if any. `raw` or `pain` is None when that call failed. Pain is acted on if either one is enough to go by.
     """
     try:
         answer = Answer.model_validate_json(raw or "")
     except ValidationError:
         answer = None
     hurts = answer.hurts if answer else "nothing"
-    if part := pain_part(hurts, pain):
-        return {"action": "pain", "part": part, "text": (URGENT if part in URGENT_PARTS else STOP)[ask.language]}
+    how_bad = answer.how_bad if answer else "unsaid"
+    part = pain_part(hurts, pain)
+    if sore:
+        # "A lot" or "the left one" is about the same pain, even if it does not sound like pain by itself.
+        going_on = answer and answer.action in ("swap", "add", "fewer_reps")
+        # After a question anything unclear counts as pain. After advice they may ask about something else.
+        done = answer and answer.action in (("rest", "pause", "resume", "end") if sore.asked else ("rest", "pause", "resume", "end", "answer"))
+        if hurts not in ("nothing", "other"):
+            part = hurts
+        elif part or how_bad != "unsaid" or not done:
+            part = sore.part
+        if going_on and how_bad == "unsaid":
+            how_bad = "mild"  # they want to go on, so only with what spares that part
+    if part:
+        return pain_reply(part, how_bad, sore.part if sore else None, ask.language)
     # After a change of language, words from the one before can slip in.
     if not answer or not written_in(answer.reply, ask.language):
         return None

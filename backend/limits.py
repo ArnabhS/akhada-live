@@ -7,7 +7,8 @@ import os
 import time
 from collections import defaultdict
 
-from fastapi import HTTPException, Request
+from fastapi import HTTPException
+from starlette.requests import HTTPConnection
 
 WINDOW_SECONDS = 60
 
@@ -29,14 +30,14 @@ class Limits:
         self._today = 0
         self._today_by_ip: dict[str, int] = defaultdict(int)
 
-    def client_ip(self, request: Request) -> str:
+    def client_ip(self, request: HTTPConnection) -> str:
         """The address our own proxies added. Entries further left can be faked."""
         chain = [part.strip() for part in request.headers.get("x-forwarded-for", "").split(",") if part.strip()]
         if self.proxy_hops and len(chain) >= self.proxy_hops:
             return chain[-self.proxy_hops]
         return request.client.host if request.client else "unknown"
 
-    def spend(self, request: Request, calls: int = 1) -> None:
+    def spend(self, request: HTTPConnection, calls: int = 1) -> None:
         now = time.time()
         if (window := int(now // WINDOW_SECONDS)) != self._window:
             self._window = window

@@ -35,6 +35,9 @@ is nothing to install and no account to create.
   its connection, it joins again and no rep is lost. Ask for a rematch at the end.
 - **Ghost mode.** No friend around? Race your own best 60 seconds: the ghost scores exactly when you did. Until you have a
   run of your own, you race the bot rival Chhotu Chela.
+- **Sample match, no camera needed.** "Watch a sample match" on Today plays a short match with a drawn figure. Its joint
+  positions go to the real rep counter, so the counting, form checks, umpire, Drona's correction, commentary and scorecard are
+  all live. Only finding a body in the picture is skipped. Nothing is saved.
 - **Combo.** A clean rep is worth 10 points. From the fifth in a row it is worth 20 and the
   commentator gets louder. A bad rep ends the run.
 - **Rival ladder.** Beat Chhotu Chela, Bijli Bai and Rustam in order. They are bots, and each beaten
@@ -54,7 +57,6 @@ sample numbers and says so.
 
 - **Your own exercises.** Name one, or show the app two slow reps. Sarvam-105B fills in the rules and
   Mayura translates the name and form tips.
-- **Sample mode.** Try the whole app without a camera.
 - **More game.** A gada (mace) meter that fills with clean reps and starts a power round, a daily
   challenge, and new commentator voices to unlock.
 - **Instant commentary.** Common lines prepared in advance, so they play with no wait.
@@ -189,6 +191,8 @@ name and scores are public. Typed names are checked by Sarvam. Please do not use
   backend can keep the score and the clock. Rooms are in memory, so a new version of the backend ends the duels being played.
 - **The backend decides the score of a duel.** It ignores repeated reps and ones faster than a person can move, and waits 4 seconds
   at the end for close calls. The app counts the reps, so this is for friends, and duels do not count for the tournament.
+- **The sample player is a drawn figure, not a video.** It covers all four exercises, makes its mistakes on purpose, shows nobody's
+  face and needs no download. The screen says that it stands in for the camera.
 - **A ghost race runs on the phone.** Only the facts for the commentary are sent. Your best run in a live duel becomes your
   ghost too.
 - **A duel never stops for a mistake.** The bad rep does not score, and a short tip shows on the screen.

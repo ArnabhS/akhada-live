@@ -192,7 +192,7 @@ A board of real players at `/tournament`, alongside the bot rival ladder. Code: 
     - Never queue more than one line; drop stale lines so commentary does not lag behind the body.
 - **Talking back:** Saaras transcribes the user, Sarvam-105B decides the change (swap exercise, shorten the round, rest), and the commentator says it.
 - **Third umpire:** for a borderline rep, send a text summary of the joint angles to Sarvam Prism for a valid or not-valid decision with a probability, and show it.
-- **Sample mode:** a recorded sample clip that runs through the same pipeline, so an evaluator can try everything without turning on a camera.
+- **Sample mode (built):** a drawn figure whose joint positions run through the same pipeline, at `/match?sample=1`, so an evaluator can try everything without a camera. Code: `frontend/src/tracking/sample.ts`. Never save its reps.
 
 ## Later work (build only when the user asks)
 
@@ -200,7 +200,7 @@ Check what already exists before starting an item.
 
 1. Game layer: combo, rival ladder, share card.
 2. Commentary engine with the cached phrase bank and live lines; Drona coach interventions; voice talk-back.
-3. Dynamic exercises; sample mode. (The workout diary is built.)
+3. Dynamic exercises. (Sample mode and the workout diary are built.)
 4. (Built: live two-player rooms, ghost mode and the tournament.)
 5. Third umpire with Prism; streaks and records; polish; demo video; README update; product feedback notes for Sarvam.
 

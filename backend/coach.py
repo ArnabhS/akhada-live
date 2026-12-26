@@ -216,12 +216,15 @@ def commentary_prompt(moment: Moment) -> tuple[str, str]:
             "Task: sum up the round and send the player for a short rest."
         )
     elif timed and not moment.clean:
-        facts = f"Facts: the whole match is over. The player held {exercise} for {moment.target} seconds to the end. Task: close the show and congratulate the player."
+        facts = f"Facts: the whole match is over. The player held {exercise} for {moment.target} seconds to the end. Nobody was beaten. Task: close the show and congratulate the player on holding on."
     else:
         facts = f"Facts: the whole match is over with {moment.clean} clean reps. Task: close the show and congratulate the player."
     if moment.language in ELBOW_WORDS and "elbow" in facts:
         elbow, knee = ELBOW_WORDS[moment.language]
         facts += f" The {language} word for elbow is {elbow}, and for knee {knee}. Never swap them."
+    if moment.exercise == "own":
+        # Otherwise it guesses: "bring your hands to your shoulders" for someone's squat.
+        facts += " You do not know what the exercise looks like, so name no exercise and no part of the body."
     return system, facts + _rival_facts(moment)
 
 

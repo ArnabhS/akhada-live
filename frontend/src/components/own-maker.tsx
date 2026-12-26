@@ -151,6 +151,7 @@ export function OwnMaker({ onDone, onCancel }: { onDone: (exercise: Exercise) =>
             {t(recorder.recording ? "dronaListening" : "ownSay")}
           </button>
           {notice}
+          {problem === "ownNone" && movements}
           {step === "finding" && <p className="text-center text-[1.2rem] leading-snug font-extrabold">{t("ownFinding")}</p>}
           <div className="mt-auto flex flex-col gap-2.5">
             <button type="submit" disabled={!name.trim() || step === "finding"} className={main} data-testid="own-find">

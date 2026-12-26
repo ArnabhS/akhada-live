@@ -117,6 +117,8 @@ export function Athlete({ exercise, className = "" }: { exercise: Exercise; clas
   const ref = useRef<SVGSVGElement>(null);
   const figure = figureOf(exercise);
   const wide = figure === "pushups";
+  // Low on the floor, so the empty space above is cut off.
+  const low = figure === "plank" || figure === "gluteBridge";
   useEffect(() => {
     // CSS handles the two moves seen from the front. The others run on the SVG clock.
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -125,7 +127,7 @@ export function Athlete({ exercise, className = "" }: { exercise: Exercise; clas
     }
   }, [exercise]);
   return (
-    <svg ref={ref} viewBox={wide ? "24 100 300 172" : "0 0 340 280"} aria-hidden className={className}>
+    <svg ref={ref} viewBox={wide ? "24 100 300 172" : low ? "45 125 250 150" : "0 0 340 280"} aria-hidden className={className}>
       <ellipse cx={wide ? 195 : 170} cy="252" rx={wide ? 130 : 110} ry="12" className="fill-green/20" />
       {figure === "squats" ? (
         <Squatter />

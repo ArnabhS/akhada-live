@@ -137,23 +137,25 @@ Code: `backend/diary.py`, `frontend/src/match/diary.ts`, `frontend/src/match/use
 
 ## Your own plan with Document AI (built)
 
-Code: `backend/plan.py`, `extract` in `backend/sarvam.py`, `frontend/src/match/plan.ts`, `frontend/src/app/plan/page.tsx`. Opened from Today.
+Code: `backend/plan.py`, `extract` in `backend/sarvam.py`, `frontend/src/match/plan.ts`, `frontend/src/app/plan/page.tsx`. Opened from "Choose a workout".
 
-- A photo of a workout plan becomes sets and reps of the four built-in exercises. The player checks it before it is used. Everything else is listed as not counted yet.
+- A photo of a workout plan becomes sets and reps of the exercises in the library. The player checks it before it is used. Everything else is listed as not counted yet.
 - With a plan, a match has only the exercises in it. Without one, every match has all four.
 - Drona's change from the diary also applies to a plan. Pain must never leave the painful exercise in.
 - Never store the photo. Sarvam keeps Document AI files for about 8 days: keep that note on the screen.
 
-## Dynamic exercises
+## Dynamic exercises and workouts (built)
 
-Both the user and Drona can add exercises. An exercise is data, not code: name, body part, tracked joint angle, start and end thresholds, up to three form checks chosen from a fixed list, default reps.
+Code: `frontend/src/tracking/moves.ts` (every exercise as data), `poses.ts` (their figures), `frontend/src/match/workouts.ts` (ready-made workouts), `use-own.ts`, `frontend/src/components/own-maker.tsx`, `backend/exercise.py`. All on `/plan`, "Choose a workout".
 
-- **User adds:** types or says a name (for example "lunges"). Sarvam-105B fills the definition as JSON using only supported joints and checks. Validate it; reject anything else. Mayura translates its name and form tips into the chosen language.
+An exercise is data, not code: the movement it follows, start and end thresholds, up to three form checks chosen from a fixed list, default reps. To add one to the library: `exercises.ts`, `moves.ts`, `poses.ts`, `backend/coach.py`, `plan.py`, `exercise.py` and the 11 language files.
+
+- **User adds:** types or says a name. Sarvam-105B picks one fixed choice: an exercise in the library, one of 7 movements, or a timer. Validate it; reject anything else. The name stays on the device as typed, and never goes into a commentary prompt ("own" is sent instead).
 - **Teach by doing:** the user performs 2 slow reps and the app sets the thresholds from them.
-- **Drona adds or swaps:** suggests from the definitions when the user is tired, in pain or improving. The user confirms before it changes the match.
+- **Drona adds or swaps** any library exercise when asked. For pain he still offers only squats or arm raises.
 - Push-ups are built in and counted from the side view (elbow angle, body line). Every match has all four built-in exercises, with push-ups last, unless the player uses their own plan.
-- Exercises the camera cannot judge reliably (other floor work, weights, holds) are offered as timer or manual count, and say so on screen.
-- Start with a built-in library of about 8 definitions. Save custom ones in `localStorage`.
+- Exercises the camera cannot judge reliably (other floor work, weights, holds) run on a timer, earn no points, and say so on screen.
+- The library has 14: the four built-in, six more the camera counts, and four holds. Custom ones are saved in `localStorage`. Duels use only the four. A match with a custom one is not sent to the tournament.
 
 ## Game layer
 
@@ -200,7 +202,7 @@ Check what already exists before starting an item.
 
 1. Game layer: combo, rival ladder, share card.
 2. Commentary engine with the cached phrase bank and live lines; Drona coach interventions; voice talk-back.
-3. Dynamic exercises. (Sample mode and the workout diary are built.)
+3. (Built: dynamic exercises, ready-made workouts, sample mode and the workout diary.)
 4. (Built: live two-player rooms, ghost mode and the tournament.)
 5. Third umpire with Prism; streaks and records; polish; demo video; README update; product feedback notes for Sarvam.
 

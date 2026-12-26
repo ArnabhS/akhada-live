@@ -85,7 +85,7 @@ export default function ScoresPage() {
         {last.rounds.map((round, index) => (
           <li key={index} className="flex items-baseline justify-between gap-3 py-2.5 leading-tight">
             <span className="font-bold">{nameOf(round.exercise)}</span>
-            <span className="text-muted tabular-nums">
+            <span className="shrink-0 whitespace-nowrap text-muted tabular-nums">
               {round.held ? t("nSeconds", { n: round.held }) : `${round.clean} / ${round.reps}`}
             </span>
           </li>

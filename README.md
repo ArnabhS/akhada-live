@@ -13,7 +13,7 @@ is nothing to install and no account to create.
 ## What works
 
 - **Rep counting and form checks** for squats, jumping jacks, arm raises and push-ups, from the camera.
-  A match has all four. For push-ups, put the phone low, at your side.
+  A usual match has all four. For push-ups, put the phone low, at your side.
 - **A demo before every exercise.** The figure shows the move while the commentator explains it.
   Then you practise with it: Continue unlocks once a rep has the right form, and a wrong rep tells
   you what to fix. Practice reps are not counted. Skip any demo, or turn them off before a match.
@@ -27,9 +27,15 @@ is nothing to install and no account to create.
 - **Workout diary.** After a match, say how it went in up to 30 seconds, or type it. Sarvam Dictate writes a tidy note
   that you can edit or delete. Drona reads it and offers one change to the next match: easier, harder, another exercise
   instead of one you disliked, or only what is safe if something hurt. You say yes or no, and can undo it.
+- **Ready-made workouts.** Six short ones on the "Choose a workout" page: Akhada classics, Easy start, Strong legs, Desk break, Quick
+  sweat, and Arms and core. Change the sets and reps, or put one together yourself from 14 exercises. The camera also counts lunges,
+  knee raises, side leg raises, toe touches, side bends and arm curls. Plank, wall sit, glute bridge and tree pose run on a timer
+  and earn no points, because the camera cannot judge them well.
+- **Your own exercise.** Type or say its name. Sarvam-105B works out which movement the camera should count. Then teach it
+  with 2 slow reps, and later reps are checked against yours. If the camera cannot count it, it runs on a timer.
 - **Your own plan.** Take a photo of a coach's sheet, a notebook page or a printout. Sarvam Document AI reads the
   exercises, sets and reps, in English or an Indian language. You check and change them, pick a day if it is a weekly plan,
-  and then play it. It lists what the camera cannot count yet, such as planks.
+  and then play it. It lists what the app does not know yet.
 - **Dangal, live duels with a friend.** Pick an exercise and send the link. Once you both stand in view, a 60-second race
   starts by itself. Only clean reps score, and one commentator calls both of you, each in your own language. If a phone loses
   its connection, it joins again and no rep is lost. Ask for a rematch at the end.
@@ -55,8 +61,6 @@ is nothing to install and no account to create.
 None of this is built yet. Where the app already has a place for it, it says "Coming soon" or shows
 sample numbers and says so.
 
-- **Your own exercises.** Name one, or show the app two slow reps. Sarvam-105B fills in the rules and
-  Mayura translates the name and form tips.
 - **More game.** A gada (mace) meter that fills with clean reps and starts a power round, a daily
   challenge, and new commentator voices to unlock.
 - **Instant commentary.** Common lines prepared in advance, so they play with no wait.
@@ -65,14 +69,14 @@ sample numbers and says so.
 
 | Product | Model | Used for |
 | --- | --- | --- |
-| Sarvam-105B | `sarvam-105b` | Writes each commentary line, in matches and live duels. Works out what the player asks Drona for, picks one allowed change and writes the answer. Picks the change to offer from a diary note. Works out which exercise a name in a photographed plan means. Also invents the tournament names |
+| Sarvam-105B | `sarvam-105b` | Writes each commentary line, in matches and live duels. Works out what the player asks Drona for, picks one allowed change and writes the answer. Picks the change to offer from a diary note. Works out which exercise a name in a photographed plan means, and how to count an exercise the player names. Also invents the tournament names |
 | Bulbul | `bulbul:v4-flash` | Speaks the commentary and Drona's answers, with one voice per language |
 | Sarvam Prism | `sarvam-prism` | Third umpire: is a borderline rep clean, and how sure. Checks what the player tells Drona, and each diary note, for pain or dizziness. It also checks tournament names for abuse |
-| Saaras | `saaras:v4` | Hears the player talk to Drona, in mixed language too ("my knee hurts", "make it shorter") |
+| Saaras | `saaras:v4` | Hears the player talk to Drona, in mixed language too ("my knee hurts", "make it shorter"), and say the name of their own exercise |
 | Sarvam Dictate | `dictate-v1` | Turns what the player says after a match into a tidy diary note, in the language they spoke |
 | Document AI | `sarvam-vision-v1` | Reads the exercises, sets and reps from a photo of the player's own workout plan |
 | Token Factory | `/v2` API | Serves Sarvam-105B and Sarvam Prism: every commentary line, Drona's decisions and the third umpire run through it |
-| Mayura | `mayura:v1` | Backup commentator: if Sarvam-105B fails or takes over 6 seconds, Mayura puts a plain English line into the player's language, in all 10 Indian languages. Planned: the name and form tips of exercises the player adds |
+| Mayura | `mayura:v1` | Backup commentator: if Sarvam-105B fails or takes over 6 seconds, Mayura puts a plain English line into the player's language, in all 10 Indian languages |
 
 Languages: Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia
 and English.
@@ -111,6 +115,7 @@ nginx forwards `/api` to the backend, so the browser sees one address.
 | `POST /api/diary/advice` | The one change to offer for the next match |
 | `WS /api/duel` | A live duel: the room, both scores and the commentary lines |
 | `POST /api/plan` | The exercises on a photo of a workout plan |
+| `POST /api/exercise` | How to count an exercise the player names: one fixed choice, never text |
 | `POST /api/tournament` | The board, with the player's own place |
 | `POST /api/tournament/name` | A ready-made name |
 | `POST /api/tournament/join`, `/leave` | Joins or changes the name; deletes the name and scores |
@@ -148,7 +153,7 @@ The look is the Mitti (akhada clay) theme. The screens it follows and its colour
 Camera video is handled on the device and is never uploaded or saved. About your movement, the backend
 receives only numbers and fixed names, such as "squats, rep 7, knees".
 
-The microphone is on only while Drona listens, for at most 10 seconds, or while you record a diary note, for at most 30. The clip goes through our backend to Sarvam, which turns it
+The microphone is on only while Drona listens, for at most 10 seconds, or while you record a diary note, for at most 30, or the name of an exercise, for at most 6. The clip goes through our backend to Sarvam, which turns it
 into text. We never save the clip. The text stays in the backend's memory for a while, so a follow-up question makes sense, and is
 never written to a database.
 
@@ -156,10 +161,14 @@ If you add your own plan, the photo goes through our backend to Sarvam to be rea
 keeps Document AI files for about 8 days, and we found no way to delete them sooner, so cover names and health details first. The app
 makes the photo smaller and removes hidden details such as the location before sending it.
 
+If you make your own exercise, its name goes once through our backend to Sarvam to work out the movement. If you say the name, the clip is
+handled like any other voice clip. The name and what the app learned from your 2 reps stay on your device. The commentator is only told
+that it is your own exercise.
+
 In a live duel, your phone sends the exercise, each rep's number, and whether it was clean. Video is never sent. Your friend sees your
 clean reps and a ready-made name. Rooms are kept in the backend's memory only, and are gone soon after the duel.
 
-Matches, best runs, settings, diary notes and your plan are kept in the browser. Each time you save a note, its text goes once through our backend to
+Matches, best runs, settings, diary notes, your workout and your own exercises are kept in the browser. Each time you save a note, its text goes once through our backend to
 Sarvam, which picks the change to offer. If you spoke the note, the words before tidying go with it. We do not save either.
 Deleting a note removes it from your device.
 
@@ -197,7 +206,19 @@ name and scores are public. Typed names are checked by Sarvam. Please do not use
   ghost too.
 - **A duel never stops for a mistake.** The bad rep does not score, and a short tip shows on the screen.
 - **A plan is checked by the player before it is used.** Reading a photo can go wrong, so nothing changes until they tap "Play this
-  plan". A match holds up to 8 sets of 3 to 25 reps. Push-ups come last, so the phone moves only once.
+  plan". A match holds up to 8 sets of 3 to 25 reps, or holds of 10 to 60 seconds. Floor exercises come last, so the phone moves only once.
+- **The camera counts only big, simple movements.** Studies of phone body tracking found errors of about
+  [5 to 11 degrees](https://www.researchsquare.com/article/rs-11822923/v1) at the hip, knee and trunk, and more when
+  [part of the body is hidden or the pose is unusual](https://www.mdpi.com/1424-8220/24/1/206/html). So holds and
+  most floor moves run on a timer. Form tips for the [lunge](https://www.acefitness.org/resources/everyone/exercise-library/94/forward-lunge/) and
+  [glute bridge](https://www.acefitness.org/resources/everyone/exercise-library/49/glute-bridge/) follow the American Council on Exercise.
+- **The new exercises are not yet tested on people.** Each is tested with a figure that moves the right way and the wrong way.
+  The limits may need changing after real use.
+- **An own exercise must match one of 7 movements,** such as bending the knees or lifting the arms. Sarvam-105B only picks from that
+  list, and the player sees the choice and can change it. The full range comes from the player's 2 reps, less 8% for a tired rep. Its name is not
+  translated: it stays as the player wrote it. The only form check is whether the rep goes far enough.
+- **A match with an own exercise does not count for the tournament,** because the player sets how hard it is. Holds are left out of the
+  score. Duels keep the four original exercises.
 - **Exercise names are matched one at a time.** Given a whole list, Sarvam-105B lost its place and gave answers to the wrong names.
   Common names, such as baithak and dand, come from a fixed list.
 - **A diary note shapes only the next match.** After that, a new note is needed.

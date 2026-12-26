@@ -12,7 +12,7 @@ from .languages import LANGUAGES, LanguageCode
 
 # The same lists as in frontend/src/tracking/exercises.ts. Duels and the usual match have only the built-in four.
 BuiltIn = Literal["squats", "jumpingJacks", "armRaises", "pushups"]
-Counted = Literal[BuiltIn, "lunges", "kneeRaises", "sideLegRaises", "toeTouches", "sideBends", "curls"]
+Counted = Literal[BuiltIn, "shoulderCircles", "lunges", "kneeRaises", "sideLegRaises", "toeTouches", "sideBends", "curls"]
 # Holds the camera cannot judge. They run on a timer, so their reps are seconds.
 Timed = Literal["plank", "wallSit", "gluteBridge", "treePose"]
 Exercise = Literal[Counted, Timed]
@@ -20,7 +20,7 @@ Exercise = Literal[Counted, Timed]
 Played = Literal[Exercise, "own"]
 Check = Literal[
     "depth", "back", "knees", "hands", "feet", "height", "elbows", "chest", "hips",
-    "lungeDeep", "kneeHigh", "legHigh", "reachLow", "legsStraight", "tall", "bendMore", "curlFull", "fullRange",
+    "lungeDeep", "kneeHigh", "legHigh", "reachLow", "legsStraight", "tall", "bendMore", "curlFull", "fullRange", "elbowsUp", "handsOnShoulders",
 ]
 
 EXERCISES: dict[str, str] = {
@@ -28,6 +28,7 @@ EXERCISES: dict[str, str] = {
     "jumpingJacks": "jumping jacks",
     "armRaises": "overhead arm raises",
     "pushups": "push-ups",
+    "shoulderCircles": "shoulder circles",
     "lunges": "lunges",
     "kneeRaises": "standing knee raises",
     "sideLegRaises": "standing side leg raises",
@@ -53,6 +54,7 @@ HOW_TO: dict[str, str] = {
     "jumpingJacks": "jump the feet wide while swinging both hands above the head, then jump back with the arms down",
     "armRaises": "stand tall, lift both straight arms until they point up, then lower them slowly",
     "pushups": "both hands on the floor, body straight, bend the elbows to go down, then push up",
+    "shoulderCircles": "put the hands on the shoulders with the arms folded, and turn both elbows in big, slow circles: forward, up, back and down",
     "lunges": "stand tall, take a big step forward, lower the hips straight down until the front thigh is level with the floor, then push back up",
     "kneeRaises": "stand tall, lift one knee to hip height, put it down, then lift the other",
     "sideLegRaises": "stand tall with the hands on the hips, lift one straight leg out to the side, then lower it slowly",
@@ -75,6 +77,8 @@ FAULTS: dict[str, str] = {
     "elbows": "elbows were bent",
     "chest": "the elbows did not bend enough, so the chest stayed too high",
     "hips": "hips were out of line, the body must stay straight from shoulders to knees",
+    "elbowsUp": "the circle was too small, the elbows did not come up high enough",
+    "handsOnShoulders": "the hands left the shoulders",
     "lungeDeep": "did not lower the hips far enough in the lunge",
     "kneeHigh": "the knee did not come up to hip height",
     "legHigh": "the leg did not go far enough out to the side",
@@ -144,7 +148,7 @@ class Moment(BaseModel):
 class CloseCall(BaseModel):
     exercise: Played
     rep: int = Field(ge=1, le=100)
-    check: Literal["depth", "hands", "height", "chest", "lungeDeep", "kneeHigh", "legHigh", "reachLow", "bendMore", "curlFull", "fullRange"]
+    check: Literal["depth", "hands", "height", "chest", "lungeDeep", "kneeHigh", "legHigh", "reachLow", "bendMore", "curlFull", "fullRange", "elbowsUp"]
     measured: int = Field(ge=0, le=180)
     standard: int = Field(ge=0, le=180)
 
@@ -153,13 +157,16 @@ def commentary_prompt(moment: Moment) -> tuple[str, str]:
     language = LANGUAGES[moment.language].name
     system = " ".join(
         [
-            f"You are a much-loved local cricket commentator calling a home workout live in {language}.",
+            # Demos and corrections are Drona's, in his own voice.
+            f"You are Drona, the player's fitness coach, speaking {language}: calm, steady and sure of yourself, like an experienced trainer."
+            if moment.demo
+            else f"You are a much-loved local cricket commentator calling a home workout live in {language}.",
             f"Say {'two short, simple sentences, at most 28 words' if moment.demo else 'exactly one short line, at most 16 words'}, "
             f"in everyday spoken {language} in its native script.",
             "Think in the language; do not translate from English. Everyday English gym words are fine.",
             "Shout with joy, as if the crowd is on its feet. Vary how you begin."
             if moment.on_fire
-            else "Sound warm and clear, like a patient coach."
+            else "Give plain, firm instructions. No excitement, no exclamation marks, no filler words such as 'hey' or 'wow'."
             if moment.demo
             else "Sound excited, in short bursts, and vary how you begin.",
             "Speak to the player as 'you'. Never call them by a name, a nickname, 'mate', 'dear' or any word for their looks, "
@@ -231,7 +238,7 @@ def commentary_prompt(moment: Moment) -> tuple[str, str]:
 def names_wrong_joint(moment: Moment, line: str) -> bool:
     """A push-up or arm raise tip that never says elbow, in a language where the model says knee instead."""
     stem = ELBOW_STEMS.get(moment.language)
-    about_elbows = moment.faults[:1] in (["elbows"], ["chest"]) or (moment.demo and moment.exercise == "pushups" and not moment.faults)
+    about_elbows = moment.faults[:1] in (["elbows"], ["chest"], ["elbowsUp"]) or (moment.demo and moment.exercise in ("pushups", "shoulderCircles") and not moment.faults)
     return bool(stem and about_elbows and stem not in line)
 
 
@@ -242,6 +249,7 @@ BACKUP_HOW_TO: dict[str, str] = {
     "jumpingJacks": "Jump and spread your feet. Raise both hands above your head. Then jump back.",
     "armRaises": "Stand straight. Raise both arms above your head. Then lower them slowly.",
     "pushups": "Put your hands on the floor. Keep your body straight. Bend your elbows and go down. Then push up.",
+    "shoulderCircles": "Put your hands on your shoulders. Turn your arms in big, slow circles.",
     "lunges": "Take a big step forward. Bend your knees and lower your hips. Then stand up.",
     "kneeRaises": "Stand straight. Lift one knee up to your hip. Put it down. Then lift the other knee.",
     "sideLegRaises": "Stand straight. Lift one leg out to the side. Then lower it slowly.",
@@ -264,6 +272,8 @@ BACKUP_TIPS: dict[str, str] = {
     "elbows": "Keep your elbows straight.",
     "chest": "Bend your elbows more and go lower.",
     "hips": "Keep your back and hips in a straight line.",
+    "elbowsUp": "Make bigger circles with your arms.",
+    "handsOnShoulders": "Keep your hands on your shoulders.",
     "lungeDeep": "Lower your hips more.",
     "kneeHigh": "Lift your knee higher.",
     "legHigh": "Lift your leg higher to the side.",
@@ -425,6 +435,7 @@ def umpire_question(call: CloseCall) -> dict[str, str]:
         "legHigh": f"The leg went out to the side by {degrees}",
         "reachLow": f"The body bent forward by {degrees}",
         "bendMore": f"The body bent to the side by {degrees}",
+        "elbowsUp": f"In the shoulder circle the elbows rose to {degrees}",
         "fullRange": f"The joint reached {call.measured} degrees. The player's own full reps reach {call.standard} degrees.",
     }[call.check]
     return {

@@ -42,6 +42,7 @@ KNOWN: dict[str, Exercise] = {
         "jumpingJacks": "jumping jack, jumping jacks, star jump, star jumps, जंपिंग जैक, जम्पिंग जैक, জাম্পিং জ্যাক, ஜம்பிங் ஜாக், "
         "జంపింగ్ జాక్స్, జంపింగ్ జాక్, જમ્પિંગ જેક, ಜಂಪಿಂಗ್ ಜಾಕ್, ജമ്പിംഗ് ജാക്ക്, ਜੰਪਿੰਗ ਜੈਕ, ଜମ୍ପିଂ ଜ୍ୟାକ୍",
         "armRaises": "arm raise, arm raises, overhead arm raise, overhead arm raises",
+        "shoulderCircles": "shoulder circles, shoulder circle, shoulder rolls, shoulder roll, elbow circles, shoulder rotations, shoulder rotation",
         "lunges": "lunge, lunges, forward lunge, forward lunges, reverse lunge, reverse lunges, walking lunges, alternating lunges, लंज, लंजेस",
         "kneeRaises": "high knees, knee raise, knee raises, standing knee raises, march in place, marching in place",
         "sideLegRaises": "standing side leg raise, standing side leg raises, standing hip abduction",
@@ -65,6 +66,7 @@ squats: squatting with no weight.
 pushups: push-ups on the floor.
 jumpingJacks: jumping jacks or star jumps.
 armRaises: raising both arms straight above the head, with no weight.
+shoulderCircles: shoulder circles or rolls, or elbow circles with the hands on the shoulders.
 lunges: forward, backward or walking lunges with no weight.
 kneeRaises: standing knee raises, high knees or marching on the spot.
 sideLegRaises: standing, lifting a leg out to the side.

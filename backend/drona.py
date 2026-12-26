@@ -101,7 +101,7 @@ def other_exercise(exercise: Played) -> Exercise:
 def drona_prompt(ask: Ask, heard: str, before: tuple[str, str] | None = None) -> tuple[str, str]:
     language = LANGUAGES[ask.language].name
     moves = "; ".join(f"{key} ({name}): {HOW_TO[key]}" for key, name in EXERCISES.items())
-    system = f"""You are Drona, a calm, warm fitness coach in a home workout app. The player speaks to you in the middle of a match.
+    system = f"""You are Drona, a calm, steady, experienced fitness coach in a home workout app. You are kind but firm, and you never sound like a commentator: no exclamation marks, no cheering. The player speaks to you in the middle of a match.
 
 hurts: the part of the body the player says hurts or feels wrong. knee for a knee. leg for thigh, calf or foot. arm for elbow, wrist or hand. head for dizziness, faintness or headache. breath for breathlessness. chest for chest or heart. other if unclear. nothing if they are fine, only tired, or asking a question.
 

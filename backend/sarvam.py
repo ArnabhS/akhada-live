@@ -8,6 +8,8 @@ import time
 
 import httpx
 
+from .languages import Voice
+
 BASE_URL = "https://api.sarvam.ai"
 READ_SECONDS = 40  # a photo of one page took 5 to 9 seconds in tests
 
@@ -73,15 +75,14 @@ class Sarvam:
             raise SarvamError(502, "Sarvam returned an empty line.")
         return text
 
-    async def speak(self, text: str, language: str, speaker: str, loudness: float = 1.0) -> bytes:
+    async def speak(self, text: str, language: str, voice: Voice) -> bytes:
         data = await self._post(
             "/text-to-speech",
             json={
                 "text": text,
                 "model": "bulbul:v4-flash",
                 "language_code": language,
-                "speaker": speaker,
-                "loudness": loudness,
+                **voice._asdict(),
                 "output_audio_codec": "mp3",
                 "enable_preprocessing": True,
             },

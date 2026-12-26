@@ -13,7 +13,8 @@ const SILENCE =
 
 const now = () => Date.now();
 
-export type Line = { text: string; language: LanguageCode };
+/** `coach` is a line said by Drona, not the commentator. */
+export type Line = { text: string; language: LanguageCode; coach: boolean };
 
 /** Calls the match live. Holds one line at a time and drops what it cannot keep up with. */
 export function useCommentator(language: LanguageCode) {
@@ -58,15 +59,15 @@ export function useCommentator(language: LanguageCode) {
   /** `urgent` lines replace the current one. Others are dropped if someone is talking. */
   async function say(moment: Omit<Moment, "language">, urgent = false) {
     if (!urgent && (busyRef.current || now() < freeAtRef.current)) return;
-    await present((signal) => writeLine({ ...moment, language }, signal));
+    await present((signal) => writeLine({ ...moment, language }, signal), !!moment.demo);
   }
 
   /** Says a line that is already written. Resolves once the voice starts, or cannot. */
-  async function reply(ready: { id: string; text: string }) {
-    await present(async () => ready);
+  async function reply(ready: { id: string; text: string }, coach = false) {
+    await present(async () => ready, coach);
   }
 
-  async function present(write: (signal: AbortSignal) => Promise<{ id: string; text: string }>) {
+  async function present(write: (signal: AbortSignal) => Promise<{ id: string; text: string }>, coach: boolean) {
     stop();
     busyRef.current = true;
     const request = new AbortController();
@@ -76,7 +77,7 @@ export function useCommentator(language: LanguageCode) {
       const { id, text } = await write(request.signal);
       if (request.signal.aborted) return;
       // Show the words straight away and let the voice follow.
-      setLine({ text, language });
+      setLine({ text, language, coach });
       setFailed(false);
       if (mutedRef.current) return finishLine();
 

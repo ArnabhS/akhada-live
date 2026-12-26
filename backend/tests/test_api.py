@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.coach import BACKUP_HOW_TO, BACKUP_TIPS, EXERCISES, FAULTS, FIXED_BACKUP, HOW_TO, Check
-from backend.languages import LANGUAGES
+from backend.languages import DRONA, LANGUAGES
 from backend.main import create_app
 from backend.sarvam import Sarvam
 
@@ -493,3 +493,19 @@ def test_every_exercise_has_words_for_its_demo(exercise):
 
 def test_every_fault_has_a_tip():
     assert set(Check.__args__) == set(FAULTS) == set(BACKUP_TIPS)
+
+
+def test_drona_and_the_commentator_have_different_voices(sent):
+    client = make_client(sent)
+
+    def voice(**moment):
+        sent.clear()
+        client.get(f"/api/speech/{client.post('/api/commentary', json={**REP, **moment}).json()['id']}")
+        return json.loads(sent[-1].content)
+
+    commentator, coach = voice(), voice(kind="start", demo=True)
+    assert coach["speaker"] == DRONA.speaker and coach["speaker"] != commentator["speaker"]
+    assert coach["pitch"] < commentator["pitch"] and coach["pace"] < commentator["pace"]
+    # The same man in every language, and never one of the commentators.
+    assert voice(kind="start", demo=True, language="ta-IN")["speaker"] == DRONA.speaker
+    assert DRONA.speaker not in {language.speaker for language in LANGUAGES.values()}

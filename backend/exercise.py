@@ -26,7 +26,7 @@ standing: true if it is done on the feet, false if it is done sitting, lying, kn
 kind: exactly one of these.
 
 First, if it is really the same exercise as one of these, choose it:
-squats (plain squats or baithak; sumo, jump and weighted squats are kneeBend), jumpingJacks, armRaises (both arms straight up above the head), pushups (on the floor), lunges, kneeRaises (standing, or high knees), sideLegRaises (standing), toeTouches (standing), sideBends (standing), curls (arm curls), plank (a held plank, not a side plank), wallSit, gluteBridge, treePose (one foot resting on the other leg; tadasana, the mountain pose, is timed).
+squats (plain squats or baithak; sumo, jump and weighted squats are kneeBend), jumpingJacks, armRaises (both arms straight up above the head), pushups (on the floor), shoulderCircles (hands on the shoulders, elbows turning, or shoulder rolls), lunges, kneeRaises (standing, or high knees), sideLegRaises (standing), toeTouches (standing), sideBends (standing), curls (arm curls), plank (a held plank, not a side plank), wallSit, gluteBridge, treePose (one foot resting on the other leg; tadasana, the mountain pose, is timed).
 
 Otherwise, if it is done standing and repeats one big movement, choose that movement:
 kneeBend: the knees bend and straighten, such as sumo squats, jump squats or getting up from a chair.

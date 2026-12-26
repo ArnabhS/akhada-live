@@ -72,7 +72,7 @@ export function DronaPanel({
       lastHeardRef.current = id;
       setGoIn(GO_SECONDS);
       setView({ step: "answer", heard: text, decision, spoken: false });
-      await commentator.reply(decision);
+      await commentator.reply(decision, true);
       if (!request.signal.aborted) setView({ step: "answer", heard: text, decision, spoken: true });
     } catch {
       if (!request.signal.aborted) setView({ step: "trouble", message: "dronaFailed" });

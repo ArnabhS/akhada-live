@@ -25,7 +25,7 @@ export function CommentaryCard({
   const VoiceIcon = muted ? VolumeX : Volume2;
   return (
     <NoteCard
-      title={t("commentary")}
+      title={t(line?.coach ? "dronaSays" : "commentary")}
       className="relative min-h-33"
       extra={
         <>

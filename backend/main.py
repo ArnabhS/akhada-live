@@ -15,6 +15,9 @@ from pymongo.errors import PyMongoError
 from .coach import CloseCall, Moment, backup_line, commentary_prompt, fixed_backup, names_wrong_joint, umpire_question
 from .diary import CONTEXT, MAX_NOTE, RULES, SYSTEM, Note, choose, note_question
 from .diary import FORMAT as DIARY_FORMAT
+from .exercise import FORMAT as EXERCISE_FORMAT
+from .exercise import SYSTEM as EXERCISE_SYSTEM
+from .exercise import Named, how_to_count, known_exercise
 from .drona import FORMAT, Ask, decide, drona_prompt, pain_question
 from .duel import Duels, Times
 from .languages import LANGUAGES, LanguageCode
@@ -272,6 +275,17 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
         plan_limits.spend(request)
         _, photo = await read_body(request, MAX_PHOTO_BYTES, "image/jpeg", calls=3)
         return {"items": await read_plan(photo, request)}
+
+    @app.post("/api/exercise")
+    async def exercise(named: Named, request: Request) -> dict[str, str]:
+        """How to count an exercise the player names. Only a fixed choice comes back, never text."""
+        if found := known_exercise(named.name):
+            return {"kind": found}
+        for _ in range(2):
+            limits.spend(request)
+            if kind := how_to_count(await in_time(client.chat(EXERCISE_SYSTEM, f'The name: """{named.name}"""', EXERCISE_FORMAT))):
+                return {"kind": kind}
+        raise HTTPException(502, "That exercise could not be looked up.")
 
     @app.post("/api/umpire")
     async def umpire(call: CloseCall, request: Request) -> dict[str, bool | int]:

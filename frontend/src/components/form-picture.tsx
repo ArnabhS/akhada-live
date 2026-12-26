@@ -1,4 +1,7 @@
-import type { Check } from "@/tracking/exercises";
+import type { Check, Exercise } from "@/tracking/exercises";
+import { FAULT_POSES } from "@/tracking/poses";
+import { Athlete } from "./athlete";
+import { Figure } from "./posed-figure";
 
 type Point = [x: number, y: number];
 /** Ink is the part that does not change, red the fault, green the correct position. */
@@ -8,7 +11,21 @@ const TORSO = "M180 100V200M148 205H212";
 const ARMS_DOWN = "M180 120L110 168M180 120L250 168";
 const FRONT_HEAD: Point = [180, 62];
 
-const PICTURES: Record<Check, Picture> = {
+const PICTURES: Partial<Record<Check, Picture>> = {
+  tall: {
+    ink: "M150 205L140 355M210 205L220 355M150 205H210",
+    bad: "M180 200L250 118",
+    good: "M180 200V100",
+    badHead: [274, 88],
+    goodHead: [180, 62],
+  },
+  legsStraight: {
+    ink: "M150 355H188",
+    bad: "M156 350L214 292L140 224L232 206L240 290",
+    good: "M156 350L150 280L132 204L226 226L228 320",
+    badHead: [266, 196],
+    goodHead: [258, 246],
+  },
   knees: {
     head: FRONT_HEAD,
     ink: TORSO + ARMS_DOWN,
@@ -71,8 +88,24 @@ const PICTURES: Record<Check, Picture> = {
 };
 
 /** The fault in red fading into the correct position in green. */
-export function FormPicture({ check, className }: { check: Check; className?: string }) {
-  const { head, ink, bad, good, badHead, goodHead, arrows } = PICTURES[check];
+export function FormPicture({ check, exercise, className }: { check: Check; exercise: Exercise; className?: string }) {
+  const poses = FAULT_POSES[check];
+  if (poses) {
+    return (
+      <svg viewBox="0 0 340 280" aria-hidden className={className}>
+        <g className="bad">
+          <Figure poses={[poses.bad]} color="clay" />
+        </g>
+        <g className="good">
+          <Figure poses={[poses.good]} color="green" />
+        </g>
+      </svg>
+    );
+  }
+  const picture = PICTURES[check];
+  // One of the player's own: the figure shows the whole movement.
+  if (!picture) return <Athlete exercise={exercise} className={className} />;
+  const { head, ink, bad, good, badHead, goodHead, arrows } = picture;
   return (
     <svg viewBox="30 0 300 370" aria-hidden className={className} strokeLinecap="round" strokeLinejoin="round">
       <path d={ink} className="fill-none stroke-ink" strokeWidth="18" />

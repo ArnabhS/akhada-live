@@ -13,7 +13,7 @@ RULES = (
     "sentences. Always keep every mention of pain, injury, dizziness, feeling unwell or a body part, even a small one. "
     "Add nothing."
 )
-CONTEXT = "The speaker has just finished a home workout with reps of squats, jumping jacks, arm raises and push-ups."
+CONTEXT = "The speaker has just finished a home workout with exercises such as squats, jumping jacks, arm raises, push-ups, lunges or a plank."
 
 MAX_NOTE = 600
 Feeling = Literal["easier", "same", "harder", "swap"]

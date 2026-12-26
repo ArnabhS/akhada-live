@@ -1,5 +1,4 @@
-import type { Exercise } from "./exercises";
-import { mainJoint, POINTS, type Landmark } from "./rep-counter";
+import { mainJoint, POINTS, type Counted, type Landmark } from "./rep-counter";
 import { METRE } from "./sample";
 
 const BONES = [
@@ -21,7 +20,7 @@ export function drawBody(
   canvas: HTMLCanvasElement,
   video: Picture,
   points: Landmark[] | undefined,
-  exercise: Exercise,
+  exercise: Counted,
   angleAt: (side: 0 | 1) => number,
   sample = false,
 ) {
@@ -92,7 +91,7 @@ export function drawBody(
 }
 
 /** The pehelwan from the exercise demos, in the pose of the sample player. `metre` is in pixels. */
-function drawPlayer(context: CanvasRenderingContext2D, place: (index: number) => { x: number; y: number }, metre: number, exercise: Exercise) {
+function drawPlayer(context: CanvasRenderingContext2D, place: (index: number) => { x: number; y: number }, metre: number, exercise: Counted) {
   const middle = (part: keyof typeof POINTS) => {
     const [a, b] = POINTS[part].map(place);
     return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };

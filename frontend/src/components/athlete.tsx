@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import type { Exercise } from "@/tracking/exercises";
+import { figureOf } from "@/tracking/moves";
+import { PosedFigure } from "./posed-figure";
 
 type Point = [x: number, y: number];
 
@@ -113,6 +115,8 @@ function FrontFigure({ jumping }: { jumping: boolean }) {
 /** The pehelwan showing the move. */
 export function Athlete({ exercise, className = "" }: { exercise: Exercise; className?: string }) {
   const ref = useRef<SVGSVGElement>(null);
+  const figure = figureOf(exercise);
+  const wide = figure === "pushups";
   useEffect(() => {
     // CSS handles the two moves seen from the front. The others run on the SVG clock.
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -121,9 +125,17 @@ export function Athlete({ exercise, className = "" }: { exercise: Exercise; clas
     }
   }, [exercise]);
   return (
-    <svg ref={ref} viewBox={exercise === "pushups" ? "24 100 300 172" : "0 0 340 280"} aria-hidden className={className}>
-      <ellipse cx={exercise === "pushups" ? 195 : 170} cy="252" rx={exercise === "pushups" ? 130 : 110} ry="12" className="fill-green/20" />
-      {exercise === "squats" ? <Squatter /> : exercise === "pushups" ? <Pusher /> : <FrontFigure jumping={exercise === "jumpingJacks"} />}
+    <svg ref={ref} viewBox={wide ? "24 100 300 172" : "0 0 340 280"} aria-hidden className={className}>
+      <ellipse cx={wide ? 195 : 170} cy="252" rx={wide ? 130 : 110} ry="12" className="fill-green/20" />
+      {figure === "squats" ? (
+        <Squatter />
+      ) : figure === "pushups" ? (
+        <Pusher />
+      ) : figure === "jumpingJacks" || figure === "armRaises" ? (
+        <FrontFigure jumping={figure === "jumpingJacks"} />
+      ) : (
+        <PosedFigure key={figure} exercise={figure} />
+      )}
     </svg>
   );
 }

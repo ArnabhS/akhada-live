@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { ApiError, joinTournament, leaveTournament, sendScore } from "@/lib/api";
 import { readSetting, subscribeToSettings, writeSetting } from "@/lib/storage";
-import { parseEntry, toScore, unsent, type Entry } from "./tournament";
+import { fitsBoard, parseEntry, toScore, unsent, type Entry } from "./tournament";
 import { currentMatches } from "./use-matches";
 
 const DEVICE_KEY = "akhada.device";
@@ -65,7 +65,7 @@ async function handIn() {
   if (!device || !entry) return;
   for (const match of unsent(currentMatches(), entry)) {
     try {
-      await sendScore(device, toScore(match));
+      if (fitsBoard(match)) await sendScore(device, toScore(match));
     } catch (error) {
       // Refused for good: move on. Anything else is tried again the next time.
       if (!(error instanceof ApiError && [409, 422].includes(error.status))) return;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useLanguage } from "@/components/language-provider";
-import { cleanPercent, matchPoints, totalClean, type Match } from "@/match/history";
+import { cleanPercent, matchPoints, totalClean, totalHeld, totalReps, type Match } from "@/match/history";
 
 const RING = 2 * Math.PI * 70;
 const CONFETTI = [
@@ -17,6 +17,16 @@ export function ScoreCard({ match, previous, won }: { match: Match; previous?: M
   const { t } = useLanguage();
   const percent = cleanPercent(match);
   const change = previous ? totalClean(match) - totalClean(previous) : 0;
+  // Only holds: there are no reps to judge, just the time.
+  if (!totalReps(match) && totalHeld(match)) {
+    return (
+      <section className="flex min-h-[170px] flex-col items-center justify-center rounded-[28px] bg-panel px-4 text-center">
+        <p className="score text-[5rem] text-green">{totalHeld(match)}</p>
+        <p className="leading-tight font-extrabold">{t("secondsHeld")}</p>
+        <p className="mt-2 text-sm leading-snug text-muted">{t("timerNote")}</p>
+      </section>
+    );
+  }
   return (
     <section className="relative flex min-h-[210px] items-center justify-center gap-6 overflow-hidden rounded-[28px] bg-panel px-4">
       <svg viewBox="0 0 160 160" role="img" aria-label={`${t("cleanForm")}: ${percent}%`} className="w-40 min-w-0 shrink">

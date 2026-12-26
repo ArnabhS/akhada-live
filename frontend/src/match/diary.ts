@@ -1,4 +1,5 @@
-import type { Exercise } from "../tracking/exercises.ts";
+import { isLibrary, type LibraryExercise } from "../tracking/exercises.ts";
+import { isTimed } from "../tracking/moves.ts";
 import { otherExercise, safeExercise, type Part } from "./changes.ts";
 import { nextRounds, type Match, type Round } from "./history.ts";
 import { planToRounds, type PlanItem } from "./plan.ts";
@@ -6,7 +7,7 @@ import { planToRounds, type PlanItem } from "./plan.ts";
 /** What Drona makes of a note. `avoid` is for pain. */
 export type Advice =
   | { change: "easier" | "same" | "harder" }
-  | { change: "swap"; exercise: Exercise }
+  | { change: "swap"; exercise: LibraryExercise }
   | { change: "avoid"; part: Part };
 
 /**
@@ -18,15 +19,15 @@ export type Note = { at: string; text: string; raw?: string; advice?: Advice; an
 export const MAX_NOTE = 600;
 const MAX_NOTES = 60;
 const MOST_REPS = 25;
+const MOST_SECONDS = 60;
 
-const EXERCISES: Exercise[] = ["squats", "jumpingJacks", "armRaises", "pushups"];
 const PARTS: Part[] = ["knee", "leg", "ankle", "hip", "back", "shoulder", "arm", "neck", "chest", "breath", "head", "other"];
 
 /** Checks advice from the server or from storage. Anything unexpected becomes undefined. */
 export function toAdvice(value: unknown): Advice | undefined {
   const { change, exercise, part } = (value ?? {}) as Record<string, unknown>;
   if (change === "easier" || change === "same" || change === "harder") return { change };
-  if (change === "swap" && EXERCISES.includes(exercise as Exercise)) return { change, exercise: exercise as Exercise };
+  if (change === "swap" && isLibrary(exercise)) return { change, exercise };
   if (change === "avoid" && PARTS.includes(part as Part)) return { change, part: part as Part };
 }
 
@@ -63,7 +64,7 @@ export const mustRest = (advice: Advice) => advice.change === "avoid" && !safeEx
 export const isOpen = (note: Note | undefined): note is Note & { advice: Advice } =>
   !!note?.advice && note.advice.change !== "same" && !note.answer;
 
-/** `usual` is the match without a plan. It has every exercise, so there is always something to change to. */
+/** `usual` is the match without a plan. It has squats, jumping jacks and arm raises, so there is always something to change to. */
 function adjust(rounds: Round[], advice: Advice, usual: Round[]): Round[] {
   switch (advice.change) {
     case "same":
@@ -71,7 +72,10 @@ function adjust(rounds: Round[], advice: Advice, usual: Round[]): Round[] {
     case "easier":
       return rounds.map((round) => ({ ...round, target: Math.max(3, Math.floor(round.target * 0.7)) }));
     case "harder":
-      return rounds.map((round) => ({ ...round, target: Math.max(round.target, Math.min(MOST_REPS, round.target + 3)) }));
+      return rounds.map((round) => {
+        const [more, most] = isTimed(round.exercise) ? [10, MOST_SECONDS] : [3, MOST_REPS];
+        return { ...round, target: Math.max(round.target, Math.min(most, round.target + more)) };
+      });
     case "swap": {
       const instead = [...rounds, ...usual].find(({ exercise }) => exercise === otherExercise(advice.exercise));
       return instead ? rounds.map((round) => (round.exercise === advice.exercise ? { ...instead } : round)) : rounds;

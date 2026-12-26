@@ -5,13 +5,12 @@ import { useState } from "react";
 import { Athlete } from "@/components/athlete";
 import { useLanguage } from "@/components/language-provider";
 import { PageTitle } from "@/components/top-bar";
-import { EXERCISES } from "@/match/plan";
 import { useRuns } from "@/match/use-ghost";
-import type { Exercise } from "@/tracking/exercises";
+import { BUILT_IN, type BuiltIn } from "@/tracking/exercises";
 
 export default function DuelPage() {
   const { t } = useLanguage();
-  const [exercise, setExercise] = useState<Exercise>("squats");
+  const [exercise, setExercise] = useState<BuiltIn>("squats");
   const best = useRuns()[exercise];
   return (
     <div className="flex flex-1 flex-col gap-3.5 pb-3">
@@ -36,7 +35,7 @@ export default function DuelPage() {
           {t("duelPick")}
         </h2>
         <div className="mt-2 grid grid-cols-2 gap-2">
-          {EXERCISES.map((item) => (
+          {BUILT_IN.map((item) => (
             <button
               key={item}
               type="button"

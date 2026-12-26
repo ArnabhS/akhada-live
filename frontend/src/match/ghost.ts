@@ -1,10 +1,10 @@
-import type { Exercise } from "../tracking/exercises.ts";
+import type { BuiltIn } from "../tracking/exercises.ts";
 import { DUEL_SECONDS, toExercise } from "./duel.ts";
 import { RIVALS } from "./rivals.ts";
 
 /** A recorded race: the second at which each clean rep landed. */
 export type Run = number[];
-export type Runs = Partial<Record<Exercise, Run>>;
+export type Runs = Partial<Record<BuiltIn, Run>>;
 export type Ghost = { who: "self" | "chhotu"; run: Run };
 
 const isRun = (value: unknown): value is Run =>
@@ -22,12 +22,12 @@ export function parseRuns(saved: string | null): Runs {
 }
 
 /** The runs with this one added, or null if it is no better than the best so far. */
-export function withRun(runs: Runs, exercise: Exercise, run: Run): Runs | null {
+export function withRun(runs: Runs, exercise: BuiltIn, run: Run): Runs | null {
   return run.length > (runs[exercise]?.length ?? 0) ? { ...runs, [exercise]: run } : null;
 }
 
 /** Who to race: your own best run, or the first bot rival at a steady pace until there is one. */
-export function ghostFor(runs: Runs, exercise: Exercise): Ghost {
+export function ghostFor(runs: Runs, exercise: BuiltIn): Ghost {
   const own = runs[exercise];
   if (own) return { who: "self", run: own };
   const { pace } = RIVALS[0];

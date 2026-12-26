@@ -1,4 +1,4 @@
-import type { Exercise } from "../tracking/exercises.ts";
+import { isOwn, type Exercise } from "../tracking/exercises.ts";
 import { matchPoints, type Match } from "./history.ts";
 
 export type BoardRow = { rank: number; name: string; points: number; clean: number; me: boolean };
@@ -36,10 +36,13 @@ export function unsent(matches: Match[], entry: Entry, now = Date.now()): Match[
     .reverse();
 }
 
+/** The board needs at least one counted rep, and only takes exercises that are the same for everyone. */
+export const fitsBoard = ({ rounds }: Match) => rounds.some(({ reps }) => reps > 0) && !rounds.some(({ exercise }) => isOwn(exercise));
+
 export const toScore = (match: Match): Score => ({
   match: match.at,
   points: matchPoints(match),
-  rounds: match.rounds.map(({ exercise, reps, clean }) => ({ exercise, reps, clean })),
+  rounds: match.rounds.filter(({ reps }) => reps > 0).map(({ exercise, reps, clean }) => ({ exercise, reps, clean })),
 });
 
 /** Rounded up to the next hour, so it never says zero while it is still on. */

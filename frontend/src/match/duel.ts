@@ -1,10 +1,10 @@
-import { CHECKS, type Exercise } from "../tracking/exercises.ts";
+import { BUILT_IN, type BuiltIn } from "../tracking/exercises.ts";
 
 export type Phase = "waiting" | "ready" | "countdown" | "live" | "counting" | "over";
 /** `ghost` marks a recorded opponent: your own best run, or the first bot rival. */
 export type Player = { name: string; online: boolean; ready: boolean; again: boolean; clean: number; ghost?: "self" | "chhotu" };
 /** A duel as the server sees it. `left` is the time to the end of this phase, in milliseconds. */
-export type Room = { code: string; exercise: Exercise; phase: Phase; left: number; you: Player; rival: Player | null };
+export type Room = { code: string; exercise: BuiltIn; phase: Phase; left: number; you: Player; rival: Player | null };
 /** Why the server closed the duel for good. */
 export type End = "gone" | "full" | "busy" | "left" | "moved";
 export type Seat = { room: string; key: string };
@@ -12,7 +12,7 @@ export type Message = { seat: Seat } | { room: Room } | { line: { id: string; te
 
 export const DUEL_SECONDS = 60;
 
-export const toExercise = (value: string | null): Exercise | null => (value && Object.hasOwn(CHECKS, value) ? (value as Exercise) : null);
+export const toExercise = (value: string | null): BuiltIn | null => BUILT_IN.find((exercise) => exercise === value) ?? null;
 
 export function result({ you, rival }: Room): "won" | "lost" | "draw" {
   const lead = you.clean - (rival?.clean ?? 0);

@@ -99,10 +99,13 @@ The Duel tab shows a short "coming soon" state in Phase 1.
 
 These are what set the app apart. They are built in the later phases, not Phase 1.
 
-**Dangal, live battles**
+**Dangal, live battles** (rooms are built, ghost mode is not)
+
+Code: `backend/duel.py`, `frontend/src/match/use-duel.ts`, `frontend/src/match/duel.ts`, `frontend/src/app/duel/`.
+
 - A player creates a room and shares a link. A friend joins, no account needed.
 - 60-second rep battle. Only clean reps score. One commentator calls both players.
-- Send only rep events (player, rep number, clean or not, time) through a hosted realtime service. Never send video.
+- Send only rep events (player, rep number, clean or not, time) through our own backend, over a WebSocket at `/api/duel`. Never send video. Rooms are in memory and outlive a dropped connection.
 - **Ghost mode:** play against a recorded run (your own best, or a built-in rival), so a lone evaluator can try a battle.
 - Start with two players. Add more only if time allows.
 
@@ -198,7 +201,7 @@ Check what already exists before starting an item.
 1. Game layer: combo, rival ladder, share card.
 2. Commentary engine with the cached phrase bank and live lines; Drona coach interventions; voice talk-back.
 3. Dynamic exercises; sample mode. (The workout diary is built.)
-4. Dangal ghost mode, then live two-player rooms. (The tournament is built.)
+4. Dangal ghost mode. (Live two-player rooms and the tournament are built.)
 5. Third umpire with Prism; streaks and records; polish; demo video; README update; product feedback notes for Sarvam.
 
 ## Working rules

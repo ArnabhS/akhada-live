@@ -30,6 +30,9 @@ is nothing to install and no account to create.
 - **Your own plan.** Take a photo of a coach's sheet, a notebook page or a printout. Sarvam Document AI reads the
   exercises, sets and reps, in English or an Indian language. You check and change them, pick a day if it is a weekly plan,
   and then play it. It lists what the camera cannot count yet, such as planks.
+- **Dangal, live duels with a friend.** Pick an exercise and send the link. Once you both stand in view, a 60-second race
+  starts by itself. Only clean reps score, and one commentator calls both of you, each in your own language. If a phone loses
+  its connection, it joins again and no rep is lost. Ask for a rematch at the end.
 - **Combo.** A clean rep is worth 10 points. From the fifth in a row it is worth 20 and the
   commentator gets louder. A bad rep ends the run.
 - **Rival ladder.** Beat Chhotu Chela, Bijli Bai and Rustam in order. They are bots, and each beaten
@@ -47,8 +50,7 @@ is nothing to install and no account to create.
 None of this is built yet. Where the app already has a place for it, it says "Coming soon" or shows
 sample numbers and says so.
 
-- **Dangal, live duels.** Share a link and race a friend for 60 seconds. Only clean reps score, and only
-  rep counts are sent, never video. Ghost mode lets you race your own best run.
+- **Ghost mode.** Race your own best run when no friend is around.
 - **Your own exercises.** Name one, or show the app two slow reps. Sarvam-105B fills in the rules and
   Mayura translates the name and form tips.
 - **Sample mode.** Try the whole app without a camera.
@@ -60,7 +62,7 @@ sample numbers and says so.
 
 | Product | Model | Used for |
 | --- | --- | --- |
-| Sarvam-105B | `sarvam-105b` | Writes each commentary line. Works out what the player asks Drona for, picks one allowed change and writes the answer. Picks the change to offer from a diary note. Works out which exercise a name in a photographed plan means. Also invents the tournament names |
+| Sarvam-105B | `sarvam-105b` | Writes each commentary line, in matches and live duels. Works out what the player asks Drona for, picks one allowed change and writes the answer. Picks the change to offer from a diary note. Works out which exercise a name in a photographed plan means. Also invents the tournament names |
 | Bulbul | `bulbul:v4-flash` | Speaks the commentary and Drona's answers, with one voice per language |
 | Sarvam Prism | `sarvam-prism` | Third umpire: is a borderline rep clean, and how sure. Checks what the player tells Drona, and each diary note, for pain or dizziness. It also checks tournament names for abuse |
 | Saaras | `saaras:v4` | Hears the player talk to Drona, in mixed language too ("my knee hurts", "make it shorter") |
@@ -104,6 +106,7 @@ nginx forwards `/api` to the backend, so the browser sees one address.
 | `POST /api/umpire` | A decision on a close rep |
 | `POST /api/diary` | A tidy diary note from a voice clip |
 | `POST /api/diary/advice` | The one change to offer for the next match |
+| `WS /api/duel` | A live duel: the room, both scores and the commentary lines |
 | `POST /api/plan` | The exercises on a photo of a workout plan |
 | `POST /api/tournament` | The board, with the player's own place |
 | `POST /api/tournament/name` | A ready-made name |
@@ -150,6 +153,9 @@ If you add your own plan, the photo goes through our backend to Sarvam to be rea
 keeps Document AI files for about 8 days, and we found no way to delete them sooner, so cover names and health details first. The app
 makes the photo smaller and removes hidden details such as the location before sending it.
 
+In a live duel, your phone sends the exercise, each rep's number, and whether it was clean. Video is never sent. Your friend sees your
+clean reps and a ready-made name. Rooms are kept in the backend's memory only, and are gone soon after the duel.
+
 Matches, settings, diary notes and your plan are kept in the browser. Each time you save a note, its text goes once through our backend to
 Sarvam, which picks the change to offer. If you spoke the note, the words before tidying go with it. We do not save either.
 Deleting a note removes it from your device.
@@ -178,6 +184,11 @@ name and scores are public. Typed names are checked by Sarvam. Please do not use
 - **The diary checks for pain in the words before tidying too,** in case tidying drops them. If something hurt, the offer is only
   exercises that spare it, or a rest. A sentence like "it was very hard" can be taken for pain in some languages. We
   prefer that mistake to the opposite one, and the player can say no.
+- **Live duels run through our own backend,** over a WebSocket, not a separate realtime service. It is one less account, and the
+  backend can keep the score and the clock. Rooms are in memory, so a new version of the backend ends the duels being played.
+- **The backend decides the score of a duel.** It ignores repeated reps and ones faster than a person can move, and waits 4 seconds
+  at the end for close calls. The app counts the reps, so this is for friends, and duels do not count for the tournament.
+- **A duel never stops for a mistake.** The bad rep does not score, and a short tip shows on the screen.
 - **A plan is checked by the player before it is used.** Reading a photo can go wrong, so nothing changes until they tap "Play this
   plan". A match holds up to 8 sets of 3 to 25 reps. Push-ups come last, so the phone moves only once.
 - **Exercise names are matched one at a time.** Given a whole list, Sarvam-105B lost its place and gave answers to the wrong names.

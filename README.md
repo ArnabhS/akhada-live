@@ -33,6 +33,8 @@ is nothing to install and no account to create.
 - **Dangal, live duels with a friend.** Pick an exercise and send the link. Once you both stand in view, a 60-second race
   starts by itself. Only clean reps score, and one commentator calls both of you, each in your own language. If a phone loses
   its connection, it joins again and no rep is lost. Ask for a rematch at the end.
+- **Ghost mode.** No friend around? Race your own best 60 seconds: the ghost scores exactly when you did. Until you have a
+  run of your own, you race the bot rival Chhotu Chela.
 - **Combo.** A clean rep is worth 10 points. From the fifth in a row it is worth 20 and the
   commentator gets louder. A bad rep ends the run.
 - **Rival ladder.** Beat Chhotu Chela, Bijli Bai and Rustam in order. They are bots, and each beaten
@@ -50,7 +52,6 @@ is nothing to install and no account to create.
 None of this is built yet. Where the app already has a place for it, it says "Coming soon" or shows
 sample numbers and says so.
 
-- **Ghost mode.** Race your own best run when no friend is around.
 - **Your own exercises.** Name one, or show the app two slow reps. Sarvam-105B fills in the rules and
   Mayura translates the name and form tips.
 - **Sample mode.** Try the whole app without a camera.
@@ -156,7 +157,7 @@ makes the photo smaller and removes hidden details such as the location before s
 In a live duel, your phone sends the exercise, each rep's number, and whether it was clean. Video is never sent. Your friend sees your
 clean reps and a ready-made name. Rooms are kept in the backend's memory only, and are gone soon after the duel.
 
-Matches, settings, diary notes and your plan are kept in the browser. Each time you save a note, its text goes once through our backend to
+Matches, best runs, settings, diary notes and your plan are kept in the browser. Each time you save a note, its text goes once through our backend to
 Sarvam, which picks the change to offer. If you spoke the note, the words before tidying go with it. We do not save either.
 Deleting a note removes it from your device.
 
@@ -188,6 +189,8 @@ name and scores are public. Typed names are checked by Sarvam. Please do not use
   backend can keep the score and the clock. Rooms are in memory, so a new version of the backend ends the duels being played.
 - **The backend decides the score of a duel.** It ignores repeated reps and ones faster than a person can move, and waits 4 seconds
   at the end for close calls. The app counts the reps, so this is for friends, and duels do not count for the tournament.
+- **A ghost race runs on the phone.** Only the facts for the commentary are sent. Your best run in a live duel becomes your
+  ghost too.
 - **A duel never stops for a mistake.** The bad rep does not score, and a short tip shows on the screen.
 - **A plan is checked by the player before it is used.** Reading a photo can go wrong, so nothing changes until they tap "Play this
   plan". A match holds up to 8 sets of 3 to 25 reps. Push-ups come last, so the phone moves only once.

@@ -73,7 +73,8 @@ export async function askUmpire(
 }
 
 /** What Drona decided. `text` is the reply, and `id` gets it spoken. */
-export type Decision = { id: string; text: string } & (
+/** `language` is the one Drona answers in: the one the player spoke. A server from before this change does not send it. */
+export type Decision = { id: string; text: string; language?: LanguageCode } & (
   | { action: "rest" | "pause" | "resume" | "end" | "answer" }
   | { action: "fewer_reps"; reps: number }
   | { action: "swap"; exercise: LibraryExercise }

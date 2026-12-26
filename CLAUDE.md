@@ -120,6 +120,7 @@ Code: `backend/duel.py`, `frontend/src/match/use-duel.ts`, `frontend/src/match/d
 
 Code: `backend/drona.py`, `frontend/src/components/drona-panel.tsx`, `frontend/src/match/changes.ts`. The fault step-in is built too (`stepIn` in the match page). Not built: adding a drill for the most common fault to the next match.
 
+- Drona answers in the language the player spoke, not the one on screen. If Saaras is unsure, or it was only one or two English words, he uses the one on screen (`reply_language`).
 - Push to talk. Saaras transcribes (mixed language is fine), Sarvam-105B returns a structured action, and Bulbul speaks the reply. All calls go through the backend service.
 - Allowed actions: pause, resume, rest, swap exercise, fewer reps, end match, answer a question, add exercise.
 - Pain, dizziness or injury: stop the exercise at once. Offer a swap that avoids that body part, or end the match. Suggest a doctor if it continues. Never diagnose.

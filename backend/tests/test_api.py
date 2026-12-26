@@ -8,7 +8,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.coach import BACKUP_HOW_TO, BACKUP_TIPS, EXERCISES, FAULTS, FIXED_BACKUP, HOW_TO, Check
-from backend.languages import DRONA, LANGUAGES
+from backend.drona import STOP, reply_language
+from backend.languages import DRONA, LANGUAGES, written_in
 from backend.main import create_app
 from backend.sarvam import Sarvam
 
@@ -509,3 +510,41 @@ def test_drona_and_the_commentator_have_different_voices(sent):
     # The same man in every language, and never one of the commentators.
     assert voice(kind="start", demo=True, language="ta-IN")["speaker"] == DRONA.speaker
     assert DRONA.speaker not in {language.speaker for language in LANGUAGES.values()}
+
+
+def test_drona_answers_in_the_language_the_player_spoke(sent):
+    def ask(transcript, code, sure, pain=0.02, reply="Sure."):
+        answer = {"hurts": "nothing", "action": "rest", "exercise": "none", "reps": 0, "reply": reply}
+        client = make_client(sent, {
+            "/v2/chat/completions": {"choices": [{"message": {"content": json.dumps(answer)}}]},
+            "/v2/systemone": {"answers": {"answer": {"noul": pain}}},
+            "/speech-to-text": {"transcript": transcript, "language_code": code, "language_probability": sure},
+        })
+        said = client.post("/api/hear", content=b"clip", headers={"content-type": "audio/mp4"}).json()["id"]
+        reply = client.post("/api/drona", json={**ASK, "heard": said}).json()
+        client.get(f"/api/speech/{reply['id']}")
+        prompt = json.loads(next(r for r in reversed(sent) if r.url.path == "/v2/chat/completions").content)["messages"][0]["content"]
+        assert f"everyday spoken {LANGUAGES[reply['language']].name}" in prompt
+        assert json.loads(sent[-1].content)["language_code"] == reply["language"]
+        return reply
+
+    # The screen is in English throughout.
+    assert ask("আমি ক্লান্ত", "bn-IN", 1.0, reply="ঠিক আছে।")["language"] == "bn-IN"
+    assert ask("ਰੁਕੋ", "pa-IN", 0.9, reply="ਠੀਕ ਹੈ।")["language"] == "pa-IN"  # no other language uses this script
+    assert ask("घुटने में दर्द है", "hi-IN", 1.0, pain=0.97)["text"] == STOP["hi-IN"]
+    assert ask("खाम्बा", "hi-IN", 0.9)["language"] == "en-IN"  # not sure
+    assert ask("म थाकेँ", "ne-IN", 1.0)["language"] == "en-IN"  # not one of ours
+    assert ask("hmm", None, None)["language"] == "en-IN"
+
+
+def test_a_borrowed_english_word_does_not_change_the_language():
+    assert reply_language("Stop.", "en-IN", "hi-IN") == "hi-IN"
+    assert reply_language("Can I rest now?", "en-IN", "hi-IN") == "en-IN"
+    assert reply_language("रुको", "hi-IN", "en-IN") == "hi-IN"
+
+
+def test_a_reply_in_two_scripts_is_not_used():
+    assert written_in("ठीक आहे, rest घ्या.", "mr-IN") and written_in("Sure.", "en-IN")
+    assert not written_in("ठीक आहे, మళ్లీ भेटूया.", "mr-IN")
+    assert not written_in("Sure, take a rest.", "mr-IN")
+    assert not written_in("ठीक है", "en-IN")

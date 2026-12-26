@@ -183,7 +183,7 @@ export function DronaPanel({
           )}
           {decision && (
             <p
-              lang={webLanguage(language)}
+              lang={webLanguage(decision.language ?? language)}
               className={`rounded-[22px] rounded-bl-md px-[18px] py-4 text-[1.35rem] leading-[1.35] font-extrabold ${
                 decision.action === "pain" ? "bg-clay text-white" : "bg-white"
               }`}

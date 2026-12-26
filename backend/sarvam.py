@@ -8,10 +8,15 @@ import time
 
 import httpx
 
-from .languages import Voice
+from .languages import Voice, scripts_in
 
 BASE_URL = "https://api.sarvam.ai"
 READ_SECONDS = 40  # a photo of one page took 5 to 9 seconds in tests
+
+
+# In 25 spoken phrases, every full sentence scored 0.997 or more and was right. Single words that were
+# taken for another language mostly scored 0.97 or less.
+SURE_OF_LANGUAGE = 0.98
 
 
 class SarvamError(Exception):
@@ -92,13 +97,18 @@ class Sarvam:
             raise SarvamError(502, "Sarvam returned no audio.")
         return base64.b64decode(audios[0])
 
-    async def transcribe(self, audio: bytes, language: str, kind: str = "audio/mpeg") -> str:
+    async def transcribe(self, audio: bytes, language: str, kind: str = "audio/mpeg") -> tuple[str, str | None]:
+        """The words, and the language Saaras heard. The language is None unless it was "unknown" before and Saaras is sure now."""
         data = await self._post(
             "/speech-to-text",
             files={"file": ("clip", audio, kind)},
             data={"model": "saaras:v4", "mode": "transcribe", "language_code": language},
         )
-        return data.get("transcript") or ""
+        text = data.get("transcript") or ""
+        # The other scripts each belong to one of our languages, so there the writing settles it.
+        shared = scripts_in(text) & {"LATIN", "DEVANAGARI"}
+        sure = not shared or (data.get("language_probability") or 0) >= SURE_OF_LANGUAGE
+        return text, data.get("language_code") if sure else None
 
     async def dictate(self, audio: bytes, kind: str, rules: str, context: str) -> tuple[str, str]:
         """Sarvam Dictate: the tidy text and the raw words. Both are empty if nobody spoke. Clips up to 30 seconds."""

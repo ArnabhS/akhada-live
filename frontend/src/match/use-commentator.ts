@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { speakLine, writeLine, type Moment } from "@/lib/api";
 import type { LanguageCode } from "@/lib/languages";
+import type { Exercise } from "@/tracking/exercises";
+import { prepare, preparedFor, preparedLine } from "./bank";
 
 /** Leave some air between lines so the calls do not run into each other. */
 const GAP_MS = 2500;
@@ -13,11 +15,17 @@ const SILENCE =
 
 const now = () => Date.now();
 
+/** A line comes with its voice if it was prepared, or with an id to get it spoken. */
+type Written = { text: string; language?: LanguageCode } & ({ id: string } | { clip: Blob });
+
 /** `coach` is a line said by Drona, not the commentator. */
 export type Line = { text: string; language: LanguageCode; coach: boolean };
 
-/** Calls the match live. Holds one line at a time and drops what it cannot keep up with. */
-export function useCommentator(language: LanguageCode) {
+/**
+ * Calls the match live. Holds one line at a time and drops what it cannot keep up with.
+ * `exercises` are the ones coming up, so their common lines can be fetched before they are needed.
+ */
+export function useCommentator(language: LanguageCode, exercises: Exercise[]) {
   const [line, setLine] = useState<Line | null>(null);
   const [failed, setFailed] = useState(false);
   const [speaking, setSpeaking] = useState(false);
@@ -35,6 +43,14 @@ export function useCommentator(language: LanguageCode) {
     },
     [],
   );
+
+  const coming = exercises.join();
+  useEffect(() => {
+    if (!coming) return;
+    const leaving = new AbortController();
+    void prepare(language, coming.split(",") as Exercise[], leaving.signal);
+    return () => leaving.abort();
+  }, [language, coming]);
 
   function finishLine() {
     busyRef.current = false;
@@ -59,7 +75,11 @@ export function useCommentator(language: LanguageCode) {
   /** `urgent` lines replace the current one. Others are dropped if someone is talking. */
   async function say(moment: Omit<Moment, "language">, urgent = false) {
     if (!urgent && (busyRef.current || now() < freeAtRef.current)) return;
-    await present((signal) => writeLine({ ...moment, language }, signal), !!moment.demo);
+    const key = preparedFor(moment);
+    await present(
+      async (signal) => (key && (await preparedLine(language, key))) || writeLine({ ...moment, language }, signal),
+      !!moment.demo,
+    );
   }
 
   /** Says a line that is already written. Resolves once the voice starts, or cannot. */
@@ -67,21 +87,22 @@ export function useCommentator(language: LanguageCode) {
     await present(async () => ready, coach);
   }
 
-  async function present(write: (signal: AbortSignal) => Promise<{ id: string; text: string; language?: LanguageCode }>, coach: boolean) {
+  async function present(write: (signal: AbortSignal) => Promise<Written>, coach: boolean) {
     stop();
     busyRef.current = true;
     const request = new AbortController();
     requestRef.current = request;
 
     try {
-      const { id, text, language: spoken = language } = await write(request.signal);
+      const written = await write(request.signal);
+      const { text, language: spoken = language } = written;
       if (request.signal.aborted) return;
       // Show the words straight away and let the voice follow.
       setLine({ text, language: spoken, coach });
       setFailed(false);
       if (mutedRef.current) return finishLine();
 
-      const clip = await speakLine(id, request.signal);
+      const clip = "clip" in written ? written.clip : await speakLine(written.id, request.signal);
       const audio = audioRef.current;
       if (request.signal.aborted) return;
       if (!audio || mutedRef.current) return finishLine();

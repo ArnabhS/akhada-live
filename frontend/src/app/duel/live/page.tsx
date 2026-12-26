@@ -48,7 +48,7 @@ function Duel() {
   const seated = useSyncExternalStore(never, () => savedSeat(code) !== null, () => false);
   const [accepted, setAccepted] = useState(false);
 
-  const commentator = useCommentator(language);
+  const commentator = useCommentator(language, ghost ? [ghost] : []);
   const { videoRef, state: camera, start: startCamera } = useCamera();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [loading, setLoading] = useState(false);

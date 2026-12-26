@@ -16,7 +16,9 @@ is nothing to install and no account to create.
 - **A demo before every exercise.** The figure shows the move while Drona, the coach, explains it.
   Then you practise with it: Continue unlocks once a rep has the right form, and a wrong rep tells
   you what to fix. Practice reps are not counted. Skip any demo, or turn them off before a match.
-- **Live commentary** written and spoken as you move, in 10 Indian languages and English.
+- **Commentary with no wait,** in 10 Indian languages and English. The common calls, such as a clean rep, a mistake, double points
+  or one rep to go, were written and recorded beforehand, so they play at once. Sarvam still writes and speaks the special ones as
+  they happen: the race with a rival, a run of ten clean reps, and the end of the match.
 - **Third umpire** for reps too close to call.
 - **Talk to Drona, the coach.** Tap "Ask Drona" and speak in your own language, or mix two: "I'm tired", "fewer reps",
   "another exercise", "how low should I go?". Drona shows what was heard and what will change, answers aloud, and then does
@@ -67,19 +69,18 @@ sample numbers and says so.
 
 - **More game.** A gada (mace) meter that fills with clean reps and starts a power round, a daily
   challenge, and new commentator voices to unlock.
-- **Instant commentary.** Common lines prepared in advance, so they play with no wait.
 
 ## Sarvam products used
 
 | Product | Model | Used for |
 | --- | --- | --- |
-| Sarvam-105B | `sarvam-105b` | Writes each commentary line, in matches and live duels. Works out what the player asks Drona for, and where and how much something hurts, picks one allowed change and writes the answer. Picks the change to offer from a diary note. Works out which exercise a name in a photographed plan means, and how to count an exercise the player names. Also invents the tournament names |
-| Bulbul | `bulbul:v4-flash` | Speaks for both. The commentator has a lively voice for each language. Drona has one deep, slower voice in all of them |
+| Sarvam-105B | `sarvam-105b` | Writes the commentary: common lines beforehand, special moments and live duels as they happen. Works out what the player asks Drona for, and where and how much something hurts, picks one allowed change and writes the answer. Picks the change to offer from a diary note. Works out which exercise a name in a photographed plan means, and how to count an exercise the player names. Also invents the tournament names |
+| Bulbul | `bulbul:v4-flash` | Speaks for both, in prepared lines and live ones. The commentator has a lively voice for each language. Drona has one deep, slower voice in all of them |
 | Sarvam Prism | `sarvam-prism` | Third umpire: is a borderline rep clean, and how sure. Checks what the player tells Drona, and each diary note, for pain or dizziness. It also checks tournament names for abuse |
 | Saaras | `saaras:v4` | Hears the player talk to Drona, in mixed language too ("my knee hurts", "make it shorter"), and say the name of their own exercise. Also tells which language they spoke, so Drona can answer in it |
 | Sarvam Dictate | `dictate-v1` | Turns what the player says after a match into a tidy diary note, in the language they spoke |
 | Document AI | `sarvam-vision-v1` | Reads the exercises, sets and reps from a photo of the player's own workout plan |
-| Token Factory | `/v2` API | Serves Sarvam-105B and Sarvam Prism: every commentary line, Drona's decisions and the third umpire run through it |
+| Token Factory | `/v2` API | Serves Sarvam-105B and Sarvam Prism: every live commentary line, Drona's decisions and the third umpire run through it |
 | Mayura | `mayura:v1` | Backup commentator: if Sarvam-105B fails or takes over 6 seconds, Mayura puts a plain English line into the player's language, in all 10 Indian languages |
 
 Languages: Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia
@@ -134,6 +135,9 @@ To work on the code without rebuilding: `docker compose up backend`, then `npm i
 (cd frontend && npm test)
 docker compose run --rm backend python -m pytest backend/tests
 ```
+
+To change the prepared commentary, edit a line in `frontend/public/lines/` or delete it, then follow the steps at the top of
+`backend/make_lines.py`. It makes only what is missing.
 
 ## Deploy on Render
 
@@ -190,6 +194,12 @@ name and scores are public. Typed names are checked by Sarvam. Please do not use
   and returned an empty line.
 - **A miss of up to 12 degrees goes to the umpire,** because the camera itself is not exact. If the
   umpire cannot be reached, the rep is not counted as clean.
+- **Common lines are prepared, special ones are live.** 97 lines in each language, written by Sarvam-105B and spoken by Bulbul,
+  ship with the web page (`frontend/public/lines/`). They cost nothing per match and work while the free backend is asleep. If one is
+  missing, that line is written live. They hold no numbers, since the same line fits any point of a match.
+- **Prepared form tips are not written by the model.** When it wrote them, a few named the wrong direction, such as "bend forward" for a
+  side bend. They are the advice shown on the screen, after a short opener. We read every demo and corrected some by hand; for
+  example, six languages had left out "not on the knee" for tree pose. Fluent speakers have not checked them yet.
 - **Mayura backs up the commentary; it does not write it.** We tried it on real lines. Translating from
   English was about three times slower and mixed in English words, and subtitles in English sometimes
   reversed a form tip ("keep them in" for "keep them out"). Short, plain English lines translate well.

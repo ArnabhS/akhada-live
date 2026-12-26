@@ -11,6 +11,8 @@ const GAP_MS = 2500;
 const SILENCE =
   "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQQAAAAAAAAA";
 
+const now = () => Date.now();
+
 export type Line = { text: string; language: LanguageCode };
 
 /** Calls the match live. Holds one line at a time and drops what it cannot keep up with. */
@@ -35,7 +37,7 @@ export function useCommentator(language: LanguageCode) {
 
   function finishLine() {
     busyRef.current = false;
-    freeAtRef.current = Date.now() + GAP_MS;
+    freeAtRef.current = now() + GAP_MS;
     setSpeaking(false);
   }
 
@@ -55,14 +57,23 @@ export function useCommentator(language: LanguageCode) {
 
   /** `urgent` lines replace the current one. Others are dropped if someone is talking. */
   async function say(moment: Omit<Moment, "language">, urgent = false) {
-    if (!urgent && (busyRef.current || Date.now() < freeAtRef.current)) return;
-    if (urgent) stop();
+    if (!urgent && (busyRef.current || now() < freeAtRef.current)) return;
+    await present((signal) => writeLine({ ...moment, language }, signal));
+  }
+
+  /** Says a line that is already written. Resolves once the voice starts, or cannot. */
+  async function reply(ready: { id: string; text: string }) {
+    await present(async () => ready);
+  }
+
+  async function present(write: (signal: AbortSignal) => Promise<{ id: string; text: string }>) {
+    stop();
     busyRef.current = true;
     const request = new AbortController();
     requestRef.current = request;
 
     try {
-      const { id, text } = await writeLine({ ...moment, language }, request.signal);
+      const { id, text } = await write(request.signal);
       if (request.signal.aborted) return;
       // Show the words straight away and let the voice follow.
       setLine({ text, language });
@@ -96,5 +107,5 @@ export function useCommentator(language: LanguageCode) {
     if (mutedRef.current && speaking) stop();
   }
 
-  return { line, failed, speaking, muted, unlock, say, stop, toggleMuted };
+  return { line, failed, speaking, muted, unlock, say, reply, stop, toggleMuted };
 }

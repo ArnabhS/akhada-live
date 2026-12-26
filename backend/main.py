@@ -39,8 +39,11 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
     # What players said, for the same reason: the text Drona reads always came from a voice clip.
     heard: OrderedDict[str, str] = OrderedDict()
 
-    def keep(store: OrderedDict, value) -> str:
-        key = secrets.token_urlsafe(12)
+    # Each of those with Drona's reply, so a follow-up such as "why?" makes sense.
+    talks: OrderedDict[str, tuple[str, str]] = OrderedDict()
+
+    def keep(store: OrderedDict, value, key: str = "") -> str:
+        key = key or secrets.token_urlsafe(12)
         store[key] = value
         while len(store) > MAX_KEPT_LINES:
             store.popitem(last=False)
@@ -170,11 +173,16 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
 
         # Two opinions on pain. One failing must not hide the other.
         choice, pain = await asyncio.gather(
-            in_time(client.chat(*drona_prompt(ask, said), FORMAT)), in_time(client.probability(**pain_question(said)))
+            in_time(client.chat(*drona_prompt(ask, said, talks.get(ask.after)), FORMAT)), in_time(client.probability(**pain_question(said)))
         )
         decision = decide(choice, pain, ask)
         if not decision:
+            # Now and then the reply is cut off half way. A second try is normally whole.
+            limits.spend(request)
+            decision = decide(await in_time(client.chat(*drona_prompt(ask, said, talks.get(ask.after)), FORMAT)), pain, ask)
+        if not decision:
             raise HTTPException(502, "Drona could not answer.")
+        keep(talks, (said, decision["text"]), ask.heard)
         return {**decision, "id": keep(lines, (decision["text"], ask.language, 1.0))}
 
     @app.post("/api/umpire")

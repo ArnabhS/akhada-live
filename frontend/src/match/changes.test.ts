@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyChange, safeExercise } from "./changes.ts";
+import { applyChange, halfLeft, otherExercise, safeExercise } from "./changes.ts";
 import type { Round } from "./history.ts";
 
 const PLAN: Round[] = [
@@ -40,4 +40,14 @@ test("a sore back, chest or head offers no exercise at all", () => {
 test("an added round goes last and nothing restarts", () => {
   const added = applyChange(PLAN, 1, 4, { action: "add", exercise: "squats" });
   assert.deepEqual([added.rounds.at(-1), added.index, added.restart], [PLAN[0], 1, false]);
+});
+
+test("the buttons pick something sensible by themselves", () => {
+  assert.deepEqual([halfLeft(4, 12), halfLeft(0, 8), halfLeft(6, 8)], [8, 4, 7]);
+  assert.deepEqual([otherExercise("squats"), otherExercise("pushups")], ["jumpingJacks", "squats"]);
+});
+
+test("knee pain also takes push-ups off the plan", () => {
+  const plan: Round[] = [...PLAN, { exercise: "pushups", target: 6 }];
+  assert.equal(names(applyChange(plan, 0, 3, { action: "avoid", part: "knee" }).rounds), "squats,armRaises");
 });

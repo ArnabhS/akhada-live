@@ -22,6 +22,12 @@ const SAFE: Partial<Record<Part, Exercise>> = {
 export const safeExercise = (part: Part): Exercise | null => SAFE[part] ?? null;
 
 const EASY_TARGET = 6;
+/** The backend takes no more than this in one match. */
+export const MAX_ROUNDS = 8;
+
+/** What to do instead when the player names nothing. Never push-ups, as the phone would have to move. */
+export const otherExercise = (exercise: Exercise): Exercise => (exercise === "squats" ? "jumpingJacks" : "squats");
+export const halfLeft = (done: number, target: number) => done + Math.floor((target - done) / 2);
 
 /**
  * Changes the rest of the match. `done` is the reps already counted in the round at `index`;

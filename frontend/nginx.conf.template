@@ -21,8 +21,9 @@ server {
     proxy_read_timeout 90s;
     client_max_body_size 16k;
 
-    # Voice clips for Drona.
+    # Voice clips for Drona. Passed straight on, so no clip is ever written to disk here.
     location = /api/hear {
+      proxy_request_buffering off;
       client_max_body_size 1m;
       proxy_pass ${BACKEND_URL};
     }

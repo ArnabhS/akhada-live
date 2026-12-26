@@ -10,9 +10,10 @@ import { Logo } from "@/components/logo";
 import { PageTitle } from "@/components/top-bar";
 import { Face } from "@/components/wrestler";
 import { askUmpire } from "@/lib/api";
-import { barWidth, result, toExercise, type Player } from "@/match/duel";
+import { barWidth, DUEL_SECONDS, result, toExercise, type Player } from "@/match/duel";
 import { savedSeat, useDuel } from "@/match/use-duel";
 import { useCommentator } from "@/match/use-commentator";
+import { keepRun, useGhost, useRuns } from "@/match/use-ghost";
 import type { Check } from "@/tracking/exercises";
 import type { Rep } from "@/tracking/rep-counter";
 import { useCamera } from "@/tracking/use-camera";
@@ -34,13 +35,15 @@ export default function DuelLivePage() {
 
 const never = () => () => {};
 
-/** A 60-second race between two friends, each with their own camera. */
+/** A 60-second race against a friend with their own camera, or against a ghost. */
 function Duel() {
   const { language, t } = useLanguage();
   const router = useRouter();
   const params = useSearchParams();
   const code = params.get("room");
   const exercise = toExercise(params.get("new"));
+  const ghost = toExercise(params.get("ghost"));
+  const best = useRuns()[ghost ?? "squats"];
   // Opening a link asks first. Someone who already has a seat goes straight back to it.
   const seated = useSyncExternalStore(never, () => savedSeat(code) !== null, () => false);
   const [accepted, setAccepted] = useState(false);
@@ -51,13 +54,13 @@ function Duel() {
   const [loading, setLoading] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [copied, setCopied] = useState(false);
-  // This player's reps in this race. Null until the umpire has decided.
-  const [reps, setReps] = useState<(boolean | null)[]>([]);
+  // This player's reps in this race, and the second each one landed. `clean` is null until the umpire has decided.
+  const [reps, setReps] = useState<{ clean: boolean | null; at: number }[]>([]);
   const [fault, setFault] = useState<Check | null>(null);
   const [now, setNow] = useState(0);
 
-  const duel = useDuel({
-    join: exercise ? { exercise } : code && (accepted || seated) ? { room: code } : null,
+  const live = useDuel({
+    join: ghost ? null : exercise ? { exercise } : code && (accepted || seated) ? { room: code } : null,
     language,
     // The address becomes the link, so a reload comes back to this duel.
     onSeat: (seat) => {
@@ -66,6 +69,13 @@ function Duel() {
     },
     onLine: (line) => void commentator.reply(line),
   });
+  const ghostRace = useGhost({
+    exercise: ghost,
+    pending: reps.some(({ clean }) => clean === null),
+    names: { you: t("you"), self: t("yourBest"), chhotu: t("chhotu") },
+    say: (moment, urgent) => void commentator.say(moment, urgent),
+  });
+  const duel = ghost ? ghostRace : live;
   const { room, end } = duel;
   const phase = room?.phase;
   const rival = room?.rival;
@@ -82,11 +92,12 @@ function Duel() {
     if (phase !== "live") return;
     const n = reps.length + 1;
     const settle = (clean: boolean, found: Check | null) => {
-      setReps((all) => all.map((rep, i) => (i === n - 1 ? clean : rep)));
+      setReps((all) => all.map((rep, i) => (i === n - 1 ? { ...rep, clean } : rep)));
       setFault(found);
-      duel.rep(n, clean);
+      duel.rep(n, clean, found);
     };
-    setReps([...reps, closeCall ? null : faults.length === 0]);
+    const at = Math.max(0, Math.min(DUEL_SECONDS, DUEL_SECONDS - (room!.endsAt - Date.now()) / 1000));
+    setReps([...reps, { at, clean: closeCall ? null : faults.length === 0 }]);
     if (!closeCall) return settle(faults.length === 0, faults[0] ?? null);
     askUmpire({ ...closeCall, exercise: room!.exercise, rep: n }).then(
       ({ clean }) => settle(clean, clean ? null : closeCall.check),
@@ -101,6 +112,12 @@ function Duel() {
     const timer = setTimeout(() => sayReady(), STEADY_MS);
     return () => clearTimeout(timer);
   }, [waitingForMe, seen]);
+
+  // The best run of any race becomes the ghost to beat.
+  const keep = useEffectEvent(() => room && keepRun(room.exercise, reps.filter(({ clean }) => clean).map(({ at }) => at)));
+  useEffect(() => {
+    if (phase === "over") keep();
+  }, [phase]);
 
   // A new race starts from nothing.
   const [racePhase, setRacePhase] = useState(phase);
@@ -162,7 +179,7 @@ function Duel() {
     }
   }
 
-  if (end || (!exercise && !code)) {
+  if (end || (!exercise && !code && !ghost)) {
     const message = end === "full" ? "duelFull" : end === "busy" ? "duelBusy" : end === "left" ? "duelLeft" : "duelGone";
     return (
       <Notice title={t("duelTitle")} text={t(message)}>
@@ -211,9 +228,22 @@ function Duel() {
 
   const outcome = phase === "over" ? result(room) : null;
   // The count on this phone is ahead of the server for a moment, and stays right while the connection is down.
-  const mine = outcome ? room.you.clean : Math.max(room.you.clean, reps.filter((clean) => clean).length);
+  const mine = outcome ? room.you.clean : Math.max(room.you.clean, reps.filter(({ clean }) => clean).length);
   const problem =
     camera === "denied" ? "cameraDenied" : camera === "unavailable" ? "cameraUnavailable" : loadFailed || trackerFailed ? "trackerFailed" : null;
+  const outcomeText =
+    outcome === "draw"
+      ? t("duelDraw")
+      : rival.ghost === "self"
+        ? t(outcome === "won" ? "ghostWon" : "ghostLost")
+        : t(outcome === "won" ? "beatRival" : "lostTo", { name: rival.name });
+  const rematch = room.you.again
+    ? t("rematchWait", { name: rival.name })
+    : !ghost
+      ? t("rematch")
+      : best
+        ? t("raceBest", { n: best.length })
+        : t("raceGhost", { name: t("chhotu") });
   const needsCamera = !outcome && (camera !== "on" || loading || !!problem);
   const outOfView = room.exercise === "pushups" ? "sideOn" : "stepBack";
   const lineUp = !seen && !room.you.ready ? t(outOfView) : room.you.ready ? t("duelReady", { name: rival.name }) : t("holdStill");
@@ -228,7 +258,7 @@ function Duel() {
       </header>
 
       <div className="flex shrink-0 flex-col gap-2">
-        <Side player={room.you} clean={mine} other={rival.clean} label={t("you")} className="bg-clay" />
+        <Side player={room.you} clean={mine} other={rival.clean} label={ghost ? undefined : t("you")} className="bg-clay" />
         <Side player={rival} clean={rival.clean} other={mine} className="bg-green" />
       </div>
 
@@ -254,7 +284,7 @@ function Duel() {
                 <p className="mt-2 leading-snug font-bold">{t(room.exercise === "pushups" ? "sideOn" : "cameraIntro")}</p>
               </>
             )}
-            <p className="mt-1 text-sm leading-snug text-muted">{t("duelPrivacy")}</p>
+            <p className="mt-1 text-sm leading-snug text-muted">{t(ghost ? "cameraPrivacy" : "duelPrivacy")}</p>
             <button type="button" onClick={turnOn} disabled={loading} data-testid="start-camera" className={`${main} mt-3 bg-green`}>
               {loading ? t(camera === "starting" ? "cameraStarting" : "loadingTracker") : t(problem ? "tryAgain" : "turnOnCamera")}
             </button>
@@ -302,13 +332,13 @@ function Duel() {
 
         {outcome && (
           <div className="ground absolute inset-0 flex flex-col items-center justify-center gap-3 p-5 text-center" data-testid="result">
-            <Face name={outcome === "lost" ? rival.name : room.you.name} className="h-28 w-28" />
+            <PlayerFace player={outcome === "lost" ? rival : room.you} className="aspect-square h-28 min-h-0" />
             <p className="headline text-[2.2rem]">
-              {outcome === "draw" ? t("duelDraw") : t(outcome === "won" ? "beatRival" : "lostTo", { name: rival.name })}
+              {outcomeText}
             </p>
             {rival.again && !room.you.again && <p className="text-[1.1rem] leading-snug font-bold text-green">{t("rematchAsked", { name: rival.name })}</p>}
             <button type="button" onClick={duel.again} disabled={room.you.again} data-testid="rematch" className={`${main} bg-clay`}>
-              {room.you.again ? t("rematchWait", { name: rival.name }) : t("rematch")}
+              {rematch}
             </button>
           </div>
         )}
@@ -325,13 +355,20 @@ function Duel() {
   );
 }
 
+/** Your own best run has your face, faded like a ghost. */
+function PlayerFace({ player, className }: { player: Player; className: string }) {
+  const { t } = useLanguage();
+  const name = player.ghost === "self" ? t("you") : (player.ghost ?? player.name);
+  return <Face name={name} className={`${className} ${player.ghost === "self" ? "opacity-50" : ""}`} />;
+}
+
 /** One player's name and clean reps, with a bar that grows as they score. */
 function Side({ player, clean, other, label, className }: { player: Player; clean: number; other: number; label?: string; className: string }) {
   return (
     <div className="relative overflow-hidden rounded-[16px] bg-sand">
       <div aria-hidden className={`absolute inset-y-0 left-0 transition-[width] duration-500 ${className}`} style={{ width: barWidth(clean, other) }} />
       <div className="relative flex items-center gap-2.5 px-2 py-1">
-        <Face name={player.name} className="h-9 w-9 shrink-0" />
+        <PlayerFace player={player} className="h-9 w-9 shrink-0" />
         <p className="min-w-0 rounded-[10px] bg-white px-2.5 py-1 leading-tight font-extrabold break-words">
           {player.name}
           {label && <span className="font-medium text-muted"> ({label})</span>}

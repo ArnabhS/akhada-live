@@ -250,7 +250,6 @@ export const en = {
   duelHow: "Send a link. Once you both stand in view, a 60-second race starts by itself.",
   duelPrivacy: "Your video stays on your phone. Your friend sees only your clean reps and a ready-made name.",
   inviteFriend: "Invite a friend with a link",
-  raceBot: "Race a bot rival instead",
   duelConnecting: "Opening the akhada…",
   duelWaiting: "Waiting for your friend to join",
   duelSend: "Send the link",
@@ -277,6 +276,11 @@ export const en = {
   leaveDuel: "Leave",
   newDuel: "New duel",
   comingSoon: "Coming soon",
+  raceBest: "Race your best run: {n}",
+  raceGhost: "No friend around? Race {name}",
+  yourBest: "Your best run",
+  ghostWon: "You beat your best run!",
+  ghostLost: "Your best run wins this one",
 };
 
 export type Messages = typeof en;

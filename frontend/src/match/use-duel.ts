@@ -2,8 +2,19 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { LanguageCode } from "@/lib/languages";
-import type { Exercise } from "@/tracking/exercises";
+import type { Check, Exercise } from "@/tracking/exercises";
 import { retryDelay, type End, type Message, type Room, type Seat } from "./duel";
+
+/** What the race screen needs, from a live room or from a ghost race on this phone. */
+export type DuelLink = {
+  room: (Room & { endsAt: number }) | null;
+  end: End | null;
+  online: boolean;
+  ready: () => void;
+  again: () => void;
+  leave: () => void;
+  rep: (n: number, clean: boolean, fault: Check | null) => void;
+};
 
 const SEAT_KEY = "akhada.duel";
 // Keeps the connection, and the free server, awake while nothing else is sent.
@@ -41,7 +52,7 @@ export function useDuel({
   language: LanguageCode;
   onSeat: (room: string) => void;
   onLine: (line: { id: string; text: string }) => void;
-}) {
+}): DuelLink {
   const [room, setRoom] = useState<(Room & { endsAt: number }) | null>(null);
   const [end, setEnd] = useState<End | null>(null);
   const [online, setOnline] = useState(false);
@@ -150,7 +161,7 @@ export function useDuel({
       send({ do: "leave" });
       keepSeat(null);
     },
-    rep: (n: number, clean: boolean) => {
+    rep: (n, clean) => {
       repsRef.current.push({ n, clean });
       send({ do: "rep", n, clean });
     },

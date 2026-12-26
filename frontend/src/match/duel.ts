@@ -1,7 +1,8 @@
 import { CHECKS, type Exercise } from "../tracking/exercises.ts";
 
 export type Phase = "waiting" | "ready" | "countdown" | "live" | "counting" | "over";
-export type Player = { name: string; online: boolean; ready: boolean; again: boolean; clean: number };
+/** `ghost` marks a recorded opponent: your own best run, or the first bot rival. */
+export type Player = { name: string; online: boolean; ready: boolean; again: boolean; clean: number; ghost?: "self" | "chhotu" };
 /** A duel as the server sees it. `left` is the time to the end of this phase, in milliseconds. */
 export type Room = { code: string; exercise: Exercise; phase: Phase; left: number; you: Player; rival: Player | null };
 /** Why the server closed the duel for good. */

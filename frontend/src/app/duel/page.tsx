@@ -6,11 +6,13 @@ import { Athlete } from "@/components/athlete";
 import { useLanguage } from "@/components/language-provider";
 import { PageTitle } from "@/components/top-bar";
 import { EXERCISES } from "@/match/plan";
+import { useRuns } from "@/match/use-ghost";
 import type { Exercise } from "@/tracking/exercises";
 
 export default function DuelPage() {
   const { t } = useLanguage();
   const [exercise, setExercise] = useState<Exercise>("squats");
+  const best = useRuns()[exercise];
   return (
     <div className="flex flex-1 flex-col gap-3.5 pb-3">
       <PageTitle title={t("duelTitle")} note={t("duelBody")} />
@@ -55,13 +57,14 @@ export default function DuelPage() {
       >
         {t("inviteFriend")}
       </Link>
-      <p className="text-center text-[0.95rem] leading-snug text-muted">{t("duelHow")}</p>
       <Link
-        href="/ladder"
+        href={`/duel/live?ghost=${exercise}`}
+        data-testid="ghost"
         className="press flex min-h-13 shrink-0 items-center justify-center rounded-[18px] border border-line bg-sand px-4 py-2 text-center text-[1.05rem] leading-tight font-bold"
       >
-        {t("raceBot")}
+        {best ? t("raceBest", { n: best.length }) : t("raceGhost", { name: t("chhotu") })}
       </Link>
+      <p className="text-center text-[0.95rem] leading-snug text-muted">{t("duelHow")}</p>
     </div>
   );
 }

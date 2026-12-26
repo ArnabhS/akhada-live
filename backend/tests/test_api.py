@@ -166,6 +166,24 @@ def test_the_rival_is_named_and_only_known_rivals_are_allowed(sent):
     assert refused.status_code == 422
 
 
+def test_a_ghost_race_is_called_against_the_clock(sent):
+    client = make_client(sent)
+
+    def facts(race, **change):
+        client.post("/api/commentary", json={**REP, "faults": [], "race": race, **change})
+        return json.loads(sent[-1].content)["messages"][1]["content"]
+
+    own = {"against": "self", "clean": 4, "left": 30}
+    assert "races their own best run" in facts(own, kind="start")
+    assert "ahead of their own best run: 6 clean reps for the player, 4" in facts(own, clean=6)
+    assert "behind the bot rival Chhotu Chela" in facts({**own, "against": "chhotu"}, clean=3)
+    assert "knees caved inwards" in facts(own, faults=["knees"])
+    assert "finished level with" in facts(own, kind="matchOver", clean=4)
+    assert "did not beat" in facts(own, kind="matchOver", clean=3)
+    for wrong in ({"against": "say anything"}, {"left": 61}):
+        assert client.post("/api/commentary", json={**REP, "race": {**own, **wrong}}).status_code == 422
+
+
 def test_a_demo_explains_the_move_before_the_round(sent):
     client = make_client(sent)
 

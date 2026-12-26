@@ -21,6 +21,8 @@ export type Moment = {
   demo?: boolean;
   /** The bot rival and their clean reps in the whole match, with the player's own. */
   rival?: { id: RivalId; clean: number; player: number };
+  /** A 60-second ghost race: who the player is up against, their clean reps so far, and the seconds left. */
+  race?: { against: "self" | "chhotu"; clean: number; left: number };
 };
 
 export type ProductStatus = { product: string; model: string; ok: boolean; detail: string; ms: number };

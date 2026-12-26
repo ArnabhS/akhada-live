@@ -64,6 +64,14 @@ class Rival(BaseModel):
     player: int = Field(ge=0, le=300)
 
 
+class Race(BaseModel):
+    """A 60-second race against a recorded run: the player's own best one, or the first bot rival."""
+
+    against: Literal["self", "chhotu"]
+    clean: int = Field(ge=0, le=300)
+    left: int = Field(ge=0, le=60)
+
+
 class Moment(BaseModel):
     language: LanguageCode
     kind: Literal["start", "rep", "roundOver", "matchOver"]
@@ -75,6 +83,7 @@ class Moment(BaseModel):
     # Clean reps in a row with this one, or the run that this bad rep ended.
     combo: int = Field(default=0, ge=0, le=300)
     rival: Rival | None = None
+    race: Race | None = None
     # Before a round: explain the move or, with faults, how to fix the practice rep.
     demo: bool = False
 
@@ -114,7 +123,9 @@ def commentary_prompt(moment: Moment) -> tuple[str, str]:
         ]
     )
     exercise = EXERCISES[moment.exercise]
-    if moment.kind == "start" and moment.demo and moment.faults:
+    if moment.race:
+        facts = _race_facts(moment, moment.race)
+    elif moment.kind == "start" and moment.demo and moment.faults:
         faults = "; ".join(FAULTS[fault] for fault in moment.faults)
         facts = (
             f"Facts: the player just did a practice rep of {exercise}, and the form was not right: {faults}. "
@@ -271,6 +282,35 @@ def backup_line(moment: Moment) -> str:
     if moment.demo:
         return BACKUP_HOW_TO[moment.exercise]
     return BACKUP_LINES[moment.kind]
+
+
+def _race_facts(moment: Moment, race: Race) -> str:
+    exercise = EXERCISES[moment.exercise]
+    own = race.against == "self"
+    rival = "their own best run so far, replayed as a ghost" if own else f"a made-up bot rival, {RIVALS['chhotu']}"
+    short = "their own best run" if own else "the bot rival Chhotu Chela"
+    if moment.kind == "start":
+        return (
+            f"Facts: a one-minute race of {exercise} is about to start. The player races {rival}. Only clean reps count. "
+            "Task: send the player off with excitement and say who they race."
+        )
+    score = f"{moment.clean} clean reps for the player, {race.clean} for {'the best run at the same point' if own and moment.kind == 'rep' else 'the best run' if own else 'the rival'}"
+    if moment.kind != "rep":
+        result = "beat" if moment.clean > race.clean else "finished level with" if moment.clean == race.clean else "did not beat"
+        return f"Facts: the one-minute race of {exercise} is over. The player {result} {short}: {score}. Task: say how it ended and praise the effort."
+    if moment.faults:
+        faults = "; ".join(FAULTS[fault] for fault in moment.faults)
+        return (
+            f"Facts: in a one-minute race of {exercise}, the last rep did not count. Fault on this rep: {faults}. "
+            "Task: call that fault and say how to fix it. Do not mention the score."
+        )
+    # In words: with the exact seconds, the line is already wrong once it is spoken.
+    stage = "still early" if race.left > 40 else "about halfway" if race.left > 15 else "in its last seconds"
+    lead = "ahead of" if moment.clean > race.clean else "behind" if moment.clean < race.clean else "level with"
+    return (
+        f"Facts: a one-minute race of {exercise}, {stage}. The last rep was clean. "
+        f"At this moment the player is {lead} {short}: {score}. Task: call the race. Do not correct anything."
+    )
 
 
 def _rival_facts(moment: Moment) -> str:

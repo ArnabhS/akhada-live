@@ -2,6 +2,8 @@ import type { Check, Exercise } from "@/tracking/exercises";
 import type { CloseCall } from "@/tracking/rep-counter";
 import type { RivalId } from "@/match/rivals";
 import type { Part } from "@/match/changes";
+import { toAdvice, type Advice } from "@/match/diary";
+import type { PaperRow } from "@/match/plan";
 import type { Board, Score } from "@/match/tournament";
 import type { LanguageCode } from "./languages";
 
@@ -24,6 +26,7 @@ export type Moment = {
 export type ProductStatus = { product: string; model: string; ok: boolean; detail: string; ms: number };
 
 const TIMEOUT_MS = 25_000;
+const PHOTO_TIMEOUT_MS = 60_000;
 
 export class ApiError extends Error {
   readonly status: number;
@@ -33,8 +36,8 @@ export class ApiError extends Error {
   }
 }
 
-async function call(path: string, body?: object | Blob, signal?: AbortSignal): Promise<Response> {
-  const timeout = AbortSignal.timeout(TIMEOUT_MS);
+async function call(path: string, body?: object | Blob, signal?: AbortSignal, ms = TIMEOUT_MS): Promise<Response> {
+  const timeout = AbortSignal.timeout(ms);
   const clip = body instanceof Blob;
   const response = await fetch(`/api/${path}`, {
     method: body ? "POST" : "GET",
@@ -82,6 +85,21 @@ export async function askDrona(
   signal: AbortSignal,
 ): Promise<Decision> {
   return (await call("drona", question, signal)).json();
+}
+
+/** Sarvam Dictate's tidy note, and the words before tidying. Both are empty if nothing was heard. */
+export async function writeDiaryNote(clip: Blob, signal: AbortSignal): Promise<{ text: string; raw: string }> {
+  return (await call("diary", clip, signal)).json();
+}
+
+/** The one change Drona would make to the next match. */
+export async function readDiaryNote(note: { text: string; raw?: string }): Promise<Advice | undefined> {
+  return toAdvice(await (await call("diary/advice", note)).json());
+}
+
+/** Reads a photo of a workout plan. Empty if there is no exercise on it. */
+export async function readPlanPhoto(photo: Blob, signal: AbortSignal): Promise<PaperRow[]> {
+  return (await (await call("plan", photo, signal, PHOTO_TIMEOUT_MS)).json()).items;
 }
 
 export async function checkProducts(): Promise<ProductStatus[]> {

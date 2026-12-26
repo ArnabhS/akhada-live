@@ -7,6 +7,7 @@ import { Suspense, useEffect, useEffectEvent, useRef, useState } from "react";
 import { AskDrona } from "@/components/ask-drona";
 import { Athlete } from "@/components/athlete";
 import { BREAK_SECONDS, DronaPanel, type Choice } from "@/components/drona-panel";
+import { DiaryOffer } from "@/components/diary-offer";
 import { CommentaryCard } from "@/components/commentary-card";
 import { FormPicture } from "@/components/form-picture";
 import { useLanguage } from "@/components/language-provider";
@@ -14,10 +15,12 @@ import { LanguageRow } from "@/components/language-picker";
 import { askUmpire } from "@/lib/api";
 import { applyChange, MAX_ROUNDS } from "@/match/changes";
 import { COMBO_AT, tally } from "@/match/combo";
-import { nextRounds, type Round, type RoundResult } from "@/match/history";
+import { isOpen } from "@/match/diary";
+import { type Round, type RoundResult } from "@/match/history";
 import { findRival, rivalFinal, rivalNow } from "@/match/rivals";
 import { useCommentator } from "@/match/use-commentator";
 import { useDemoSetting } from "@/match/use-demo-setting";
+import { useLatestNote, useNextRounds } from "@/match/use-diary";
 import { saveMatch, useMatches } from "@/match/use-matches";
 import { sendScores } from "@/match/use-tournament";
 import { CHECKS, type Check } from "@/tracking/exercises";
@@ -73,7 +76,7 @@ function LiveMatch() {
 
   const [phase, setPhase] = useState<Phase>("ready");
   const [plan, setPlan] = useState<Round[] | null>(null);
-  const [scored, setScored] = useState<ScoredRep[][]>(() => nextRounds([]).map(() => []));
+  const [scored, setScored] = useState<ScoredRep[][]>(() => Array.from({ length: MAX_ROUNDS }, () => []));
   const [roundIndex, setRoundIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [seconds, setSeconds] = useState(0);
@@ -94,7 +97,11 @@ function LiveMatch() {
   const [fixing, setFixing] = useState<Check | null>(null);
   const [handled, setHandled] = useState<Check[]>([]);
 
-  const rounds = plan ?? nextRounds(matches);
+  const planned = useNextRounds();
+  const rounds = plan ?? planned;
+  const note = useLatestNote();
+  // The player answers Drona's offer before the camera goes on.
+  const offered = phase === "ready" && isOpen(note);
   const round = rounds[roundIndex];
   const reps = scored[roundIndex];
   // `?vs=` names a rival from the ladder. Locked ones are ignored.
@@ -158,7 +165,8 @@ function LiveMatch() {
     setMidway(false);
     setFixing(null);
     setHandled([]);
-    if (!demoOn) return startCounting(index, from);
+    // Another set of the same exercise needs no second demo.
+    if (!demoOn || from[index - 1]?.exercise === from[index].exercise) return startCounting(index, from);
     setPaused(false);
     setPractice(null);
     setContinueIn(CONTINUE_SECONDS);
@@ -469,7 +477,15 @@ function LiveMatch() {
           className={`absolute inset-0 h-full w-full ${moving ? "" : "invisible"}`}
         />
 
-        {!inMatch && (
+        {offered && (
+          <div className="ground absolute inset-0 flex flex-col overflow-y-auto p-3">
+            <div className="my-auto">
+              <DiaryOffer note={note} />
+            </div>
+          </div>
+        )}
+
+        {!inMatch && !offered && (
           <div className="ground absolute inset-0 flex flex-col p-4 text-center">
             {problem ? (
               <p role="alert" className="my-auto text-xl leading-snug font-bold">

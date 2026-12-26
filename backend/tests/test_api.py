@@ -27,8 +27,12 @@ def make_client(sent, override=None):
         "/v2/chat/completions": {"choices": [{"message": {"content": " सातवाँ रेप! "}}]},
         "/text-to-speech": {"audios": [base64.b64encode(b"mp3").decode()]},
         "/speech-to-text": {"transcript": "नमस्ते"},
+        "/v2/dictate": {"text": "आज अच्छा था।", "transcript": "उम्म आज अच्छा था"},
         "/translate": {"translated_text": "शुरू"},
         "/v2/systemone": {"answers": {"answer": {"type": "noul", "noul": 0.38}}},
+        "/doc-ai/v1/job/extract": {"job_id": "j1", "status": "pending"},
+        "/doc-ai/v1/job/j1/status": {"status": "completed"},
+        "/doc-ai/v1/job/j1/results": {"result": {"exercises": [{"name": "Squats", "sets": 3, "reps": 12}]}},
         **(override or {}),
     }
 
@@ -37,7 +41,7 @@ def make_client(sent, override=None):
         reply = replies[request.url.path]
         return reply if isinstance(reply, httpx.Response) else httpx.Response(200, json=reply)
 
-    return TestClient(create_app(Sarvam(httpx.MockTransport(handler))))
+    return TestClient(create_app(Sarvam(httpx.MockTransport(handler), poll_seconds=0)))
 
 
 def test_line_is_written_then_spoken(sent):
@@ -101,8 +105,8 @@ def test_limits(sent, monkeypatch):
 
 def test_status_covers_every_product(sent):
     results = make_client(sent, {"/translate": httpx.Response(500)}).post("/api/status").json()
-    assert [r["product"] for r in results] == ["Sarvam-105B", "Bulbul", "Saaras", "Mayura", "Prism"]
-    assert [r["ok"] for r in results] == [True, True, True, False, True]
+    assert [r["product"] for r in results] == ["Sarvam-105B", "Bulbul", "Saaras", "Dictate", "Mayura", "Prism", "Document AI"]
+    assert [r["ok"] for r in results] == [True, True, True, True, False, True, True]
 
 
 def test_direct_calls_are_refused_when_the_frontend_is_required(sent, monkeypatch):
@@ -127,7 +131,7 @@ def test_one_visitor_cannot_use_up_the_day(sent, monkeypatch):
 def test_a_full_pass_is_reused(sent):
     client = make_client(sent)
     assert client.post("/api/status").json() == client.post("/api/status").json()
-    assert len(sent) == 5
+    assert len(sent) == 9
 
 
 def test_a_run_of_clean_reps_is_called_louder(sent):
@@ -317,3 +321,101 @@ def test_a_follow_up_carries_what_was_said_before(sent):
     assert "Knees out over the toes." in prompt()
     client.post("/api/drona", json={**ASK, "heard": second, "after": "made up"})
     assert "Just before" not in prompt()
+
+
+def test_a_diary_note_is_tidied_and_not_kept(sent):
+    client = make_client(sent)
+    audio = {"content-type": "audio/webm;codecs=opus"}
+    assert client.post("/api/diary", content=b"clip", headers=audio).json() == {"text": "आज अच्छा था।", "raw": "उम्म आज अच्छा था"}
+    form = sent[0].content.decode()
+    assert "keep every mention of pain" in form and "auto" in form
+    assert client.post("/api/diary", content=b"x" * 2_000_001, headers=audio).status_code == 413
+    assert client.post("/api/diary", json={"text": "hi"}).status_code == 415
+    assert len(sent) == 1
+
+
+def advise(sent, choice, pain=0.05, note=None):
+    content = choice if isinstance(choice, str) else json.dumps({"hurts": "nothing", "change": "same", "exercise": "none", **choice})
+    prism = {"answers": {"answer": {"noul": pain}}} if pain is not None else httpx.Response(500, json={})
+    client = make_client(sent, {"/v2/chat/completions": {"choices": [{"message": {"content": content}}]}, "/v2/systemone": prism})
+    return client.post("/api/diary/advice", json=note or {"text": "It was fine."})
+
+
+def test_drona_offers_one_fixed_change(sent):
+    assert advise(sent, {"change": "easier"}).json() == {"change": "easier"}
+    assert advise(sent, {"change": "swap", "exercise": "squats"}).json() == {"change": "swap", "exercise": "squats"}
+    assert advise(sent, {"change": "swap"}).json() == {"change": "same"}  # nothing named, so nothing to swap
+    assert advise(sent, {"change": "run a marathon"}).status_code == 502
+    assert advise(sent, {}, note={"text": "x" * 601}).status_code == 422
+
+
+def test_pain_in_a_note_comes_first(sent):
+    assert advise(sent, {"hurts": "knee", "change": "harder"}, pain=0.9).json() == {"change": "avoid", "part": "knee"}
+    assert advise(sent, "not json", pain=0.9).json() == {"change": "avoid", "part": "other"}
+    assert advise(sent, {"hurts": "back"}, pain=None).json() == {"change": "avoid", "part": "back"}
+    assert advise(sent, {"hurts": "other", "change": "easier"}, pain=0.5).json() == {"change": "easier"}
+    # What was really said counts, even if tidying lost it.
+    advise(sent, {}, note={"text": "Good match.", "raw": "good match my knee hurt a bit"})
+    assert "my knee hurt a bit" in next(r for r in reversed(sent) if r.url.path == "/v2/systemone").content.decode()
+
+
+PHOTO = {"content-type": "image/jpeg"}
+
+
+def read_plan(sent, rows, key="none", **override):
+    return make_client(
+        sent,
+        {
+            "/doc-ai/v1/job/j1/results": {"result": {"exercises": rows}},
+            "/v2/chat/completions": {"choices": [{"message": {"content": json.dumps({"english": "", "key": key})}}]},
+            **override,
+        },
+    ).post("/api/plan", content=b"photo", headers=PHOTO)
+
+
+def test_a_plan_is_read_and_matched(sent):
+    rows = [{"name": " Push-Ups ", "day": "Mon", "sets": 3, "reps": 12}, {"name": "Deep knee bends"}, {"sets": 2}, "x"]
+    assert read_plan(sent, rows, "squats").json() == {
+        "items": [
+            {"name": "Push-Ups", "day": "Mon", "sets": 3, "reps": 12, "exercise": "pushups"},
+            {"name": "Deep knee bends", "day": None, "sets": None, "reps": None, "exercise": "squats"},
+        ]
+    }
+    # A well-known name needs no model.
+    assert sum(request.url.path == "/v2/chat/completions" for request in sent) == 1
+
+
+def test_an_exercise_that_cannot_be_matched_is_only_listed(sent):
+    for key in ("none", "deadlift"):
+        assert read_plan(sent, [{"name": "Plank"}], key).json()["items"][0]["exercise"] is None
+
+
+def test_a_page_without_exercises_gives_no_plan(sent):
+    assert read_plan(sent, []).json() == {"items": []}
+
+
+def test_a_photo_that_cannot_be_read_is_an_error(sent):
+    assert read_plan(sent, [], **{"/doc-ai/v1/job/j1/status": {"status": "failed"}}).status_code == 502
+
+
+def test_only_photos_of_a_sensible_size_are_read(sent):
+    client = make_client(sent)
+    assert client.post("/api/plan", content=b"x", headers={"content-type": "application/pdf"}).status_code == 415
+    assert client.post("/api/plan", content=b"x" * 4_000_001, headers=PHOTO).status_code == 413
+    assert sent == []
+
+
+def test_one_visitor_cannot_send_many_photos(sent):
+    client = make_client(sent, {"/doc-ai/v1/job/j1/results": {"result": {"exercises": []}}})
+    assert [client.post("/api/plan", content=b"x", headers=PHOTO).status_code for _ in range(5)] == [200] * 4 + [429]
+
+
+def test_every_name_the_model_reads_is_counted(sent, monkeypatch):
+    rows = [{"name": f"Move {n}"} for n in range(30)]
+    asked = lambda: sum(request.url.path == "/v2/chat/completions" for request in sent)
+    assert len(read_plan(sent, rows).json()["items"]) == 30
+    assert asked() == 15
+    sent.clear()
+    monkeypatch.setenv("CALLS_PER_DAY_EACH", "5")  # 3 for the photo leaves 2
+    assert len(read_plan(sent, rows).json()["items"]) == 30
+    assert asked() == 2

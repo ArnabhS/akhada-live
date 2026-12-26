@@ -6,8 +6,8 @@ import { useLanguage } from "@/components/language-provider";
 import { Medal, type Metal } from "@/components/medal";
 import { Poster } from "@/components/poster";
 import { Face } from "@/components/wrestler";
-import { nextRounds } from "@/match/history";
 import { ladder, RANKS, rivalFinal, standing } from "@/match/rivals";
+import { useNextRounds } from "@/match/use-diary";
 import { useMatches } from "@/match/use-matches";
 import { useEntry } from "@/match/use-tournament";
 
@@ -19,7 +19,7 @@ export default function LadderPage() {
   const me = useEntry()?.name ?? "you";
   const steps = ladder(matches);
   const { points, rank, next } = standing(matches);
-  const target = nextRounds(matches).reduce((sum, round) => sum + round.target, 0);
+  const target = useNextRounds().reduce((sum, round) => sum + round.target, 0);
   // With everyone beaten, the champion is up for a rematch.
   const opponent = (steps.find(({ state }) => state === "next") ?? steps[steps.length - 1]).rival;
   const others = steps.filter(({ rival }) => rival.id !== opponent.id);

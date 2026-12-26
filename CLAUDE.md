@@ -46,8 +46,10 @@ Facts confirmed from docs.sarvam.ai on 25 December 2026:
 - Chat: `POST /v2/chat/completions`, model `sarvam-105b` (`/v1` is legacy). Send `reasoning_effort: "none"`: `null` leaves thinking on and returns an empty line.
 - Decisions (Prism): `POST /v2/systemone`, model `sarvam-prism`. Takes text or JSON and returns a probability.
 - Speech to text: `POST /speech-to-text`, multipart form with `file`, `model` (Saaras) and `mode` (`transcribe`, `translate`, `codemix` and others)
-- Dictate: `POST /v2/dictate`, optional `model` (latest `dictate-v1-2026-11-05`), for clips up to 30 seconds. Saaras plus an editing step, so it returns tidy text and the raw transcript. English and 22 Indian languages, ₹0.50 per minute of audio.
+- Dictate: `POST /v2/dictate`, optional `model` (`dictate-v1`; the app does not pin a dated one), for clips up to 30 seconds. Saaras plus an editing step, so it returns tidy text and the raw transcript. English and 22 Indian languages, ₹0.50 per minute of audio.
 - Text to speech (Bulbul): `POST /text-to-speech`
+- Document AI: `POST /doc-ai/v1/job/extract` (multipart `file` and a JSON `schema`), then `GET /doc-ai/v1/job/{id}/status` and `/results`. Model `sarvam-vision-v1`. ₹1 a page.
+- Token Factory is the `/v2` API that serves Sarvam-105B and Prism.
 - Translate (Mayura / Sarvam Translate): `POST /translate`
 - There are official Python and JavaScript SDKs, and a docs MCP server at `https://docs.sarvam.ai/_mcp/server`
 
@@ -120,13 +122,24 @@ Code: `backend/drona.py`, `frontend/src/components/drona-panel.tsx`, `frontend/s
 - Pain, dizziness or injury: stop the exercise at once. Offer a swap that avoids that body part, or end the match. Suggest a doctor if it continues. Never diagnose.
 - Show what was heard and what will change, so a wrong transcription can be corrected. Always have buttons as a fallback.
 
-## Workout diary with Sarvam Dictate (to do, not built)
+## Workout diary with Sarvam Dictate (built)
+
+Code: `backend/diary.py`, `frontend/src/match/diary.ts`, `frontend/src/match/use-diary.ts`, `frontend/src/components/diary.tsx`, `diary-offer.tsx`. A note shapes only the match right after it.
 
 - After a match, on Scores, the user can say how it went, in up to 30 seconds. Optional, with a skip.
 - Sarvam Dictate turns it into a short, tidy note. Show it so the user can correct or delete it. Save it in `localStorage`; never store the audio.
 - Drona reads the latest note before choosing the next match. Sarvam-105B may only return fixed choices (easier, same, harder, body part to avoid, exercise to swap); validate them. Show what changed and why.
 - Pain, dizziness or injury in a note follows the same safety rule as "Talking to Drona by voice".
 - Voice commands during a match stay on Saaras: they must be fast, and Sarvam-105B already works out the meaning.
+
+## Your own plan with Document AI (built)
+
+Code: `backend/plan.py`, `extract` in `backend/sarvam.py`, `frontend/src/match/plan.ts`, `frontend/src/app/plan/page.tsx`. Opened from Today.
+
+- A photo of a workout plan becomes sets and reps of the four built-in exercises. The player checks it before it is used. Everything else is listed as not counted yet.
+- With a plan, a match has only the exercises in it. Without one, every match has all four.
+- Drona's change from the diary also applies to a plan. Pain must never leave the painful exercise in.
+- Never store the photo. Sarvam keeps Document AI files for about 8 days: keep that note on the screen.
 
 ## Dynamic exercises
 
@@ -135,7 +148,7 @@ Both the user and Drona can add exercises. An exercise is data, not code: name, 
 - **User adds:** types or says a name (for example "lunges"). Sarvam-105B fills the definition as JSON using only supported joints and checks. Validate it; reject anything else. Mayura translates its name and form tips into the chosen language.
 - **Teach by doing:** the user performs 2 slow reps and the app sets the thresholds from them.
 - **Drona adds or swaps:** suggests from the definitions when the user is tired, in pain or improving. The user confirms before it changes the match.
-- Push-ups are built in and counted from the side view (elbow angle, body line). Every match has all four built-in exercises, with push-ups last.
+- Push-ups are built in and counted from the side view (elbow angle, body line). Every match has all four built-in exercises, with push-ups last, unless the player uses their own plan.
 - Exercises the camera cannot judge reliably (other floor work, weights, holds) are offered as timer or manual count, and say so on screen.
 - Start with a built-in library of about 8 definitions. Save custom ones in `localStorage`.
 
@@ -184,7 +197,7 @@ Check what already exists before starting an item.
 
 1. Game layer: combo, rival ladder, share card.
 2. Commentary engine with the cached phrase bank and live lines; Drona coach interventions; voice talk-back.
-3. Dynamic exercises; sample mode; workout diary with Sarvam Dictate.
+3. Dynamic exercises; sample mode. (The workout diary is built.)
 4. Dangal ghost mode, then live two-player rooms. (The tournament is built.)
 5. Third umpire with Prism; streaks and records; polish; demo video; README update; product feedback notes for Sarvam.
 

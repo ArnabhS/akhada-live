@@ -30,10 +30,10 @@ server {
       proxy_pass ${BACKEND_URL};
     }
 
-    # Voice clips for Drona. Passed straight on, so no clip is ever written to disk here.
-    location = /api/hear {
+    # Voice clips, and photos of a workout plan. Passed straight on, so none is ever written to disk here.
+    location ~ ^/api/(hear|diary|plan)$ {
       proxy_request_buffering off;
-      client_max_body_size 1m;
+      client_max_body_size 4m;
       proxy_pass ${BACKEND_URL};
     }
   }

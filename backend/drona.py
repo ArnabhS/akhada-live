@@ -140,6 +140,15 @@ def pain_question(heard: str) -> dict[str, str]:
     }
 
 
+def pain_part(hurts: Part, pain: float | None) -> Part | None:
+    """The part that hurts, or None if nothing does. `pain` is Prism's score, or None if that call failed."""
+    # A named body part needs less from Prism. "other" and "breath" are weak: the model also says them for tiredness.
+    enough = SURE if hurts in ("nothing", "other", "breath") else POSSIBLE
+    if hurts == "nothing" if pain is None else pain < enough:
+        return None
+    return "other" if hurts == "nothing" else hurts
+
+
 def decide(raw: str | None, pain: float | None, ask: Ask) -> dict | None:
     """Checks the model's choice against what the app can really do. None if there is nothing to act on.
 
@@ -150,10 +159,7 @@ def decide(raw: str | None, pain: float | None, ask: Ask) -> dict | None:
     except ValidationError:
         answer = None
     hurts = answer.hurts if answer else "nothing"
-    # A named body part needs less from Prism. "other" and "breath" are weak: the model also says them for tiredness.
-    enough = SURE if hurts in ("nothing", "other", "breath") else POSSIBLE
-    if (hurts != "nothing") if pain is None else pain >= enough:
-        part = "other" if hurts == "nothing" else hurts
+    if part := pain_part(hurts, pain):
         return {"action": "pain", "part": part, "text": (URGENT if part in URGENT_PARTS else STOP)[ask.language]}
     if not answer:
         return None

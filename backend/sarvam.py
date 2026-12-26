@@ -1,12 +1,15 @@
 """The only place that talks to api.sarvam.ai."""
 
+import asyncio
 import base64
 import json
 import os
+import time
 
 import httpx
 
 BASE_URL = "https://api.sarvam.ai"
+READ_SECONDS = 40  # a photo of one page took 5 to 9 seconds in tests
 
 
 class SarvamError(Exception):
@@ -17,18 +20,22 @@ class SarvamError(Exception):
 
 
 class Sarvam:
-    def __init__(self, transport: httpx.AsyncBaseTransport | None = None) -> None:
+    def __init__(self, transport: httpx.AsyncBaseTransport | None = None, poll_seconds: float = 1) -> None:
+        self._poll_seconds = poll_seconds
         self._http = httpx.AsyncClient(base_url=BASE_URL, timeout=20, transport=transport)
 
     async def close(self) -> None:
         await self._http.aclose()
 
     async def _post(self, path: str, **body) -> dict:
+        return await self._send("POST", path, **body)
+
+    async def _send(self, method: str, path: str, **body) -> dict:
         key = os.environ.get("SARVAM_API_KEY", "").strip()
         if not key:
             raise SarvamError(503, "SARVAM_API_KEY is not set on the backend.")
         try:
-            response = await self._http.post(path, headers={"api-subscription-key": key}, **body)
+            response = await self._http.request(method, path, headers={"api-subscription-key": key}, **body)
         except httpx.TimeoutException as error:
             raise SarvamError(504, "Sarvam took too long to answer.") from error
         except httpx.HTTPError as error:
@@ -105,6 +112,21 @@ class Sarvam:
             },
         )
         return (data.get("text") or "").strip(), (data.get("transcript") or "").strip()
+
+    async def extract(self, photo: bytes, kind: str, shape: dict) -> object:
+        """Sarvam Document AI: the fields in `shape`, read from a photo of a page. A job, so this waits for it."""
+        jobs = "/doc-ai/v1/job"
+        job = await self._post(f"{jobs}/extract", files={"file": ("page.jpg", photo, kind)}, data={"schema": json.dumps(shape)})
+        job_id, status = job.get("job_id"), job.get("status")
+        until = time.monotonic() + READ_SECONDS
+        while status in ("pending", "running"):
+            if time.monotonic() > until:
+                raise SarvamError(504, "Sarvam took too long to read the photo.")
+            await asyncio.sleep(self._poll_seconds)
+            status = (await self._send("GET", f"{jobs}/{job_id}/status")).get("status")
+        if status != "completed":
+            raise SarvamError(502, "Sarvam could not read the photo.")
+        return (await self._send("GET", f"{jobs}/{job_id}/results")).get("result")
 
     async def translate(self, text: str, source: str, target: str, mode: str = "modern-colloquial") -> str:
         data = await self._post(

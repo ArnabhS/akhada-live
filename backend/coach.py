@@ -114,7 +114,7 @@ def commentary_prompt(moment: Moment) -> tuple[str, str]:
             else "Sound warm and clear, like a patient coach."
             if moment.demo
             else "Sound excited, in short bursts, and vary how you begin.",
-            "Speak to the player as 'you'. Never call them by a name, a nickname or any word for their looks, "
+            "Speak to the player as 'you'. Never call them by a name, a nickname, 'mate', 'dear' or any word for their looks, "
             "skin, age or gender: you cannot see them.",
             "Say only what the facts below say. Do not add faults, tips, numbers or events of your own.",
             "Tease warmly, but never mention the person's body, weight or appearance, and never insult them.",

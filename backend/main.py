@@ -12,6 +12,8 @@ from fastapi.responses import JSONResponse
 from pymongo.errors import PyMongoError
 
 from .coach import CloseCall, Moment, backup_line, commentary_prompt, fixed_backup, names_wrong_joint, umpire_question
+from .diary import CONTEXT, MAX_NOTE, RULES, SYSTEM, Note, choose, note_question
+from .diary import FORMAT as DIARY_FORMAT
 from .drona import FORMAT, Ask, decide, drona_prompt, pain_question
 from .languages import LANGUAGES
 from .limits import Limits
@@ -21,6 +23,7 @@ from .tournament import Join, Player, Refused, Score, Tournament, Viewer
 
 MAX_KEPT_LINES = 500
 MAX_CLIP_BYTES = 1_000_000  # the app stops recording after 10 seconds
+MAX_NOTE_BYTES = 2_000_000  # and a diary note after 30
 LOUD = 1.6  # Bulbul takes 0.1 to 2.5; 1.0 is normal
 STATUS_KEPT_SECONDS = 300
 CHAT_SECONDS = 6  # a line later than this is stale; it normally takes under one second
@@ -139,9 +142,16 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
         audio = await client.speak(text, language, LANGUAGES[language].speaker, loudness)
         return Response(audio, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
-    @app.post("/api/hear")
-    async def hear(request: Request) -> dict[str, str]:
-        """Turns a short voice clip into text. The clip is passed on and never stored."""
+    async def in_time(call):
+        """The answer, or None if it fails or takes too long."""
+        try:
+            async with asyncio.timeout(CHAT_SECONDS):
+                return await call
+        except (SarvamError, TimeoutError):
+            return None
+
+    async def read_clip(request: Request, most: int) -> tuple[str, bytes]:
+        """The type and bytes of a voice clip sent as the whole body. Counts one Sarvam call."""
         kind = request.headers.get("content-type", "").split(";")[0].strip().lower()
         if not kind.startswith("audio/"):
             raise HTTPException(415, "Please send a voice clip.")
@@ -149,12 +159,18 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
         clip = bytearray()
         async for chunk in request.stream():
             clip += chunk
-            if len(clip) > MAX_CLIP_BYTES:
+            if len(clip) > most:
                 raise HTTPException(413, "That clip is too long.")
         if not clip:
             raise HTTPException(400, "That clip is empty.")
+        return kind, bytes(clip)
+
+    @app.post("/api/hear")
+    async def hear(request: Request) -> dict[str, str]:
+        """Turns a short voice clip into text. The clip is passed on and never stored."""
+        kind, clip = await read_clip(request, MAX_CLIP_BYTES)
         # Players may speak another language than the one on screen, or mix two.
-        text = (await client.transcribe(bytes(clip), "unknown", kind)).strip()[:300]
+        text = (await client.transcribe(clip, "unknown", kind)).strip()[:300]
         return {"id": keep(heard, text) if text else "", "text": text}
 
     @app.post("/api/drona")
@@ -163,13 +179,6 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
             raise HTTPException(404, "Please say that again.")
         limits.spend(request, calls=2)
         said = heard[ask.heard]
-
-        async def in_time(call):
-            try:
-                async with asyncio.timeout(CHAT_SECONDS):
-                    return await call
-            except (SarvamError, TimeoutError):
-                return None
 
         # Two opinions on pain. One failing must not hide the other.
         choice, pain = await asyncio.gather(
@@ -184,6 +193,27 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
             raise HTTPException(502, "Drona could not answer.")
         keep(talks, (said, decision["text"]), ask.heard)
         return {**decision, "id": keep(lines, (decision["text"], ask.language, 1.0))}
+
+    @app.post("/api/diary")
+    async def diary(request: Request) -> dict[str, str]:
+        """Writes down what the player says after a match. The clip is passed on and never stored, and neither is the note."""
+        kind, clip = await read_clip(request, MAX_NOTE_BYTES)
+        text, raw = await client.dictate(clip, kind, RULES, CONTEXT)
+        return {"text": text[:MAX_NOTE], "raw": raw[:2000]}
+
+    @app.post("/api/diary/advice")
+    async def advice(note: Note, request: Request) -> dict[str, str]:
+        """The one change Drona offers for the next match."""
+        limits.spend(request, calls=2)
+        ask = lambda: in_time(client.chat(SYSTEM, f'The note: """{note.text}"""', DIARY_FORMAT))
+        choice, pain = await asyncio.gather(ask(), in_time(client.probability(**note_question(note))))
+        change = choose(choice, pain)
+        if not change:
+            limits.spend(request)
+            change = choose(await ask(), pain)
+        if not change:
+            raise HTTPException(502, "Drona could not read the note.")
+        return change
 
     @app.post("/api/umpire")
     async def umpire(call: CloseCall, request: Request) -> dict[str, bool | int]:
@@ -228,7 +258,7 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
         """Calls each Sarvam product once with a tiny input. A full pass is reused for a while."""
         if time.monotonic() < last_status["until"]:
             return last_status["results"]
-        limits.spend(request, calls=5)
+        limits.spend(request, calls=6)
 
         async def check(product: str, model: str, call) -> tuple[dict, object]:
             started = time.perf_counter()
@@ -242,16 +272,22 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
             ms = round((time.perf_counter() - started) * 1000)
             return {"product": product, "model": model, "ok": ok, "detail": detail, "ms": ms}, result
 
+        async def dictate(audio: bytes) -> str:
+            return (await client.dictate(audio, "audio/mpeg", RULES, CONTEXT))[0]
+
         async def voice() -> list[dict]:
-            # Saaras transcribes the clip Bulbul just made.
+            # Saaras and Dictate write down the clip Bulbul just made.
             spoken, audio = await check(
                 "Bulbul", "bulbul:v4-flash", client.speak("नमस्ते, अखाड़ा लाइव में आपका स्वागत है।", "hi-IN", LANGUAGES["hi-IN"].speaker)
             )
             if not isinstance(audio, bytes):
                 skipped = {"product": "Saaras", "model": "saaras:v4", "ok": False, "detail": "Not tested: no clip from Bulbul.", "ms": 0}
-                return [spoken, skipped]
-            heard, _ = await check("Saaras", "saaras:v4", client.transcribe(audio, "hi-IN"))
-            return [spoken, heard]
+                return [spoken, skipped, {**skipped, "product": "Dictate", "model": "sarvam-dictate"}]
+            heard, noted = await asyncio.gather(
+                check("Saaras", "saaras:v4", client.transcribe(audio, "hi-IN")),
+                check("Dictate", "sarvam-dictate", dictate(audio)),
+            )
+            return [spoken, heard[0], noted[0]]
 
         sample = Moment(language="hi-IN", kind="rep", exercise="squats", rep=7, target=12, clean=6, faults=["knees"])
         close_call = CloseCall(exercise="squats", rep=6, check="depth", measured=104, standard=100)

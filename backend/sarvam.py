@@ -1,6 +1,7 @@
 """The only place that talks to api.sarvam.ai."""
 
 import base64
+import json
 import os
 
 import httpx
@@ -90,6 +91,20 @@ class Sarvam:
             data={"model": "saaras:v4", "mode": "transcribe", "language_code": language},
         )
         return data.get("transcript") or ""
+
+    async def dictate(self, audio: bytes, kind: str, rules: str, context: str) -> tuple[str, str]:
+        """Sarvam Dictate: the tidy text and the raw words. Both are empty if nobody spoke. Clips up to 30 seconds."""
+        data = await self._post(
+            "/v2/dictate",
+            files={"file": ("note", audio, kind)},
+            data={
+                "language_code": "auto",
+                "mode": "transcribe",
+                "style": json.dumps({"preset": "clean", "rules": rules}),
+                "context": json.dumps({"text": context}),
+            },
+        )
+        return (data.get("text") or "").strip(), (data.get("transcript") or "").strip()
 
     async def translate(self, text: str, source: str, target: str, mode: str = "modern-colloquial") -> str:
         data = await self._post(

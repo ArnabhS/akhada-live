@@ -19,8 +19,13 @@ is nothing to install and no account to create.
 - **Live commentary** written and spoken as you move, in 10 Indian languages and English.
 - **Third umpire** for reps too close to call.
 - **Talk to Drona, the coach.** Tap "Ask Drona" and speak in your own language, or mix two: "I'm tired", "fewer reps",
-  "another exercise", "how low should I go?". Drona answers aloud in the language you spoke, whatever the screen is set to, shows what was heard and what will change, and then does
-  it. You can answer back. Pain always stops the exercise: Drona asks where it hurts and how much, then offers a move that spares that part or ends the match. Chest pain and dizziness stop it with no questions. Every important choice also has a button.
+  "another exercise", "how low should I go?". Drona shows what was heard and what will change, answers aloud, and then does
+  it. You can answer back. Every important choice also has a button.
+- **Drona answers in the language you speak.** Say it in Bengali and he replies in Bengali, even if the screen is in English.
+- **Drona asks about pain before he decides.** Say "my knee hurts" and he stops the exercise and asks whether it is a little or
+  a lot, and where, if you did not say. You can speak or tap the answer. A little: he offers a move that spares that part, such as
+  arm raises for a sore knee. A lot: he ends the match. For a sore back or neck he only tells you to rest. Chest pain, dizziness or
+  trouble breathing stops everything at once, with no questions. If it does not get better, he tells you to see a doctor.
 - **Drona steps in.** The same mistake twice in a row stops the count, shows the right position and asks for one
   practice rep. Not in a race with a rival, where the bad rep just does not score.
 - **Workout diary.** After a match, say how it went in up to 30 seconds, or type it. Sarvam Dictate writes a tidy note
@@ -68,10 +73,10 @@ sample numbers and says so.
 
 | Product | Model | Used for |
 | --- | --- | --- |
-| Sarvam-105B | `sarvam-105b` | Writes each commentary line, in matches and live duels. Works out what the player asks Drona for, picks one allowed change and writes the answer. Picks the change to offer from a diary note. Works out which exercise a name in a photographed plan means, and how to count an exercise the player names. Also invents the tournament names |
+| Sarvam-105B | `sarvam-105b` | Writes each commentary line, in matches and live duels. Works out what the player asks Drona for, and where and how much something hurts, picks one allowed change and writes the answer. Picks the change to offer from a diary note. Works out which exercise a name in a photographed plan means, and how to count an exercise the player names. Also invents the tournament names |
 | Bulbul | `bulbul:v4-flash` | Speaks for both. The commentator has a lively voice for each language. Drona has one deep, slower voice in all of them |
 | Sarvam Prism | `sarvam-prism` | Third umpire: is a borderline rep clean, and how sure. Checks what the player tells Drona, and each diary note, for pain or dizziness. It also checks tournament names for abuse |
-| Saaras | `saaras:v4` | Hears the player talk to Drona, in mixed language too ("my knee hurts", "make it shorter"), and say the name of their own exercise |
+| Saaras | `saaras:v4` | Hears the player talk to Drona, in mixed language too ("my knee hurts", "make it shorter"), and say the name of their own exercise. Also tells which language they spoke, so Drona can answer in it |
 | Sarvam Dictate | `dictate-v1` | Turns what the player says after a match into a tidy diary note, in the language they spoke |
 | Document AI | `sarvam-vision-v1` | Reads the exercises, sets and reps from a photo of the player's own workout plan |
 | Token Factory | `/v2` API | Serves Sarvam-105B and Sarvam Prism: every commentary line, Drona's decisions and the third umpire run through it |
@@ -190,6 +195,11 @@ name and scores are public. Typed names are checked by Sarvam. Please do not use
   reversed a form tip ("keep them in" for "keep them out"). Short, plain English lines translate well.
 - **Tips about elbows get extra care.** In testing, Sarvam-105B wrote "knees" for "elbows" in Tamil, and Mayura did in
   Punjabi. The prompt now carries the right words, a line that never says elbow is thrown away, and the backup is a fixed line.
+- **When Drona keeps the screen's language.** If Saaras is less than 98% sure of the language, or the player said only one or two
+  English words such as "stop", which people say in any language. In our tests full sentences were always recognised, but single
+  words were sometimes taken for another language. A reply that mixes two scripts is thrown away and asked for again.
+- **Drona's words about pain are written by hand** in all 11 languages. Sarvam-105B only works out where it hurts and how much. He
+  never diagnoses, asks each thing only once, and remembers the pain in the next turn, so "fewer reps" cannot bring the sore part back.
 - **Two checks for pain.** Sarvam-105B picks the change and Prism separately scores whether something is wrong. If one
   fails, the other still stops the exercise. The advice is a fixed line in each language, never written by a model.
 - **The diary checks for pain in the words before tidying too,** in case tidying drops them. If something hurt, the offer is only

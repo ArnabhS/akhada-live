@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { Athlete } from "@/components/athlete";
+import { DiaryOffer } from "@/components/diary-offer";
 import { useLanguage } from "@/components/language-provider";
 import { Medal } from "@/components/medal";
 import { TopBar } from "@/components/top-bar";
 import { Face } from "@/components/wrestler";
-import { nextRounds, recordClean } from "@/match/history";
+import { recordClean } from "@/match/history";
 import { ladder, standing } from "@/match/rivals";
 import { cupSecondsLeft, timeLeft } from "@/match/tournament";
+import { useLatestNote, useNextRounds } from "@/match/use-diary";
 import { useMatches } from "@/match/use-matches";
 
 const never = () => () => {};
@@ -20,10 +22,12 @@ export default function TodayPage() {
   const secondsLeft = useSyncExternalStore(never, readTimeLeft, () => null);
   const { t } = useLanguage();
   const matches = useMatches();
-  const rounds = nextRounds(matches);
+  const rounds = useNextRounds();
+  const note = useLatestNote();
   const record = recordClean(matches);
   const [shown, setShown] = useState(0);
-  const current = rounds[shown];
+  // Drona's change can leave fewer rounds than before.
+  const current = rounds[shown] ?? rounds[0];
   const nextRival = ladder(matches).find(({ state }) => state === "next")?.rival;
   const rank = t(`rank_${standing(matches).rank.id}`);
   // About three seconds a rep, plus the rests between rounds.
@@ -35,6 +39,10 @@ export default function TodayPage() {
       <div className="rise pt-1.5">
         <h1 className="headline">{t("todaysMatch")}</h1>
         <p className="mt-1 text-muted">{t("roundsAndMinutes", { rounds: rounds.length, minutes })}</p>
+      </div>
+
+      <div className="mt-3 empty:hidden">
+        <DiaryOffer note={note} />
       </div>
 
       <div
@@ -49,7 +57,7 @@ export default function TodayPage() {
         <div className="flex gap-1.5" role="group" aria-label={t("todaysMatch")}>
           {rounds.map(({ exercise }, index) => (
             <button
-              key={exercise}
+              key={index}
               type="button"
               aria-pressed={index === shown}
               onClick={() => setShown(index)}

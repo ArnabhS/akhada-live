@@ -20,7 +20,18 @@ const arm = (shoulder: Point, upper: number, lower: number) => {
 const leg = (hip: Point, ankle: Point) => ({ hip, ankle, knee: between(hip, ankle, LEG) });
 const share = (a: Point, b: Point, part: number): Point => [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part];
 
-const POSES: Record<Posed, (t: number) => Pose> = {
+/** `t` is how far into the movement, from 0 to 1. `down` is the way back, for the one exercise where that looks different. */
+const POSES: Record<Posed, (t: number, down?: boolean) => Pose> = {
+  // Each elbow draws a circle, seen from the front: up close to the face, then down and out.
+  shoulderCircles: (t, down) => {
+    const y = HIP - TORSO;
+    const out = 0.16 + 0.18 * Math.sqrt(Math.max(0, t * (1 - t))) * (down ? 1 : -1);
+    const side = (way: 1 | -1): Side => ({
+      hip: [0.1 * way, HIP], knee: [0.12 * way, HIP + 0.42], ankle: [0.13 * way, ANKLE],
+      shoulder: [0.17 * way, y], elbow: [(0.17 + out) * way, y + 0.21 - 0.42 * t], wrist: [0.2 * way, y - 0.05],
+    });
+    return { near: side(1), far: side(-1), head: [0, y - 0.24] };
+  },
   lunges: (t) => {
     const hip: Point = [0, HIP + 0.42 * t];
     const shoulder = from(hip, 2, TORSO);
@@ -103,7 +114,14 @@ const POSES: Record<Posed, (t: number) => Pose> = {
   },
 };
 
-export const poseOf = (exercise: Posed, t: number): Pose => POSES[exercise](t);
+export const poseOf = (exercise: Posed, t: number, down = false): Pose => POSES[exercise](t, down);
+
+const circle = POSES.shoulderCircles(1);
+const armsOut: Pose = {
+  ...circle,
+  near: { ...circle.near, elbow: [0.4, HIP - TORSO - 0.12], wrist: [0.6, HIP - TORSO - 0.25] },
+  far: { ...circle.far, elbow: [-0.4, HIP - TORSO - 0.12], wrist: [-0.6, HIP - TORSO - 0.25] },
+};
 
 /** The two joints of a pose where the tracker would put them. */
 export function toLandmarks({ near, far }: Pose): Landmark[] {
@@ -115,9 +133,12 @@ export function toLandmarks({ near, far }: Pose): Landmark[] {
 }
 
 /** For each fault that comes from a drawn exercise: the wrong pose and the right one. */
-export const FAULT_POSES: Partial<Record<Check, { bad: Pose; good: Pose }>> = Object.fromEntries(
+export const FAULT_POSES: Partial<Record<Check, { bad: Pose; good: Pose }>> = {
+  handsOnShoulders: { bad: armsOut, good: circle },
+  ...Object.fromEntries(
   (
     [
+      ["elbowsUp", "shoulderCircles", 0.35],
       ["lungeDeep", "lunges", 0.5],
       ["kneeHigh", "kneeRaises", 0.45],
       ["legHigh", "sideLegRaises", 0.35],
@@ -126,4 +147,5 @@ export const FAULT_POSES: Partial<Record<Check, { bad: Pose; good: Pose }>> = Ob
       ["curlFull", "curls", 0.5],
     ] as const
   ).map(([check, exercise, t]) => [check, { bad: poseOf(exercise, t), good: poseOf(exercise, 1) }]),
-);
+  ),
+};

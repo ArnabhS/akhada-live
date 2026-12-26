@@ -361,4 +361,9 @@ export const ml: Messages = {
   ownSave: "സേവ് ചെയ്ത് ചേർക്കൂ",
   ownAgain: "വീണ്ടും പഠിപ്പിക്കൂ",
   ownPrivacy: "ചലനം തിരിച്ചറിയാൻ Sarvam പേര് ഒരു തവണ വായിക്കും. ഞങ്ങൾ അത് ഈ ഫോണിൽ മാത്രം സൂക്ഷിക്കുന്നു.",
+  shoulderCircles: "തോൾ കറക്കൽ",
+  elbowsUp: "വലിയ വട്ടം",
+  handsOnShoulders: "കൈകൾ തോളിൽ",
+  advice_elbowsUp: "ഇനിയും വലിയ വട്ടമാക്കൂ: കൈമുട്ടുകൾ ഇനിയും ഉയർത്തൂ.",
+  advice_handsOnShoulders: "കറക്കുമ്പോൾ കൈകൾ തോളിൽത്തന്നെ വയ്ക്കൂ.",
 };

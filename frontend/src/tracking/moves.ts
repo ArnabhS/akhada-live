@@ -4,6 +4,8 @@ import { isOwn, type Check, type Exercise, type LibraryExercise, type OwnExercis
 /** The movements the app knows how to measure. Every exercise it counts is one of these. */
 export const SIGNALS = ["kneeBend", "armLift", "elbowBend", "kneeLift", "legOut", "hipHinge", "sideBend"] as const;
 export type Signal = (typeof SIGNALS)[number];
+/** Everything that can be measured. The last one is only for shoulder circles, so players cannot choose it for their own. */
+export type Motion = Signal | "elbowCircle";
 export type Part = "shoulder" | "elbow" | "wrist" | "hip" | "knee" | "ankle";
 
 /** How the player should stand. `floor` is side-on with the phone low down. */
@@ -12,7 +14,7 @@ type View = "any" | "front" | "side" | "floor";
 /** Counted from joint angles. A rep starts past `leave`, must get past `reach`, and ends back inside `rest`. All in degrees. */
 export type CountedMove = {
   timed: false;
-  signal: Signal;
+  signal: Motion;
   view: View;
   parts: Part[];
   /** Which sides must be seen: both, at least one, or only the one nearer the camera. */
@@ -61,6 +63,11 @@ export const MOVES = {
   pushups: counted({
     signal: "elbowBend", view: "floor", parts: ["shoulder", "elbow", "wrist", "hip", "knee"], sides: "near",
     rest: 45, leave: 60, reach: 65, full: 80, range: "chest", checks: ["chest", "hips"], lying: true, amount: 6,
+  }),
+  // Followed by how high the elbows go, once for each circle. The camera cannot tell a circle from a plain lift.
+  shoulderCircles: counted({
+    signal: "elbowCircle", view: "front", parts: ["shoulder", "elbow", "wrist", "hip"], sides: "both",
+    rest: 55, leave: 70, reach: 85, full: 115, range: "elbowsUp", checks: ["elbowsUp", "handsOnShoulders"], amount: 10,
   }),
   lunges: counted({
     signal: "kneeBend", view: "side", parts: ["shoulder", "hip", "knee", "ankle"], sides: "one", follow: "most",

@@ -361,4 +361,9 @@ export const od: Messages = {
   ownSave: "ସେଭ୍ କରି ଯୋଡ଼ନ୍ତୁ",
   ownAgain: "ପୁଣି ଶିଖାନ୍ତୁ",
   ownPrivacy: "ଗତି ଚିହ୍ନିବା ପାଇଁ Sarvam ନାମକୁ ଥରେ ପଢ଼େ। ଆମେ ତାହାକୁ କେବଳ ଏହି ଫୋନରେ ରଖୁ।",
+  shoulderCircles: "କାନ୍ଧ ଘୁରାଇବା",
+  elbowsUp: "ବଡ଼ ବୃତ୍ତ",
+  handsOnShoulders: "ହାତ କାନ୍ଧରେ",
+  advice_elbowsUp: "ଆହୁରି ବଡ଼ ବୃତ୍ତ କର: କହୁଣି ଆହୁରି ଉପରକୁ ନିଅ।",
+  advice_handsOnShoulders: "ଘୁରାଇବା ବେଳେ ହାତ କାନ୍ଧରେ ହିଁ ରଖ।",
 };

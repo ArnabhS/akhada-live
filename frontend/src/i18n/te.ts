@@ -361,4 +361,9 @@ export const te: Messages = {
   ownSave: "సేవ్ చేసి జోడించండి",
   ownAgain: "మళ్లీ నేర్పండి",
   ownPrivacy: "కదలికను గుర్తించడానికి Sarvam పేరును ఒకసారి చదువుతుంది. దాన్ని ఈ ఫోన్‌లో మాత్రమే ఉంచుతాం.",
+  shoulderCircles: "భుజాలు తిప్పడం",
+  elbowsUp: "పెద్ద వలయాలు",
+  handsOnShoulders: "చేతులు భుజాలపై",
+  advice_elbowsUp: "ఇంకా పెద్ద వలయాలు చెయ్యి: మోచేతులు ఇంకా పైకి ఎత్తు.",
+  advice_handsOnShoulders: "తిప్పేటప్పుడు చేతులను భుజాలపైనే ఉంచు.",
 };

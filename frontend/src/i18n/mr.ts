@@ -361,4 +361,9 @@ export const mr: Messages = {
   ownSave: "सेव्ह करून जोडा",
   ownAgain: "पुन्हा शिकवा",
   ownPrivacy: "हालचाल ओळखण्यासाठी Sarvam नाव एकदा वाचतो. आम्ही ते फक्त याच फोनवर ठेवतो.",
+  shoulderCircles: "खांदे फिरवणे",
+  elbowsUp: "मोठी वर्तुळे",
+  handsOnShoulders: "हात खांद्यांवर",
+  advice_elbowsUp: "अजून मोठी वर्तुळे कर: कोपरे अजून वर ने.",
+  advice_handsOnShoulders: "फिरवताना हात खांद्यांवरच ठेव.",
 };

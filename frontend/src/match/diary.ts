@@ -1,5 +1,5 @@
 import { isLibrary, type LibraryExercise } from "../tracking/exercises.ts";
-import { isTimed } from "../tracking/moves.ts";
+import { isTimed, moveOf } from "../tracking/moves.ts";
 import { otherExercise, safeExercise, type Part } from "./changes.ts";
 import { nextRounds, type Match, type Round } from "./history.ts";
 import { planToRounds, type PlanItem } from "./plan.ts";
@@ -64,7 +64,7 @@ export const mustRest = (advice: Advice) => advice.change === "avoid" && !safeEx
 export const isOpen = (note: Note | undefined): note is Note & { advice: Advice } =>
   !!note?.advice && note.advice.change !== "same" && !note.answer;
 
-/** `usual` is the match without a plan. It has squats, jumping jacks and arm raises, so there is always something to change to. */
+/** `usual` is the match without a plan. It has squats and jumping jacks, so there is always something to change to. */
 function adjust(rounds: Round[], advice: Advice, usual: Round[]): Round[] {
   switch (advice.change) {
     case "same":
@@ -81,9 +81,10 @@ function adjust(rounds: Round[], advice: Advice, usual: Round[]): Round[] {
       return instead ? rounds.map((round) => (round.exercise === advice.exercise ? { ...instead } : round)) : rounds;
     }
     case "avoid": {
-      const isSafe = ({ exercise }: Round) => exercise === safeExercise(advice.part);
-      const safe = rounds.filter(isSafe);
-      return safe.length ? safe : usual.filter(isSafe);
+      const exercise = safeExercise(advice.part);
+      if (!exercise) return [];
+      const kept = rounds.filter((round) => round.exercise === exercise);
+      return kept.length ? kept : [{ exercise, target: moveOf(exercise).amount }];
     }
   }
 }

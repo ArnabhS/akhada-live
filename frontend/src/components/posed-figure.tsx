@@ -44,7 +44,7 @@ export function Figure({ poses, color }: { poses: Pose[]; color?: string }) {
 /** One whole rep from start to finish. A hold is a single picture. */
 export function PosedFigure({ exercise }: { exercise: Posed }) {
   const held = exercise === "plank" || exercise === "wallSit" || exercise === "gluteBridge" || exercise === "treePose";
-  const poses = held ? [poseOf(exercise, 1)] : Array.from({ length: 17 }, (_, i) => poseOf(exercise, (1 - Math.cos((i / 16) * 2 * Math.PI)) / 2));
+  const poses = held ? [poseOf(exercise, 1)] : Array.from({ length: 17 }, (_, i) => poseOf(exercise, (1 - Math.cos((i / 16) * 2 * Math.PI)) / 2, i > 8));
   return (
     <>
       {exercise === "wallSit" && <path d="M133 88V252" className="stroke-line" strokeWidth="9" strokeLinecap="round" />}

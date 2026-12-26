@@ -11,7 +11,7 @@ function play(what: Counted, figure: Posed, depth = 1, { times = 1, noise = 0, s
   const reps: Rep[] = [];
   for (let frame = 0; frame <= 60 * times + 8; frame += 1) {
     const t = frame > 60 * times ? 0 : (1 - Math.cos((frame / 60) * 2 * Math.PI)) / 2;
-    const pose = change(poseOf(figure, t * depth));
+    const pose = change(poseOf(figure, t * depth, frame % 60 > 30));
     const turned = swap && Math.floor(frame / 60) % 2 ? { ...pose, near: pose.far, far: pose.near } : pose;
     const points = toLandmarks(turned).map((point, i) => ({ ...point, y: point.y + noise * Math.sin(frame * 7 + i) }));
     const rep = counter.update(points, visibleSides(what, points)!, frame * 33);
@@ -33,7 +33,7 @@ test("legs that take turns each score", () => {
 });
 
 test("going only part of the way is a fault, and a little of it is no rep", () => {
-  const part = { lunges: 0.21, kneeRaises: 0.61, sideLegRaises: 0.38, toeTouches: 0.52, sideBends: 0.51, curls: 0.64 };
+  const part = { shoulderCircles: 0.45, lunges: 0.21, kneeRaises: 0.61, sideLegRaises: 0.38, toeTouches: 0.52, sideBends: 0.51, curls: 0.64 };
   for (const exercise of EXTRA) {
     assert.deepEqual(seen(play(exercise, exercise, part[exercise])), [(moveOf(exercise) as CountedMove).range], exercise);
     assert.deepEqual(play(exercise, exercise, 0.1, { times: 2 }), [], exercise);
@@ -50,9 +50,19 @@ test("leaning in a lunge, and bending the knees in a toe touch, are faults", () 
   assert.deepEqual(seen(play("toeTouches", "toeTouches", 1, { change: bent })), ["legsStraight"]);
 });
 
+test("shoulder circles need the hands on the shoulders", () => {
+  const straight = (pose: Pose): Pose => {
+    const reach = (side: Pose["near"]) => ({ ...side, wrist: [2 * side.elbow[0] - side.shoulder[0], 2 * side.elbow[1] - side.shoulder[1]] as [number, number] });
+    return { ...pose, near: reach(pose.near), far: reach(pose.far) };
+  };
+  assert.deepEqual(seen(play("shoulderCircles", "shoulderCircles", 1, { change: straight })), ["handsOnShoulders"]);
+});
+
 test("an exercise can be taught with two reps, and is then checked against them", () => {
   for (const exercise of EXTRA) {
     const signal = signalOf(exercise);
+    // Not one of the movements a player can choose.
+    if (signal === "elbowCircle") continue;
     const shown = play(teachingMove(signal), exercise, 0.9, { times: 2 });
     assert.equal(shown.length, 2, exercise);
     const full = taught(signal, shown.map(({ peak }) => peak));

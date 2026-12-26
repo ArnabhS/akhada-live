@@ -361,4 +361,9 @@ export const pa: Messages = {
   ownSave: "ਸੇਵ ਕਰਕੇ ਜੋੜੋ",
   ownAgain: "ਫਿਰ ਸਿਖਾਓ",
   ownPrivacy: "ਹਰਕਤ ਪਛਾਣਨ ਲਈ Sarvam ਨਾਂ ਇੱਕ ਵਾਰ ਪੜ੍ਹਦਾ ਹੈ। ਅਸੀਂ ਉਸਨੂੰ ਸਿਰਫ਼ ਇਸੇ ਫ਼ੋਨ ਉੱਤੇ ਰੱਖਦੇ ਹਾਂ।",
+  shoulderCircles: "ਮੋਢੇ ਘੁਮਾਉਣਾ",
+  elbowsUp: "ਵੱਡੇ ਗੋਲੇ",
+  handsOnShoulders: "ਹੱਥ ਮੋਢਿਆਂ ਉੱਤੇ",
+  advice_elbowsUp: "ਹੋਰ ਵੱਡੇ ਗੋਲੇ ਬਣਾਓ: ਕੂਹਣੀਆਂ ਹੋਰ ਉੱਪਰ ਲਿਜਾਓ।",
+  advice_handsOnShoulders: "ਘੁਮਾਉਂਦੇ ਸਮੇਂ ਹੱਥ ਮੋਢਿਆਂ ਉੱਤੇ ਹੀ ਰੱਖੋ।",
 };

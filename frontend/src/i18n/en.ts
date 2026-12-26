@@ -359,6 +359,11 @@ export const en = {
   ownSave: "Save and add",
   ownAgain: "Teach it again",
   ownPrivacy: "Sarvam reads the name once to work out the movement. We keep it only on this phone.",
+  shoulderCircles: "Shoulder circles",
+  elbowsUp: "Big circles",
+  handsOnShoulders: "Hands on shoulders",
+  advice_elbowsUp: "Make bigger circles: lift your elbows higher.",
+  advice_handsOnShoulders: "Keep your hands on your shoulders as you turn.",
 };
 
 export type Messages = typeof en;

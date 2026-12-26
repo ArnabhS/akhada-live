@@ -22,18 +22,13 @@ test("targets rise only after a finished, clean round", () => {
   assert.equal(target([match(local(24), 8)]), 10);
   assert.equal(target([match(local(24), 4)]), 8);
   assert.equal(target([match(local(24), 4, 4)]), 8);
-  assert.equal(nextRounds([match(local(24))])[0].exercise, "jumpingJacks");
 });
 
-test("every match has all four exercises, and push-ups always come last", () => {
-  const names = (played: number) =>
-    nextRounds(Array.from({ length: played }, (_, i) => match(local(24 - i)))).map(({ exercise }) => exercise).join(" ");
-  assert.deepEqual([0, 1, 2, 3].map(names), [
-    "squats jumpingJacks armRaises pushups",
-    "jumpingJacks armRaises squats pushups",
-    "armRaises squats jumpingJacks pushups",
-    "squats jumpingJacks armRaises pushups",
-  ]);
+test("every match has the same four exercises in the same order", () => {
+  for (const played of [0, 1, 2]) {
+    const rounds = nextRounds(Array.from({ length: played }, (_, i) => match(local(24 - i))));
+    assert.deepEqual(rounds.map(({ exercise }) => exercise), ["squats", "jumpingJacks", "shoulderCircles", "pushups"]);
+  }
 });
 
 test("record and most common fault come from real rounds", () => {

@@ -361,4 +361,9 @@ export const bn: Messages = {
   ownSave: "সেভ করে যোগ করুন",
   ownAgain: "আবার শেখান",
   ownPrivacy: "নড়াচড়া বুঝতে Sarvam নামটি একবার পড়ে। আমরা সেটি শুধু এই ফোনে রাখি।",
+  shoulderCircles: "কাঁধ ঘোরানো",
+  elbowsUp: "বড় বৃত্ত",
+  handsOnShoulders: "হাত কাঁধে",
+  advice_elbowsUp: "আরও বড় বৃত্ত করো: কনুই আরও উপরে তোলো।",
+  advice_handsOnShoulders: "ঘোরানোর সময় হাত কাঁধেই রাখো।",
 };

@@ -361,4 +361,9 @@ export const gu: Messages = {
   ownSave: "સેવ કરીને ઉમેરો",
   ownAgain: "ફરી શીખવો",
   ownPrivacy: "હલનચલન ઓળખવા Sarvam નામ એક વાર વાંચે છે. અમે તે ફક્ત આ ફોનમાં રાખીએ છીએ.",
+  shoulderCircles: "ખભા ફેરવવા",
+  elbowsUp: "મોટાં વર્તુળ",
+  handsOnShoulders: "હાથ ખભા પર",
+  advice_elbowsUp: "હજી મોટાં વર્તુળ કરો: કોણીઓ હજી ઉપર લઈ જાઓ.",
+  advice_handsOnShoulders: "ફેરવતી વખતે હાથ ખભા પર જ રાખો.",
 };

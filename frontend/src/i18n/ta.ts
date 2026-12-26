@@ -361,4 +361,9 @@ export const ta: Messages = {
   ownSave: "சேமித்துச் சேர்",
   ownAgain: "மீண்டும் கற்றுக்கொடு",
   ownPrivacy: "அசைவைக் கண்டறிய Sarvam பெயரை ஒருமுறை படிக்கும். அதை இந்த ஃபோனில் மட்டுமே வைக்கிறோம்.",
+  shoulderCircles: "தோள் சுழற்றுதல்",
+  elbowsUp: "பெரிய வட்டம்",
+  handsOnShoulders: "கைகள் தோளில்",
+  advice_elbowsUp: "இன்னும் பெரிய வட்டமாகச் சுற்று: முழங்கைகளை இன்னும் உயர்த்து.",
+  advice_handsOnShoulders: "சுற்றும்போது கைகளைத் தோளிலேயே வை.",
 };

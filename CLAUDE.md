@@ -125,6 +125,8 @@ Code: `backend/drona.py`, `frontend/src/components/drona-panel.tsx`, `frontend/s
 - Pain, dizziness or injury: stop the exercise at once. Offer a swap that avoids that body part, or end the match. Suggest a doctor if it continues. Never diagnose.
 - Show what was heard and what will change, so a wrong transcription can be corrected. Always have buttons as a fallback.
 
+Drona has his own voice, `DRONA` in `backend/languages.py`: deep, slow and steady, the same man in every language. He speaks demos, corrections and answers. The commentator speaks everything else.
+
 ## Workout diary with Sarvam Dictate (built)
 
 Code: `backend/diary.py`, `frontend/src/match/diary.ts`, `frontend/src/match/use-diary.ts`, `frontend/src/components/diary.tsx`, `diary-offer.tsx`. A note shapes only the match right after it.
@@ -140,7 +142,7 @@ Code: `backend/diary.py`, `frontend/src/match/diary.ts`, `frontend/src/match/use
 Code: `backend/plan.py`, `extract` in `backend/sarvam.py`, `frontend/src/match/plan.ts`, `frontend/src/app/plan/page.tsx`. Opened from "Choose a workout".
 
 - A photo of a workout plan becomes sets and reps of the exercises in the library. The player checks it before it is used. Everything else is listed as not counted yet.
-- With a plan, a match has only the exercises in it. Without one, every match has all four.
+- With a plan, a match has only the exercises in it. Without one, every match is squats, jumping jacks, shoulder circles, push-ups, always in that order.
 - Drona's change from the diary also applies to a plan. Pain must never leave the painful exercise in.
 - Never store the photo. Sarvam keeps Document AI files for about 8 days: keep that note on the screen.
 
@@ -153,9 +155,9 @@ An exercise is data, not code: the movement it follows, start and end thresholds
 - **User adds:** types or says a name. Sarvam-105B picks one fixed choice: an exercise in the library, one of 7 movements, or a timer. Validate it; reject anything else. The name stays on the device as typed, and never goes into a commentary prompt ("own" is sent instead).
 - **Teach by doing:** the user performs 2 slow reps and the app sets the thresholds from them.
 - **Drona adds or swaps** any library exercise when asked. For pain he still offers only squats or arm raises.
-- Push-ups are built in and counted from the side view (elbow angle, body line). Every match has all four built-in exercises, with push-ups last, unless the player uses their own plan.
+- Push-ups are built in and counted from the side view (elbow angle, body line). The usual match ends with push-ups, unless the player uses their own plan.
 - Exercises the camera cannot judge reliably (other floor work, weights, holds) run on a timer, earn no points, and say so on screen.
-- The library has 14: the four built-in, six more the camera counts, and four holds. Custom ones are saved in `localStorage`. Duels use only the four. A match with a custom one is not sent to the tournament.
+- The library has 15: the four built-in, seven more the camera counts, and four holds. Custom ones are saved in `localStorage`. Duels use only the four. A match with a custom one is not sent to the tournament.
 
 ## Game layer
 

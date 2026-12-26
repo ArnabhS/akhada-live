@@ -37,7 +37,7 @@ import { loadTracker, useTracker } from "@/tracking/use-tracker";
 const REST_SECONDS = 15;
 const SAMPLE_REST_SECONDS = 4;
 // The demo lasts until the commentator has explained the move, within these limits.
-const DEMO_SECONDS = { least: 6, most: 14 };
+const DEMO_SECONDS = { least: 6, most: 18 };
 // After a correct practice rep the round starts by itself, as the player may be far from the phone.
 const CONTINUE_SECONDS = 5;
 // Time to get into position before a hold is timed.

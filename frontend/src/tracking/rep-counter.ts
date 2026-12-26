@@ -1,5 +1,5 @@
 import type { Check, Exercise } from "./exercises.ts";
-import { moveOf, type CountedMove, type Part, type Signal } from "./moves.ts";
+import { moveOf, type CountedMove, type Motion, type Part } from "./moves.ts";
 
 /** One body point. World points are in metres, y grows downwards. */
 export type Landmark = { x: number; y: number; z: number; visibility?: number };
@@ -34,6 +34,7 @@ const MIN_JACK_STANCE = 1.4; // ankle gap divided by shoulder gap
 const MIN_ELBOW = 145;
 const MIN_BODY_LINE = 150; // shoulder, hip and knee; 180 is a straight body
 const LYING = 50; // how far the torso must be from upright, so standing arm bends are not push-ups
+const MOST_ELBOW = 95; // with the hands on the shoulders, well above what a folded arm shows
 const MOST_KNEE_BEND = 40; // with straight legs, allowing for a soft bend
 const MIN_REP_MS = 400;
 
@@ -55,13 +56,15 @@ const tilt = (top: Landmark, bottom: Landmark) => (Math.atan2(Math.abs(top.x - b
 const between = (a: Landmark, b: Landmark): Landmark => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 });
 
 /** How far into the movement one side of the body is, in degrees. Near zero at rest. */
-function effortOf(signal: Signal, points: Landmark[], side: Side): number {
+function effortOf(signal: Motion, points: Landmark[], side: Side): number {
   const at = (part: Part) => points[POINTS[part][side]];
   switch (signal) {
     case "kneeBend":
       return 180 - angle(at("hip"), at("knee"), at("ankle"));
     case "armLift":
       return angle(at("hip"), at("shoulder"), at("wrist"));
+    case "elbowCircle":
+      return angle(at("hip"), at("shoulder"), at("elbow"));
     // Seen from the side or straight on, the picture is more exact than the guessed distance.
     case "elbowBend":
       return 180 - angle(flat(at("shoulder")), flat(at("elbow")), flat(at("wrist")));
@@ -80,8 +83,8 @@ function effortOf(signal: Signal, points: Landmark[], side: Side): number {
 }
 
 /** Knees and elbows are read as the angle of the joint: 180 is straight. */
-const asJoint = (signal: Signal) => signal === "kneeBend" || signal === "elbowBend";
-const shown = (signal: Signal, effort: number) => (asJoint(signal) ? 180 - effort : effort);
+const asJoint = (signal: Motion) => signal === "kneeBend" || signal === "elbowBend";
+const shown = (signal: Motion, effort: number) => (asJoint(signal) ? 180 - effort : effort);
 
 /** The angle that decides a rep, on one side of the body, as it is written on the screen. */
 export function mainAngle(what: Counted, points: Landmark[], side: Side): number {
@@ -89,8 +92,8 @@ export function mainAngle(what: Counted, points: Landmark[], side: Side): number
   return shown(signal, effortOf(signal, points, side));
 }
 
-const JOINT: Record<Signal, Part> = {
-  kneeBend: "knee", armLift: "shoulder", elbowBend: "elbow", kneeLift: "hip", legOut: "hip", hipHinge: "hip", sideBend: "hip",
+const JOINT: Record<Motion, Part> = {
+  kneeBend: "knee", armLift: "shoulder", elbowBend: "elbow", kneeLift: "hip", legOut: "hip", hipHinge: "hip", sideBend: "hip", elbowCircle: "shoulder",
 };
 export const mainJoint = (what: Counted): Part => JOINT[counted(what).signal];
 
@@ -213,6 +216,7 @@ export class RepCounter {
       feet: maxStance < MIN_JACK_STANCE,
       hips: peak.bodyLine < MIN_BODY_LINE,
       elbows: peak.elbow < MIN_ELBOW,
+      handsOnShoulders: peak.elbow > MOST_ELBOW,
       legsStraight: peak.kneeBend > MOST_KNEE_BEND,
     };
     for (const check of checks) if (wrong[check]) faults.push(check);

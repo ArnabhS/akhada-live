@@ -361,4 +361,9 @@ export const kn: Messages = {
   ownSave: "ಉಳಿಸಿ ಸೇರಿಸಿ",
   ownAgain: "ಮತ್ತೆ ಕಲಿಸಿ",
   ownPrivacy: "ಚಲನೆಯನ್ನು ಗುರುತಿಸಲು Sarvam ಹೆಸರನ್ನು ಒಮ್ಮೆ ಓದುತ್ತದೆ. ಅದನ್ನು ಈ ಫೋನ್‌ನಲ್ಲಿ ಮಾತ್ರ ಇಡುತ್ತೇವೆ.",
+  shoulderCircles: "ಭುಜ ತಿರುಗಿಸುವುದು",
+  elbowsUp: "ದೊಡ್ಡ ವೃತ್ತ",
+  handsOnShoulders: "ಕೈಗಳು ಭುಜದ ಮೇಲೆ",
+  advice_elbowsUp: "ಇನ್ನೂ ದೊಡ್ಡ ವೃತ್ತ ಮಾಡು: ಮೊಣಕೈಗಳನ್ನು ಇನ್ನೂ ಮೇಲೆತ್ತು.",
+  advice_handsOnShoulders: "ತಿರುಗಿಸುವಾಗ ಕೈಗಳನ್ನು ಭುಜದ ಮೇಲೆಯೇ ಇಡು.",
 };

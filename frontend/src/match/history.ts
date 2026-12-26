@@ -20,7 +20,7 @@ const RIVAL_IDS: RivalId[] = ["chhotu", "bijli", "rustam"];
 const FIRST_TARGETS: Round[] = [
   { exercise: "squats", target: 8 },
   { exercise: "jumpingJacks", target: 12 },
-  { exercise: "armRaises", target: 8 },
+  { exercise: "shoulderCircles", target: 10 },
   { exercise: "pushups", target: 6 },
 ];
 const HARDEST = 25;
@@ -59,11 +59,11 @@ export function parseMatches(saved: string | null): Match[] {
 }
 
 /**
- * Today's rounds: the four built-in exercises, set by how each went last time and led by a new one each match.
- * Push-ups come last, because the phone has to move to the floor for them.
+ * Today's rounds, set by how each went last time. Always in the same order: squats, jumping jacks,
+ * shoulder circles, and push-ups last, because the phone has to move to the floor for them.
  */
 export function nextRounds(matches: Match[]): Round[] {
-  const rounds = FIRST_TARGETS.map(({ exercise, target }) => {
+  return FIRST_TARGETS.map(({ exercise, target }) => {
     const last = matches
       .flatMap((match) => match.rounds)
       .find((round) => round.exercise === exercise && round.reps > 0);
@@ -71,9 +71,6 @@ export function nextRounds(matches: Match[]): Round[] {
     const strong = last.reps >= last.target && last.clean / last.reps >= 0.8;
     return { exercise, target: Math.min(HARDEST, last.target + (strong ? 2 : 0)) };
   });
-  const standing = rounds.filter(({ exercise }) => exercise !== "pushups");
-  const lead = matches.length % standing.length;
-  return [...standing.slice(lead), ...standing.slice(0, lead), ...rounds.filter(({ exercise }) => exercise === "pushups")];
 }
 
 const dayNumber = (date: Date) =>

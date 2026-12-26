@@ -19,6 +19,8 @@ from .coach import EXERCISES, Exercise
 from .languages import LANGUAGES, LanguageCode
 
 MAX_ROOMS = 200
+MAX_ROOMS_EACH = 8  # for one address, which a whole family or office can share
+EMPTY_SECONDS = 5 * 60  # for a room nobody is connected to; long enough to send the link in another app
 KEPT_SECONDS = 20 * 60  # after the last thing that happened in the room
 HELLO_SECONDS = 10
 MAX_MESSAGE = 500
@@ -82,6 +84,7 @@ class Room:
     code: str
     exercise: Exercise
     seats: list[Seat]
+    opener: str
     phase: Phase = "waiting"
     started: float = 0
     ends: float = 0
@@ -130,12 +133,12 @@ class Duels:
         self.times = times or Times()
         self.rooms: dict[str, Room] = {}
 
-    async def serve(self, socket: WebSocket, spend: Callable[[int], None], spend_visit: Callable[[], None]) -> None:
+    async def serve(self, socket: WebSocket, spend: Callable[[int], None], spend_visit: Callable[[], str]) -> None:
+        """`spend_visit` counts this visit and returns the visitor's address."""
         await socket.accept()
         try:
             hello = Hello.model_validate(await asyncio.wait_for(self._read(socket), HELLO_SECONDS))
-            spend_visit()
-            found = self._sit(hello, socket, spend)
+            found = self._sit(hello, socket, spend, spend_visit())
         except (ValidationError, ValueError, TimeoutError):
             return await self._refuse(socket, "gone")
         except HTTPException:
@@ -176,16 +179,19 @@ class Duels:
             raise ValueError("too long")
         return json.loads(text)
 
-    def _sit(self, hello: Hello, socket: WebSocket, spend: Callable[[int], None]) -> tuple[Room, Seat] | str:
+    def _sit(self, hello: Hello, socket: WebSocket, spend: Callable[[int], None], address: str) -> tuple[Room, Seat] | str:
         now = time.monotonic()
-        for code in [code for code, room in self.rooms.items() if now - room.touched > KEPT_SECONDS]:
-            self._forget(self.rooms[code])
+        for room in list(self.rooms.values()):
+            empty = not any(seat.socket for seat in room.seats)
+            if now - room.touched > (EMPTY_SECONDS if empty else KEPT_SECONDS):
+                self._forget(room)
 
         if hello.do == "open":
-            if not hello.exercise or len(self.rooms) >= MAX_ROOMS:
+            theirs = sum(room.opener == address for room in self.rooms.values())
+            if not hello.exercise or len(self.rooms) >= MAX_ROOMS or theirs >= MAX_ROOMS_EACH:
                 return "busy"
             seat = Seat(self._name(spend), hello.language, socket, spend)
-            room = Room(secrets.token_urlsafe(8), hello.exercise, [seat])
+            room = Room(secrets.token_urlsafe(8), hello.exercise, [seat], address)
             self.rooms[room.code] = room
             return room, seat
 

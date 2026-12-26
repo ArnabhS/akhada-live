@@ -165,3 +165,23 @@ def test_two_players_share_one_voice(prompts):
         line_id = client.post("/api/commentary", json=line).json()["id"]
         assert [client.get(f"/api/speech/{line_id}").content for _ in range(2)] == [b"mp3", b"mp3"]
     assert len(spoken) == 1
+
+
+def test_one_address_cannot_fill_every_room(prompts):
+    with make_client(prompts) as client:
+        answers = []
+        for _ in range(9):
+            with client.websocket_connect("/api/duel") as socket:
+                socket.send_json({"do": "open", "language": "hi-IN", "exercise": "squats"})
+                answers.append(socket.receive_json())
+        assert all("seat" in answer for answer in answers[:8]) and answers[8] == {"end": "busy"}
+
+
+def test_an_empty_room_is_dropped_sooner(prompts, monkeypatch):
+    monkeypatch.setattr("backend.duel.EMPTY_SECONDS", 0)
+    with make_client(prompts) as client:
+        with client.websocket_connect("/api/duel") as one:
+            seat = open_room(one)
+        with client.websocket_connect("/api/duel") as two:
+            two.send_json({"do": "join", "language": "hi-IN", "room": seat["room"]})
+            assert two.receive_json() == {"end": "gone"}

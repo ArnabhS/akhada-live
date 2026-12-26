@@ -256,7 +256,12 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
         given = socket.headers.get("x-proxy-secret", "").encode()
         if expected and not secrets.compare_digest(given, expected):
             return await socket.close()
-        await duels.serve(socket, lambda calls: limits.spend(socket, calls), lambda: duel_limits.spend(socket))
+
+        def visit() -> str:
+            duel_limits.spend(socket)
+            return duel_limits.client_ip(socket)
+
+        await duels.serve(socket, lambda calls: limits.spend(socket, calls), visit)
 
     @app.post("/api/status")
     async def status(request: Request) -> list[dict]:

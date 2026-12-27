@@ -113,7 +113,7 @@ def duel_prompt(kind: Kind, room: Room, left: int) -> tuple[str, str]:
         "in {language}. Say exactly one short line, at most 16 words, in everyday spoken {language} in its native script. "
         "Think in the language; do not translate from English. Everyday English gym words are fine. "
         "Sound thrilled, and vary how you begin. Call the players only by the ring names given, in the script of "
-        "{language}. You cannot see them: never guess their gender, looks, age or weight, and never insult them. "
+        "{language}. You cannot see them: never guess their gender, looks, age or weight, and never insult them. Never say boys, girls, bro, brother or any such word. "
         "Say only what the facts say. Do not add numbers, faults, tips or events of your own. Give no medical advice. "
         "Reply with the line only: no quotes, emoji, labels or translation."
     )

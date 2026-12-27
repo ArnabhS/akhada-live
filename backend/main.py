@@ -22,7 +22,7 @@ from .drill import MODEL as DRILL_MODEL
 from .drill import Mistake, Mistakes, drill_question, plan_drill
 from .drona import FORMAT, Ask, decide, drona_prompt, pain_question, reply_language
 from .duel import Duels, Times
-from .languages import DRONA, LanguageCode, Voice, calling
+from .languages import DRONA, LanguageCode, Voice, assumes_gender, calling
 from .limits import Limits
 from .names import BadName, Names
 from .sarvam import Sarvam, SarvamError
@@ -80,10 +80,11 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
         """Sarvam-105B writes the line. If it cannot, Mayura translates a plain one."""
         try:
             async with asyncio.timeout(CHAT_SECONDS):
-                line = await client.chat(*commentary_prompt(moment))
-            if not names_wrong_joint(moment, line):
-                return line
-            failure = SarvamError(502, "Sarvam named the wrong joint.")
+                for _ in range(2):
+                    line = await client.chat(*commentary_prompt(moment))
+                    if not names_wrong_joint(moment, line) and not assumes_gender(line, moment.language):
+                        return line
+            failure = SarvamError(502, "Sarvam wrote a line we cannot use.")
         except (SarvamError, TimeoutError) as error:
             failure = error if isinstance(error, SarvamError) else SarvamError(504, "Sarvam took too long to answer.")
         if fixed := fixed_backup(moment):
@@ -107,7 +108,11 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
         try:
             async with asyncio.timeout(CHAT_SECONDS):
                 text = (await client.chat(system, facts))[:400]
+                if assumes_gender(text, language):
+                    text = (await client.chat(system, facts))[:400]
         except (SarvamError, TimeoutError):
+            return None
+        if assumes_gender(text, language):
             return None
         return {"id": keep(lines, (text, language, calling(language, loud))), "text": text}
 

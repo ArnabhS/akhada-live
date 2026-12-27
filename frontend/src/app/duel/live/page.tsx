@@ -8,6 +8,7 @@ import { CommentaryCard } from "@/components/commentary-card";
 import { useLanguage } from "@/components/language-provider";
 import { Logo } from "@/components/logo";
 import { PageTitle } from "@/components/top-bar";
+import { FriendFigure } from "@/components/friend-figure";
 import { Face } from "@/components/wrestler";
 import { askUmpire } from "@/lib/api";
 import { barWidth, DUEL_SECONDS, result, toExercise, type Player } from "@/match/duel";
@@ -51,6 +52,8 @@ function Duel() {
   const commentator = useCommentator(language, ghost ? [ghost] : []);
   const { videoRef, state: camera, start: startCamera } = useCamera();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // Width over height of the camera picture.
+  const [shape, setShape] = useState(0.75);
   const [loading, setLoading] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -86,6 +89,8 @@ function Duel() {
     exercise: room?.exercise ?? "squats",
     running: camera === "on" && !loading && !end && (phase === "ready" || phase === "countdown" || phase === "live"),
     onRep: handleRep,
+    onBody: duel.pose,
+    whole: room?.exercise === "pushups",
   });
 
   function handleRep({ faults, closeCall }: Rep) {
@@ -246,7 +251,24 @@ function Duel() {
         : t("raceGhost", { name: t("chhotu") });
   const needsCamera = !outcome && (camera !== "on" || loading || !!problem);
   const outOfView = room.exercise === "pushups" ? "sideOn" : "stepBack";
+  const lying = room.exercise === "pushups";
+  const racing = phase === "live" || phase === "counting";
   const lineUp = !seen && !room.you.ready ? t(outOfView) : room.you.ready ? t("duelReady", { name: rival.name }) : t("holdStill");
+
+  // One line under both halves, as half a phone is too narrow for a sentence.
+  const status = needsCamera
+    ? null
+    : phase === "ready"
+      ? lineUp
+      : phase === "counting"
+        ? t("checkingLast")
+        : phase !== "live"
+          ? null
+          : !inView
+            ? t(outOfView)
+            : fault
+              ? t(`advice_${fault}`)
+              : null;
 
   return (
     <div className="flex flex-1 flex-col gap-3 pt-4 pb-3">
@@ -257,23 +279,46 @@ function Duel() {
         </button>
       </header>
 
-      <div className="flex shrink-0 flex-col gap-2">
-        <Side player={room.you} clean={mine} other={rival.clean} label={ghost ? undefined : t("you")} className="bg-clay" />
-        <Side player={rival} clean={rival.clean} other={mine} className="bg-green" />
-      </div>
-
       {(!duel.online || !rival.online) && (
         <p role="status" className="rounded-[14px] bg-ink px-4 py-2 leading-snug font-bold text-white">
           {duel.online ? t("friendOffline", { name: rival.name }) : t("reconnecting")}
         </p>
       )}
 
-      <div className="ground relative min-h-72 flex-1 overflow-hidden rounded-[28px]">
-        <video ref={videoRef} autoPlay muted playsInline className={`absolute inset-0 h-full w-full -scale-x-100 object-cover ${camera === "on" ? "" : "invisible"}`} />
-        <canvas ref={canvasRef} aria-hidden className={`absolute inset-0 h-full w-full ${needsCamera || outcome ? "invisible" : ""}`} />
+      <div className="relative min-h-80 flex-1">
+        <div className={`absolute inset-0 grid gap-2 ${lying ? "grid-rows-2" : "grid-cols-2"}`}>
+          <Half player={room.you} clean={mine} other={rival.clean} label={ghost ? undefined : t("you")} mine lying={lying} racing={racing}>
+            {/* An upright picture is shown whole. A wide one loses its sides, but keeps room for open arms. */}
+            <div className="absolute inset-x-0 bottom-0 max-h-full w-full overflow-hidden" style={lying ? { height: "100%" } : { aspectRatio: Math.min(0.75, shape) }}>
+              <video
+                ref={videoRef}
+                autoPlay
+                muted
+                playsInline
+                onResize={({ currentTarget: { videoWidth, videoHeight } }) => videoHeight && setShape(videoWidth / videoHeight)}
+                className={`absolute inset-0 h-full w-full -scale-x-100 ${lying ? "object-contain" : "object-cover"} ${camera === "on" ? "" : "invisible"}`}
+              />
+              <canvas ref={canvasRef} aria-hidden className={`absolute inset-0 h-full w-full ${needsCamera || outcome ? "invisible" : ""}`} />
+            </div>
+          </Half>
+          <Half player={rival} clean={rival.clean} other={mine} lying={lying} racing={racing}>
+            <FriendFigure exercise={room.exercise} figure={duel.figure} label={rival.name} />
+          </Half>
+        </div>
+
+        {racing && !needsCamera && (
+          <p
+            role="timer"
+            className={`score absolute grid h-17 w-17 place-items-center rounded-full border-4 border-mitti pt-1 text-[2.2rem] text-white ${left <= 10 ? "bg-clay" : "bg-ink"} ${
+              lying ? "top-1/2 right-3 -translate-y-1/2" : "top-12 left-1/2 -translate-x-1/2"
+            }`}
+          >
+            {phase === "live" ? left : 0}
+          </p>
+        )}
 
         {needsCamera && (
-          <div className="ground absolute inset-0 flex flex-col p-4 text-center">
+          <div className="ground absolute inset-0 flex flex-col rounded-[22px] p-4 text-center">
             {problem ? (
               <p role="alert" className="my-auto text-xl leading-snug font-bold">
                 {t(problem)}
@@ -291,14 +336,8 @@ function Duel() {
           </div>
         )}
 
-        {phase === "ready" && !needsCamera && (
-          <p role="status" className="absolute inset-x-3 bottom-3 rounded-[22px] bg-mitti/90 p-4 text-center text-[1.3rem] leading-tight font-extrabold">
-            {lineUp}
-          </p>
-        )}
-
         {phase === "countdown" && !needsCamera && (
-          <div className="absolute inset-0 grid place-content-center gap-2 bg-mitti/80 text-center">
+          <div className="absolute inset-0 grid place-content-center gap-2 rounded-[22px] bg-mitti/80 text-center">
             <p className="text-[1.7rem] font-extrabold">{t("getSet")}</p>
             <p key={left} className="score rep-landed text-[9rem] text-clay">
               {left || ""}
@@ -306,32 +345,8 @@ function Duel() {
           </div>
         )}
 
-        {(phase === "live" || phase === "counting") && !needsCamera && (
-          <>
-            <div className="absolute top-3 left-3 rounded-[22px] bg-mitti/85 px-4 pt-2.5 pb-2">
-              <p key={mine} data-testid="my-clean" className={`score text-[6rem] text-clay ${mine ? "rep-landed" : ""}`}>
-                {mine}
-              </p>
-              <p className="text-[0.95rem] leading-tight">{t("cleanRepsLabel")}</p>
-            </div>
-            <p role="timer" className={`score absolute top-3 right-3 rounded-[22px] px-4 pt-3 pb-2 text-[3.4rem] ${left <= 10 ? "bg-clay text-white" : "bg-mitti/85"}`}>
-              {phase === "live" ? left : 0}
-            </p>
-            {(phase === "counting" || !inView || fault) && (
-              <p
-                role="status"
-                className={`absolute inset-x-3 bottom-3 rounded-[18px] px-4 py-3 text-center text-[1.2rem] leading-tight font-extrabold ${
-                  phase === "live" && inView ? "bg-clay text-white" : "bg-ink text-white"
-                }`}
-              >
-                {phase === "counting" ? t("checkingLast") : !inView ? t("stepBack") : t(`advice_${fault!}`)}
-              </p>
-            )}
-          </>
-        )}
-
         {outcome && (
-          <div className="ground absolute inset-0 flex flex-col items-center justify-center gap-3 p-5 text-center" data-testid="result">
+          <div className="ground absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-[22px] p-5 text-center" data-testid="result">
             <PlayerFace player={outcome === "lost" ? rival : room.you} className="aspect-square h-28 min-h-0" />
             <p className="headline text-[2.2rem]">
               {outcomeText}
@@ -343,6 +358,18 @@ function Duel() {
           </div>
         )}
       </div>
+
+      {racing && !status && !needsCamera && <p className="grid min-h-15 shrink-0 place-items-center text-center leading-tight text-muted">{t("cleanRepsLabel")}</p>}
+      {status && (
+        <p
+          role="status"
+          className={`grid min-h-15 shrink-0 place-items-center rounded-[18px] px-4 py-2 text-center text-[1.2rem] leading-tight font-extrabold ${
+            phase === "ready" ? "bg-white" : phase === "live" && inView ? "bg-clay text-white" : "bg-ink text-white"
+          }`}
+        >
+          {status}
+        </p>
+      )}
 
       <CommentaryCard
         line={commentator.line}
@@ -362,20 +389,51 @@ function PlayerFace({ player, className }: { player: Player; className: string }
   return <Face name={name} className={`${className} ${player.ghost === "self" ? "opacity-50" : ""}`} />;
 }
 
-/** One player's name and clean reps, with a bar that grows as they score. */
-function Side({ player, clean, other, label, className }: { player: Player; clean: number; other: number; label?: string; className: string }) {
+/** One player's half of the screen: the name, with a bar that grows as they score, the clean reps, and the player. */
+function Half({
+  player,
+  clean,
+  other,
+  label,
+  mine = false,
+  lying,
+  racing,
+  children,
+}: {
+  player: Player;
+  clean: number;
+  other: number;
+  label?: string;
+  mine?: boolean;
+  lying: boolean;
+  racing: boolean;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="relative overflow-hidden rounded-[16px] bg-sand">
-      <div aria-hidden className={`absolute inset-y-0 left-0 transition-[width] duration-500 ${className}`} style={{ width: barWidth(clean, other) }} />
-      <div className="relative flex items-center gap-2.5 px-2 py-1">
-        <PlayerFace player={player} className="h-9 w-9 shrink-0" />
-        <p className="min-w-0 rounded-[10px] bg-white px-2.5 py-1 leading-tight font-extrabold break-words">
-          {player.name}
-          {label && <span className="font-medium text-muted"> ({label})</span>}
-        </p>
-        <span className="ml-auto grid h-9 min-w-11 shrink-0 place-items-center rounded-[10px] bg-white px-2 text-xl font-extrabold tabular-nums">{clean}</span>
+    <section aria-label={player.name} className="ground relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[22px]">
+      <div className="relative shrink-0 overflow-hidden bg-sand">
+        <div aria-hidden className={`absolute inset-y-0 left-0 transition-[width] duration-500 ${mine ? "bg-clay" : "bg-green"}`} style={{ width: barWidth(clean, other) }} />
+        <div className="relative flex min-h-11 items-center gap-1.5 p-1">
+          <PlayerFace player={player} className="h-8 w-8 shrink-0" />
+          <p className="min-w-0 rounded-[10px] bg-white px-2 py-0.5 text-[0.9rem] leading-tight font-extrabold break-words">
+            {player.name}
+            {label && <span className="font-medium text-muted"> ({label})</span>}
+          </p>
+        </div>
       </div>
-    </div>
+      <div className="relative min-h-0 flex-1">
+        {children}
+        {racing && (
+          <p
+            key={clean}
+            data-testid={mine ? "my-clean" : "their-clean"}
+            className={`score absolute top-2 rounded-[18px] bg-mitti/85 px-3 pt-2 pb-1 text-[3.6rem] ${mine || lying ? "left-2" : "right-2"} ${mine ? "text-clay" : "text-green"} ${clean ? "rep-landed" : ""}`}
+          >
+            {clean}
+          </p>
+        )}
+      </div>
+    </section>
   );
 }
 

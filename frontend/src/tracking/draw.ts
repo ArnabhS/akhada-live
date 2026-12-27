@@ -1,4 +1,5 @@
 import { mainJoint, POINTS, type Counted, type Landmark } from "./rep-counter";
+import type { BuiltIn } from "./exercises";
 import { METRE } from "./sample";
 
 const BONES = [
@@ -15,17 +16,10 @@ const CLAY = "#a3361a";
 
 type Picture = { videoWidth: number; videoHeight: number };
 
-/** Draws the tracked body over the mirrored, cropped camera picture. The sample player is drawn first, and never cropped. */
-export function drawBody(
-  canvas: HTMLCanvasElement,
-  video: Picture,
-  points: Landmark[] | undefined,
-  exercise: Counted,
-  angleAt: (side: 0 | 1) => number,
-  sample = false,
-) {
+/** Clears the canvas and sets it up to be drawn on in ordinary pixels. */
+function clear(canvas: HTMLCanvasElement) {
   const context = canvas.getContext("2d");
-  if (!context) return;
+  if (!context) return null;
   const ratio = window.devicePixelRatio || 1;
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
@@ -33,10 +27,48 @@ export function drawBody(
   if (canvas.height !== Math.round(height * ratio)) canvas.height = Math.round(height * ratio);
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
   context.clearRect(0, 0, width, height);
-  if (!points || !video.videoWidth) return;
+  return { context, width, height };
+}
 
-  // The video uses object-fit: cover, so match its scale and crop.
-  const scale = (sample ? Math.min : Math.max)(width / video.videoWidth, height / video.videoHeight);
+/** Draws a body as the pehelwan, always whole and standing on the floor of the canvas. Joints are in metres. */
+export function drawFigure(canvas: HTMLCanvasElement, body: Landmark[], exercise: BuiltIn) {
+  const surface = clear(canvas);
+  if (!surface) return;
+  const { context, width, height } = surface;
+  const lying = exercise === "pushups";
+  // Room for a tall player with both arms up or out, so the figure never changes size.
+  const metre = lying ? Math.min(width / 2.1, height / 1.1) : Math.min(width / 1.75, height / 2.5);
+  const middle = (parts: (keyof typeof POINTS)[], along: "x" | "y") => {
+    const joints = parts.flatMap((part) => POINTS[part].map((index) => body[index][along]));
+    return joints.reduce((sum, value) => sum + value, 0) / joints.length;
+  };
+  const centre = middle(lying ? ["shoulder", "ankle"] : ["ankle"], "x");
+  const floor = Math.max(...[...POINTS.ankle, ...(lying ? POINTS.wrist : [])].map((index) => body[index].y));
+  // Mirrored, like the camera picture.
+  const place = (index: number) => ({ x: width / 2 - (body[index].x - centre) * metre, y: height - 0.2 * metre + (body[index].y - floor) * metre });
+  context.lineCap = "round";
+  drawPlayer(context, place, metre, exercise);
+}
+
+/**
+ * Draws the tracked body over the mirrored camera picture. `whole` means the picture is shown without cropping.
+ * The sample player is drawn first, and never cropped.
+ */
+export function drawBody(
+  canvas: HTMLCanvasElement,
+  video: Picture,
+  points: Landmark[] | undefined,
+  exercise: Counted,
+  angleAt: (side: 0 | 1) => number,
+  sample = false,
+  whole = sample,
+) {
+  const surface = clear(canvas);
+  if (!surface || !points || !video.videoWidth) return;
+  const { context, width, height } = surface;
+
+  // Match the scale and crop of the video's object-fit, which is cover or, for the whole picture, contain.
+  const scale = (whole ? Math.min : Math.max)(width / video.videoWidth, height / video.videoHeight);
   const shownWidth = video.videoWidth * scale;
   const shownHeight = video.videoHeight * scale;
   const place = (index: number) => ({
@@ -90,7 +122,7 @@ export function drawBody(
   context.fillText(label, left + 8, y + 1);
 }
 
-/** The pehelwan from the exercise demos, in the pose of the sample player. `metre` is in pixels. */
+/** The pehelwan from the exercise demos, in the pose of the sample player or a friend. `metre` is in pixels. */
 function drawPlayer(context: CanvasRenderingContext2D, place: (index: number) => { x: number; y: number }, metre: number, exercise: Counted) {
   const middle = (part: keyof typeof POINTS) => {
     const [a, b] = POINTS[part].map(place);
@@ -103,8 +135,9 @@ function drawPlayer(context: CanvasRenderingContext2D, place: (index: number) =>
     line.forEach(({ x, y }) => context.lineTo(x, y));
     context.stroke();
   };
-  const facing = exercise === "jumpingJacks" || exercise === "armRaises";
   const [hip, shoulder] = [middle("hip"), middle("shoulder")];
+  // How much of the front we see. From the side the shoulders are one behind the other.
+  const across = Math.abs(place(POINTS.shoulder[0]).x - place(POINTS.shoulder[1]).x) / metre;
 
   context.lineJoin = "round";
   context.fillStyle = "rgb(20 88 74 / 0.2)";
@@ -113,11 +146,11 @@ function drawPlayer(context: CanvasRenderingContext2D, place: (index: number) =>
   context.fill();
 
   for (const side of [0, 1] as const) stroke(INK, 0.12, [POINTS.hip, POINTS.knee, POINTS.ankle].map((part) => place(part[side])));
-  if (!facing && exercise === "squats") {
+  if (across < 0.2 && exercise === "squats") {
     const ankle = middle("ankle");
     stroke(INK, 0.1, [ankle, { x: ankle.x + Math.sign(place(POINTS.wrist[0]).x - ankle.x || 1) * 0.14 * metre, y: ankle.y }]);
   }
-  stroke(CLAY, facing ? 0.34 : 0.22, [hip, shoulder]);
+  stroke(CLAY, Math.max(0.22, Math.min(0.34, across)), [hip, shoulder]);
   for (const side of [0, 1] as const) stroke(INK, 0.1, [POINTS.shoulder, POINTS.elbow, POINTS.wrist].map((part) => place(part[side])));
   const head = place(0);
   context.fillStyle = INK;

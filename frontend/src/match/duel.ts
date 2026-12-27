@@ -8,7 +8,8 @@ export type Room = { code: string; exercise: BuiltIn; phase: Phase; left: number
 /** Why the server closed the duel for good. */
 export type End = "gone" | "full" | "busy" | "left" | "moved";
 export type Seat = { room: string; key: string };
-export type Message = { seat: Seat } | { room: Room } | { line: { id: string; text: string } } | { end: End };
+/** `poses` means the server can pass on where the players' joints are. */
+export type Message = { seat: Seat; poses?: boolean } | { pose: unknown } | { room: Room } | { line: { id: string; text: string } } | { end: End };
 
 export const DUEL_SECONDS = 60;
 

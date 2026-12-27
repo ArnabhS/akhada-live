@@ -256,7 +256,7 @@ export const en = {
   more: "More",
   duelPick: "What will you race in?",
   duelHow: "Send a link. Once you both stand in view, a 60-second race starts by itself.",
-  duelPrivacy: "Your video stays on your phone. Your friend sees only your clean reps and a ready-made name.",
+  duelPrivacy: "Your video stays on your phone. Your friend sees a drawn figure that moves as you do, your clean reps and a ready-made name.",
   inviteFriend: "Invite a friend with a link",
   duelConnecting: "Opening the akhada…",
   duelWaiting: "Waiting for your friend to join",

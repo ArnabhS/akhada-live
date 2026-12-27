@@ -38,7 +38,8 @@
   exercises, sets and reps, in English or an Indian language. You check and change them, pick a day if it is a weekly plan,
   and then play it. It lists what the app does not know yet.
 - **Dangal, live duels with a friend.** Pick an exercise and send the link. Once you both stand in view, a 60-second race
-  starts by itself. Only clean reps score, and one commentator calls both of you, each in your own language. If a phone loses
+  starts by itself. You see both of you side by side: yourself on camera, and your friend as a drawn figure that moves as they
+  do. Only clean reps score, and one commentator calls both of you, each in your own language. If a phone loses
   its connection, it joins again and no rep is lost. Ask for a rematch at the end.
 - **Ghost mode.** No friend around? Race your own best 60 seconds: the ghost scores exactly when you did. Until you have a
   run of your own, you race the bot rival Chhotu Chela.

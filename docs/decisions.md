@@ -36,6 +36,10 @@
   at the end for close calls. The app counts the reps, so this is for friends, and duels do not count for the tournament.
 - **The sample player is a drawn figure, not a video.** It covers four exercises, makes its mistakes on purpose, shows nobody's
   face and needs no download. The screen says that it stands in for the camera.
+- **In a duel you see your friend as a figure, not on video.** Video would show a face and a room to anyone with the link. Joint
+  positions are about 120 bytes each, and look smooth because the figure is drawn 0.15 seconds late, moving from one position to the next. A late position is
+  dropped, never queued, so reps always go first. The two apps agree first that both can do this, so an older one is not disturbed.
+- **Push-ups are shown one above the other,** because a lying body does not fit in half the width of a phone.
 - **A ghost race runs on the phone.** Only the facts for the commentary are sent. Your best run in a live duel becomes your
   ghost too.
 - **A duel never stops for a mistake.** The bad rep does not score, and a short tip shows on the screen.

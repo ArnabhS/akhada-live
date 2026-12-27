@@ -10,7 +10,7 @@ import secrets
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field, ValidationError
@@ -24,6 +24,8 @@ EMPTY_SECONDS = 5 * 60  # for a room nobody is connected to; long enough to send
 KEPT_SECONDS = 20 * 60  # after the last thing that happened in the room
 HELLO_SECONDS = 10
 MAX_MESSAGE = 500
+POSE_NUMBERS = 26  # the head and 12 joints, across and down, in centimetres. The same as in frontend/src/tracking/pose.ts
+POSE_SECONDS = 0.05  # the least time between two poses that are passed on; the app sends one every 0.08
 
 Phase = Literal["waiting", "ready", "countdown", "live", "counting", "over"]
 Kind = Literal["start", "update", "last", "over"]
@@ -49,12 +51,20 @@ class Hello(BaseModel):
     exercise: BuiltIn | None = None
     room: str = Field(default="", max_length=20)
     key: str = Field(default="", max_length=40)
+    poses: bool = False  # this app can draw the friend; an older one would take a pose for the end of the duel
 
 
 class Said(BaseModel):
     do: Literal["here", "ready", "rep", "again", "leave"]
     n: int = Field(default=0, ge=0, le=300)
     clean: bool = False
+
+
+class Pose(BaseModel):
+    """Where the player's joints are now. Passed on to the friend and never kept."""
+
+    do: Literal["pose"]
+    p: list[Annotated[int, Field(ge=-250, le=250)]] = Field(min_length=POSE_NUMBERS, max_length=POSE_NUMBERS)
 
 
 @dataclass(eq=False)
@@ -67,6 +77,9 @@ class Seat:
     ready: bool = False
     again: bool = False
     reps: dict[int, bool] = field(default_factory=dict)
+    poses: bool = False
+    posed: float = 0  # when this player's last pose was passed on
+    drawing: asyncio.Task | None = None  # a pose on its way to this player
 
     @property
     def clean(self) -> int:
@@ -150,13 +163,18 @@ class Duels:
 
         room, seat = found
         old, seat.socket = seat.socket, socket
+        seat.poses = hello.poses
         if old and old is not socket:
             await self._refuse(old, "moved")
-        await self._send(seat, {"seat": {"room": room.code, "key": seat.key}})
+        await self._send(seat, {"seat": {"room": room.code, "key": seat.key}, "poses": True})
         await self._changed(room)
         try:
             while room.code in self.rooms:
-                said = Said.model_validate(await self._read(socket))
+                message = await self._read(socket)
+                if isinstance(message, dict) and message.get("do") == "pose":
+                    self._pass_on(room, seat, Pose.model_validate(message).p)
+                    continue
+                said = Said.model_validate(message)
                 if said.do == "leave":
                     return await self._close(room, seat)
                 if self._heard(room, seat, said):
@@ -216,6 +234,17 @@ class Duels:
         while (name := self._suggest(spend).rsplit(" ", 1)[0]) == taken:
             pass
         return name
+
+    def _pass_on(self, room: Room, seat: Seat, pose: list[int]) -> None:
+        """Shows a player to their friend. A pose that cannot go at once is dropped, as the next one is better."""
+        now = time.monotonic()
+        friend = next((other for other in room.seats if other is not seat), None)
+        if not friend or not friend.socket or not friend.poses or now - seat.posed < POSE_SECONDS:
+            return
+        if friend.drawing and not friend.drawing.done():
+            return
+        seat.posed = now
+        friend.drawing = asyncio.create_task(self._send(friend, {"pose": pose}))
 
     def _heard(self, room: Room, seat: Seat, said: Said) -> bool:
         """Applies a message. True if anything changed."""

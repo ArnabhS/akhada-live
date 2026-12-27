@@ -39,6 +39,9 @@ export function sampleEffort(exercise: BuiltIn, peak: number, seconds: number): 
   return rest + ((peak - rest) * (1 - Math.cos(t * 2 * Math.PI))) / 2;
 }
 
+/** One clean rep of the figure, `share` of the way through: 0 and 1 are both standing. */
+export const sampleRep = (exercise: BuiltIn, share: number) => sampleBody(exercise, sampleEffort(exercise, MOVES[exercise].full, share * MOVES[exercise].seconds));
+
 export type Point = [x: number, y: number];
 const rad = (degrees: number) => (degrees * Math.PI) / 180;
 /** A point `length` metres from another. 0 degrees is straight up, 90 is forwards. */

@@ -1,4 +1,5 @@
 import json
+import time
 
 import httpx
 import pytest
@@ -185,3 +186,47 @@ def test_an_empty_room_is_dropped_sooner(prompts, monkeypatch):
         with client.websocket_connect("/api/duel") as two:
             two.send_json({"do": "join", "language": "hi-IN", "room": seat["room"]})
             assert two.receive_json() == {"end": "gone"}
+
+
+POSE = [0, -160, *range(24)]
+
+
+def test_a_friend_sees_the_player_move(prompts):
+    with make_client(prompts) as client, client.websocket_connect("/api/duel") as one, client.websocket_connect("/api/duel") as two:
+        one.send_json({"do": "open", "language": "hi-IN", "exercise": "squats", "poses": True})
+        first = one.receive_json()
+        assert first["poses"] is True
+        one.send_json({"do": "pose", "p": POSE})  # nobody is there to see it
+        two.send_json({"do": "join", "language": "hi-IN", "room": first["seat"]["room"], "poses": True})
+        until(two, phase("ready"))
+        until(one, phase("ready"))
+        time.sleep(0.1)
+        one.send_json({"do": "pose", "p": POSE})
+        assert two.receive_json() == {"pose": POSE}
+        # Faster than anyone can see is not passed on, and neither player hears their own.
+        time.sleep(0.1)
+        for _ in range(5):
+            two.send_json({"do": "pose", "p": POSE})
+        two.send_json({"do": "ready"})
+        assert one.receive_json() == {"pose": POSE}
+        assert "room" in one.receive_json()
+
+
+def test_an_older_app_gets_no_poses(prompts):
+    with make_client(prompts) as client, client.websocket_connect("/api/duel") as one, client.websocket_connect("/api/duel") as two:
+        two_room = open_room(one)["room"]
+        two.send_json({"do": "join", "language": "hi-IN", "room": two_room, "poses": True})
+        until(two, phase("ready"))
+        until(one, phase("ready"))
+        two.send_json({"do": "pose", "p": POSE})
+        two.send_json({"do": "ready"})
+        assert "room" in one.receive_json()
+
+
+@pytest.mark.parametrize("pose", [POSE[:-1], [*POSE, 1], [*POSE[:-1], 251], [*POSE[:-1], "x"], None])
+def test_a_pose_that_makes_no_sense_ends_the_visit(prompts, pose):
+    with make_client(prompts) as client, client.websocket_connect("/api/duel") as one:
+        open_room(one)
+        until(one, phase("waiting"))
+        one.send_json({"do": "pose", "p": pose})
+        assert one.receive_json() == {"end": "gone"}

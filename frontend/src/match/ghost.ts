@@ -34,5 +34,15 @@ export function ghostFor(runs: Runs, exercise: BuiltIn): Ghost {
   return { who: "chhotu", run: Array.from({ length: Math.floor(DUEL_SECONDS / pace) }, (_, i) => (i + 1) * pace) };
 }
 
+/** The longest a ghost takes over one rep. With more time than that, it stands and waits. */
+const REP_SECONDS = 2.5;
+/** How far the ghost is through a rep, from 0 to 1, so that each one ends just when it scores. */
+export function ghostRep(run: Run, seconds: number): number {
+  const next = run.findIndex((at) => at > seconds);
+  if (next < 0) return 0;
+  const length = Math.min(REP_SECONDS, run[next] - (run[next - 1] ?? 0));
+  return Math.max(0, 1 - (run[next] - seconds) / length);
+}
+
 /** The ghost's clean reps after this many seconds. */
 export const ghostNow = (run: Run, seconds: number) => run.filter((at) => at <= seconds).length;

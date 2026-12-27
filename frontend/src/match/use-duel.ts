@@ -3,6 +3,8 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { LanguageCode } from "@/lib/languages";
 import type { Check, BuiltIn } from "@/tracking/exercises";
+import { isPose, PoseTrack, toPose, type Figure } from "@/tracking/pose";
+import type { Landmark } from "@/tracking/rep-counter";
 import { retryDelay, type End, type Message, type Room, type Seat } from "./duel";
 
 /** What the race screen needs, from a live room or from a ghost race on this phone. */
@@ -14,11 +16,18 @@ export type DuelLink = {
   again: () => void;
   leave: () => void;
   rep: (n: number, clean: boolean, fault: Check | null) => void;
+  /** Shows this player to the friend. Call it for every body found. */
+  pose: (body: Landmark[]) => void;
+  /** The opponent as they are right now, or null if there is nothing to go by. */
+  figure: () => Figure | null;
 };
 
 const SEAT_KEY = "akhada.duel";
 // Keeps the connection, and the free server, awake while nothing else is sent.
 const HERE_MS = 25_000;
+const POSE_MS = 80;
+// More than this waiting to go out means a slow connection. A late pose is useless, and reps matter more.
+const MOST_WAITING = 1000;
 
 /** The seat this tab holds in a room, so that a reload or a dropped connection does not lose it. */
 export function savedSeat(room: string | null): Seat | null {
@@ -39,7 +48,7 @@ function keepSeat(seat: Seat | null) {
 }
 
 /**
- * The connection to a duel room. Only rep numbers and "clean or not" are sent, never video.
+ * The connection to a duel room. Rep numbers, "clean or not" and joint positions are sent, never video.
  * `join` is the room from the link, or the exercise of a new room. Null waits.
  */
 export function useDuel({
@@ -60,6 +69,9 @@ export function useDuel({
   const seatRef = useRef<Seat | null>(null);
   // Everything counted in this race, sent again after a break in the connection. The server skips repeats.
   const repsRef = useRef<{ n: number; clean: boolean }[]>([]);
+  const canPoseRef = useRef(false);
+  const posedRef = useRef(0);
+  const trackRef = useRef<PoseTrack | null>(null);
   const active = join !== null;
 
   function send(message: object) {
@@ -70,12 +82,15 @@ export function useDuel({
   const greeting = useEffectEvent(() => {
     const code = join && "room" in join ? join.room : null;
     const seat = seatRef.current ?? savedSeat(code);
-    if (seat) return { do: "back", language, ...seat };
-    return code ? { do: "join", language, room: code } : { do: "open", language, exercise: join && "exercise" in join ? join.exercise : null };
+    if (seat) return { do: "back", language, poses: true, ...seat };
+    return code ? { do: "join", language, poses: true, room: code } : { do: "open", language, poses: true, exercise: join && "exercise" in join ? join.exercise : null };
   });
 
   const receive = useEffectEvent((message: Message, first: boolean) => {
-    if ("seat" in message) {
+    if ("pose" in message) {
+      if (isPose(message.pose)) (trackRef.current ??= new PoseTrack()).add(message.pose, performance.now());
+    } else if ("seat" in message) {
+      canPoseRef.current = message.poses === true;
       seatRef.current = message.seat;
       keepSeat(message.seat);
       onSeat(message.seat.room);
@@ -165,5 +180,12 @@ export function useDuel({
       repsRef.current.push({ n, clean });
       send({ do: "rep", n, clean });
     },
+    pose: (body) => {
+      const now = performance.now();
+      if (!canPoseRef.current || now - posedRef.current < POSE_MS || (socketRef.current?.bufferedAmount ?? 0) > MOST_WAITING) return;
+      posedRef.current = now;
+      send({ do: "pose", p: toPose(body) });
+    },
+    figure: () => trackRef.current?.figure(performance.now()) ?? null,
   };
 }

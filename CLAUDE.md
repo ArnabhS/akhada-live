@@ -110,7 +110,8 @@ Code: `backend/duel.py`, `frontend/src/match/use-duel.ts`, `frontend/src/match/d
 
 - A player creates a room and shares a link. A friend joins, no account needed.
 - 60-second rep battle. Only clean reps score. One commentator calls both players.
-- Send only rep events (player, rep number, clean or not, time) through our own backend, over a WebSocket at `/api/duel`. Never send video. Rooms are in memory and outlive a dropped connection.
+- Both players show side by side: you on camera, your friend as a moving figure (`frontend/src/tracking/pose.ts`, `drawFigure` in `draw.ts`, `components/friend-figure.tsx`). A ghost moves too. Push-ups are stacked.
+- Send only rep events and joint positions (13 points, 12 times a second) through our own backend, over a WebSocket at `/api/duel`. Never send video. A pose goes only to an app that said `poses: true`, and is dropped rather than queued. Rooms are in memory and outlive a dropped connection.
 - **Ghost mode:** play against a recorded run (your own best, or a built-in rival), so a lone evaluator can try a battle.
 - Start with two players. Add more only if time allows.
 
@@ -203,11 +204,11 @@ A crowd for a workout. Friends and family open a watch link, see the player as a
 
 **How to build it**
 - Extend the duel room (`backend/duel.py`, `/api/duel`): viewers are a new kind of seat that can only watch and cheer. Do not write a second room system. At most 20 viewers a room.
-- Send joint positions, not video: about 12 points, rounded, 10 times a second, and only while someone is watching. Reuse the figure drawing in `frontend/src/tracking/draw.ts` and `frontend/src/components/posed-figure.tsx`. The sample figure (`sample.ts`) can stand in for the player when testing.
+- Send joint positions, not video: about 12 points, rounded, 10 times a second, and only while someone is watching. Built for duels: reuse `Pose`, `PoseTrack`, `drawFigure` and `_pass_on` in `duel.py`. Reuse the figure drawing in `frontend/src/tracking/draw.ts` and `frontend/src/components/posed-figure.tsx`. The sample figure (`sample.ts`) can stand in for the player when testing.
 - Raise `MAX_MESSAGE` only for the player's position messages. Rate-limit cheers for each viewer and each room.
 - Viewers hear prepared lines from `frontend/public/lines/` in their language; a live line is made once for each language in use, not once for each viewer.
 - A viewer types a short name, checked by Prism like tournament names. Nothing is stored: positions, cheers and audio are gone when the match ends.
-- **Privacy:** until now only rep events left the device. This sends body positions, so say so on the "Let friends watch" screen and update `docs/privacy.md` and the README before it ships. Never send the camera picture.
+- **Privacy:** only duels send body positions so far. This shows them to more people, so say so on the "Let friends watch" screen and update `docs/privacy.md` and the README before it ships. Never send the camera picture.
 
 **What we found out (27 December 2026)**
 - We searched the READMEs of 215 public hackathon entries by keyword. None seems to describe friends watching a workout live and cheering, so steps 1 to 4 matter most.
@@ -297,7 +298,7 @@ From the [hackathon page](https://www.sarvam.ai/year-end-hackathon), 27 December
 - Commit small and often with clear messages. The leaderboard rewards commits on every day of the hackathon, so make at least one meaningful commit each day the user works.
 - Never commit secrets. Check `git status` before each commit.
 - Keep `README.md` current whenever a Sarvam product or a language is added. Keep it short: pictures, video and how to try it first. Full detail goes in `docs/` (`features.md`, `decisions.md`, `privacy.md`, `backend.md`).
-- Privacy: camera video is processed on the device and is never uploaded or stored. Only short text summaries and the user's voice clips go to the server. Say this in the interface next to the camera.
+- Privacy: camera video is processed on the device and is never uploaded or stored. Only short text summaries, the user's voice clips and, in a duel, joint positions go to the server. Say this in the interface next to the camera.
 - No personal data: no accounts and no real names in Phase 1.
 - Safety: if the user reports pain, dizziness or injury, stop the exercise, suggest rest, and suggest seeing a doctor if it continues. Do not give medical advice or diagnose.
 - Commentary can tease but must not insult the user's body, weight or appearance.

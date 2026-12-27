@@ -4,7 +4,7 @@ import type { PoseLandmarker } from "@mediapipe/tasks-vision";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { drawBody } from "./draw";
 import type { BuiltIn } from "./exercises";
-import { mainAngle, RepCounter, visibleSides, type Counted, type Rep } from "./rep-counter";
+import { mainAngle, RepCounter, visibleSides, type Counted, type Landmark, type Rep } from "./rep-counter";
 import { SAMPLE_PICTURE, sampleBody, sampleEffort, sampleRepSeconds, toPicture } from "./sample";
 
 let loading: Promise<PoseLandmarker> | null = null;
@@ -41,6 +41,8 @@ export function useTracker({
   exercise,
   running,
   onRep,
+  onBody,
+  whole = false,
   samplePeak,
 }: {
   video: React.RefObject<HTMLVideoElement | null>;
@@ -49,6 +51,10 @@ export function useTracker({
   exercise: Counted;
   running: boolean;
   onRep: (rep: Rep) => void;
+  /** Every body found, with joints in metres. */
+  onBody?: (body: Landmark[]) => void;
+  /** The video shows the whole picture, with nothing cropped. */
+  whole?: boolean;
   /** Follow the sample player instead of the camera. Says how far the next rep goes. */
   samplePeak?: () => number;
 }) {
@@ -58,6 +64,7 @@ export function useTracker({
   const [failed, setFailed] = useState(false);
   const counterRef = useRef<RepCounter | null>(null);
   const reportRep = useEffectEvent(onRep);
+  const reportBody = useEffectEvent((body: Landmark[]) => onBody?.(body));
   const sampled = samplePeak !== undefined;
   const nextPeak = useEffectEvent(() => samplePeak?.() ?? 0);
 
@@ -119,13 +126,14 @@ export function useTracker({
             ...point,
             visibility: picture?.[index]?.visibility ?? point.visibility,
           }));
-          drawBody(surface, source, picture, exercise, (side) => mainAngle(exercise, world, side));
+          drawBody(surface, source, picture, exercise, (side) => mainAngle(exercise, world, side), false, whole);
 
           const sides = world ? visibleSides(exercise, world) : null;
           if (sides) {
             lastSeen = now;
             setInView(true);
             setSeen(true);
+            reportBody(world!);
             const rep = counter.update(world, sides, now);
             if (rep) reportRep(rep);
           } else if (now - lastSeen > 900) {
@@ -143,7 +151,7 @@ export function useTracker({
     );
 
     return stop;
-  }, [running, exercise, video, canvas, sampled]);
+  }, [running, exercise, video, canvas, sampled, whole]);
 
   return { inView, seen, failed };
 }

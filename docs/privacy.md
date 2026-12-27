@@ -3,7 +3,7 @@
 [Back to the README](../README.md)
 
 Camera video is handled on the device and is never uploaded or saved. About your movement, the backend
-receives only numbers and fixed names, such as "squats, rep 7, knees".
+receives only numbers and fixed names, such as "squats, rep 7, knees". A live duel also sends joint positions, as described below.
 
 The microphone is on only while Drona listens, for at most 10 seconds, or while you record a diary note, for at most 30, or the name of an exercise, for at most 6. The clip goes through our backend to Sarvam, which turns it
 into text. We never save the clip. The text stays in the backend's memory for a while, so a follow-up question makes sense, and is
@@ -20,7 +20,9 @@ that it is your own exercise.
 After a match, your phone sends how often each form mistake was made in your last 3 matches, such as "squats, depth, 3 of 8 reps". Our
 backend passes these numbers to Sarvam to plan Drona's drill, and does not store them. The drill is kept in your browser.
 
-In a live duel, your phone sends the exercise, each rep's number, and whether it was clean. Video is never sent. Your friend sees your
+In a live duel, your phone sends the exercise, each rep's number, and whether it was clean. So that your friend can see you move, it also sends where
+12 joints and your head are, about 12 times a second, in whole centimetres from the middle of your hips. Video is never sent, and
+nothing about your face or room. Our backend passes the positions on and does not keep them. Your friend sees a drawn figure, your
 clean reps and a ready-made name. Rooms are kept in the backend's memory only, and are gone soon after the duel.
 
 Matches, best runs, settings, diary notes, your workout and your own exercises are kept in the browser. Each time you save a note, its text goes once through our backend to

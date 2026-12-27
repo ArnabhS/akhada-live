@@ -200,7 +200,7 @@ Code: `backend/stadium.py` (the crowd, a part of the rooms in `duel.py`), `/api/
 - A viewer picks a language and who they are from a list ("Dadi", "Coach"). Nobody types a name. The words in `NAMES` in `stadium.py` and `who_…` in the language files must match.
 - Viewers get joint positions, the state of the match and the key of each prepared line, which their browser plays in their own language. Live lines are written once for each language, for at most 3 languages.
 - Drona's answers and anything about pain are never sent to viewers. Only lines from `say()` in `use-commentator.ts` are.
-- **Tap cheers** are free. **Voice cheers** (about ₹0.20 each): Saaras, a word list and Prism, Sarvam-105B to translate (Mayura as the backup), then Bulbul. 3 for each viewer, 6 in a match, one every 10 seconds. The player hears one only when nobody else is talking.
+- **Tap cheers** are free. **Voice cheers** (about ₹0.20 each): Saaras, a word list and Prism, Sarvam-105B to translate (Mayura as the backup), Prism again on the translated words, then Bulbul. 3 for each viewer, 6 in a match, one every 10 seconds. The player hears one only when nobody else is talking.
 - **Never send the camera picture.** Any change to what viewers see must be added to `docs/privacy.md`.
 - **To do, only when the user asks:** watching a duel, where both players must agree; and recording the tap cheers with `backend/make_lines.py` (about ₹1, ask first).
 

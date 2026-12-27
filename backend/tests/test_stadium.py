@@ -33,6 +33,8 @@ def make_client(sent, heard="शाबाश", rude=0.1, written="What a match!"
 
     def handler(request: httpx.Request) -> httpx.Response:
         sent.append(request)
+        if request.url.path == "/v2/systemone" and "RUDE" in json.loads(request.content)["state"]:
+            return httpx.Response(200, json={"answers": {"answer": {"noul": 0.95}}})
         return httpx.Response(200, json=replies[request.url.path])
 
     return TestClient(create_app(Sarvam(httpx.MockTransport(handler))))
@@ -136,9 +138,11 @@ def test_abuse_and_contact_details_are_not_passed_on(sent, heard, rude):
     "written, said",
     [
         ("சபாஷ் கண்ணா!", "சபாஷ் கண்ணா!"),
+        ("<cheer>சபாஷ் கண்ணா!</cheer>", "சபாஷ் கண்ணா!"),
         ("Here is the translation", "சபாஷ்"),  # not in Tamil, so Mayura does it
         ("சபாஷ் www.example.com", "சபாஷ்"),
         ("சபாஷ் " * 30, "சபாஷ்"),
+        ("சபாஷ் RUDE", "சபாஷ்"),  # Prism refuses the translation, though the cheer itself was fine
     ],
 )
 def test_a_cheer_is_put_into_the_players_language(sent, written, said):

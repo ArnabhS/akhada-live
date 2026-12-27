@@ -85,6 +85,7 @@ flowchart LR
 | Saaras | `saaras:v4` | Hears the player talk to Drona, in mixed language too ("my knee hurts", "make it shorter"), and say the name of their own exercise. Also tells which language they spoke, so Drona can answer in it |
 | Sarvam Dictate | `dictate-v1` | Turns what the player says after a match into a tidy diary note, in the language they spoke |
 | Document AI | `sarvam-vision-v1` | Reads the exercises, sets and reps from a photo of the player's own workout plan |
+| Token Factory | `deepseekv4.1-flash-1214` | An open-weight model that plans Drona's drill: from the mistakes of the last 3 matches, it picks one to work on, an exercise that helps, and how long. It sees only numbers and fixed names |
 | Mayura | `mayura:v1` | Backup commentator: if Sarvam-105B fails or takes over 6 seconds, Mayura puts a plain English line into the player's language, in all 10 Indian languages |
 
 Languages: Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia

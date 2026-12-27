@@ -17,6 +17,9 @@ If you make your own exercise, its name goes once through our backend to Sarvam 
 handled like any other voice clip. The name and what the app learned from your 2 reps stay on your device. The commentator is only told
 that it is your own exercise.
 
+After a match, your phone sends how often each form mistake was made in your last 3 matches, such as "squats, depth, 3 of 8 reps". Our
+backend passes these numbers to Sarvam to plan Drona's drill, and does not store them. The drill is kept in your browser.
+
 In a live duel, your phone sends the exercise, each rep's number, and whether it was clean. Video is never sent. Your friend sees your
 clean reps and a ready-made name. Rooms are kept in the backend's memory only, and are gone soon after the duel.
 

@@ -1,6 +1,7 @@
 import { isLibrary, type LibraryExercise } from "../tracking/exercises.ts";
 import { isTimed, moveOf } from "../tracking/moves.ts";
 import { otherExercise, safeExercise, type Part } from "./changes.ts";
+import { withDrill, type SavedDrill } from "./drill.ts";
 import { nextRounds, type Match, type Round } from "./history.ts";
 import { planToRounds, type PlanItem } from "./plan.ts";
 
@@ -89,10 +90,15 @@ function adjust(rounds: Round[], advice: Advice, usual: Round[]): Round[] {
   }
 }
 
-/** The next match: the player's own plan or the usual rounds, with Drona's change if the player said yes to it. */
-export function plannedRounds(matches: Match[], notes: Note[], plan: PlanItem[] | null = null): Round[] {
+/** The next match: the player's own plan or the usual rounds, with Drona's change and his drill if the player said yes to them. */
+export function plannedRounds(matches: Match[], notes: Note[], plan: PlanItem[] | null = null, drill: SavedDrill | null = null): Round[] {
   const usual = nextRounds(matches);
   const rounds = plan ? planToRounds(plan) : usual;
   const note = latestNote(matches, notes);
-  return note?.advice && note.answer === "yes" ? adjust(rounds, note.advice, usual) : rounds;
+  const advice = note?.advice;
+  const agreed = note?.answer === "yes";
+  // Pain wins, even if the player said they are fine. An exercise they asked to swap does not come back as a drill.
+  const unwanted = advice?.change === "avoid" || (agreed && advice?.change === "swap" && advice.exercise === drill?.exercise);
+  const all = drill?.answer === "yes" && drill.at === matches[0]?.at && !unwanted ? withDrill(rounds, drill) : rounds;
+  return advice && agreed ? adjust(all, advice, usual) : all;
 }

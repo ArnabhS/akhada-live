@@ -59,12 +59,12 @@ class Sarvam:
             raise SarvamError(502, "Sarvam sent a reply we could not read.")
         return data
 
-    async def chat(self, system: str, user: str, shape: dict | None = None, most_tokens: int = 200) -> str:
+    async def chat(self, system: str, user: str, shape: dict | None = None, most_tokens: int = 200, model: str = "sarvam-105b") -> str:
         """`shape` is a response_format, for a reply that must be JSON of a fixed form."""
         data = await self._post(
             "/v2/chat/completions",
             json={
-                "model": "sarvam-105b",
+                "model": model,
                 # Thinking is on by default and can use up every token before the
                 # answer is written. The docs say null turns it off, but on /v2
                 # only "none" does (checked live on 2026-12-25).

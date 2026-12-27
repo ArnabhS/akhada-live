@@ -9,6 +9,7 @@
 | `POST /api/umpire` | A decision on a close rep |
 | `POST /api/diary` | A tidy diary note from a voice clip |
 | `POST /api/diary/advice` | The one change to offer for the next match |
+| `POST /api/drill` | One short round for the mistake that needs it most, from fixed options |
 | `WS /api/duel` | A live duel: the room, both scores and the commentary lines |
 | `POST /api/plan` | The exercises on a photo of a workout plan |
 | `POST /api/exercise` | How to count an exercise the player names: one fixed choice, never text |

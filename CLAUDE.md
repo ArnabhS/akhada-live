@@ -49,7 +49,10 @@ Facts confirmed from docs.sarvam.ai on 25 December 2026:
 - Dictate: `POST /v2/dictate`, optional `model` (`dictate-v1`; the app does not pin a dated one), for clips up to 30 seconds. Saaras plus an editing step, so it returns tidy text and the raw transcript. English and 22 Indian languages, ₹0.50 per minute of audio.
 - Text to speech (Bulbul): `POST /text-to-speech`
 - Document AI: `POST /doc-ai/v1/job/extract` (multipart `file` and a JSON `schema`), then `GET /doc-ai/v1/job/{id}/status` and `/results`. Model `sarvam-vision-v1`. ₹1 a page.
-- Token Factory, as the hackathon page defines it, means open-weight models (GLM, Gemma, DeepSeek, Kimi, Qwen) on one OpenAI-compatible API. The app does not use one yet, so do not list it as used.
+- Token Factory: the `/v2` API. Sarvam's docs say it covers Sarvam-105B, Prism and the open-weight models; the hackathon page describes it as the open-weight ones only (GLM, Gemma, DeepSeek, Kimi, Qwen). The app calls one for Drona's drill. `GET /v2/models` lists models and prices, with no key.
+    - Best fit for us: `deepseekv4.1-flash-1214`, same endpoint and key as `sarvam-105b`, strict JSON, `reasoning_effort: "none"`. ₹14 in and ₹55 out per million tokens until the end of 2026. The GLM models cannot turn thinking off.
+    - 50 requests a minute on pay as you go.
+- Prices, read on 27 December 2026, without GST: Sarvam-105B ₹10 in and ₹25 out per million tokens, Prism ₹4 in, Bulbul v4 Flash and Mayura ₹2 per 1,000 characters each, Saaras ₹0.49 a minute. **Credits are tight: give the user a cost in rupees and wait for a yes before any bulk run.**
 - Translate (Mayura / Sarvam Translate): `POST /translate`
 - There are official Python and JavaScript SDKs, and a docs MCP server at `https://docs.sarvam.ai/_mcp/server`
 
@@ -120,7 +123,7 @@ Code: `backend/duel.py`, `frontend/src/match/use-duel.ts`, `frontend/src/match/d
 
 ## Talking to Drona by voice (built)
 
-Code: `backend/drona.py`, `frontend/src/components/drona-panel.tsx`, `frontend/src/match/changes.ts`. The fault step-in is built too (`stepIn` in the match page). Not built: adding a drill for the most common fault to the next match.
+Code: `backend/drona.py`, `frontend/src/components/drona-panel.tsx`, `frontend/src/match/changes.ts`. The fault step-in is built too (`stepIn` in the match page).
 
 - Drona answers in the language the player spoke, not the one on screen. If Saaras is unsure, or it was only one or two English words, he uses the one on screen (`reply_language`).
 - Push to talk. Saaras transcribes (mixed language is fine), Sarvam-105B returns a structured action, and Bulbul speaks the reply. All calls go through the backend service.
@@ -188,6 +191,74 @@ A board of real players at `/tournament`, alongside the bot rival ladder. Code: 
 - Cheating: the backend rejects impossible points, matches sent too fast, repeats and more than 40 matches a day. Call it a casual board.
 - Any new kind of stored data must be added to `docs/privacy.md`, and to the short Privacy section of the README if it matters to players.
 
+## Stadium: friends watch and cheer (to do, not built)
+
+A crowd for a workout. Friends and family open a watch link, see the player as a moving figure, hear the match in their own language, and cheer by voice. This is the main thing that sets the app apart, so build it before Drona's eye.
+
+**What it does**
+- The player turns it on before a match or a duel ("Let friends watch"). Off by default. It makes a watch link to share, with a clear "Watching: 3" and a stop button on the player's screen.
+- `/watch/[room]`: no account. The viewer picks a language, sees a drawn figure (two in a duel), the clean reps, the combo and the clock, and hears the commentary in that language.
+- **Cheer:** hold to talk, up to 5 seconds. Saaras writes it down, Prism checks it for abuse, Mayura (or Sarvam-105B) puts it in the player's language, and Bulbul says it in the commentator's voice, for example "Dadi says: shabash!". Tap buttons (clap, "One more!", "Shabash!") work without a microphone and make no Sarvam calls.
+- The player hears at most one cheer every 10 seconds, between reps, never over Drona or a pain question. The rest show as text.
+
+**How to build it**
+- Extend the duel room (`backend/duel.py`, `/api/duel`): viewers are a new kind of seat that can only watch and cheer. Do not write a second room system. At most 20 viewers a room.
+- Send joint positions, not video: about 12 points, rounded, 10 times a second, and only while someone is watching. Reuse the figure drawing in `frontend/src/tracking/draw.ts` and `frontend/src/components/posed-figure.tsx`. The sample figure (`sample.ts`) can stand in for the player when testing.
+- Raise `MAX_MESSAGE` only for the player's position messages. Rate-limit cheers for each viewer and each room.
+- Viewers hear prepared lines from `frontend/public/lines/` in their language; a live line is made once for each language in use, not once for each viewer.
+- A viewer types a short name, checked by Prism like tournament names. Nothing is stored: positions, cheers and audio are gone when the match ends.
+- **Privacy:** until now only rep events left the device. This sends body positions, so say so on the "Let friends watch" screen and update `docs/privacy.md` and the README before it ships. Never send the camera picture.
+
+**What we found out (27 December 2026)**
+- We searched the READMEs of 215 public hackathon entries by keyword. None seems to describe friends watching a workout live and cheering, so steps 1 to 4 matter most.
+- A voice cheer costs about ₹0.22: Saaras for 5 seconds ₹0.04, Mayura ₹0.08, Bulbul ₹0.10, Prism almost nothing. One every 10 seconds would be about ₹4 for a 3-minute match, so speak at most 6 in a match and take at most 3 from each viewer. After that, offer only tap cheers.
+- Tap cheers can also be spoken for free in a match: record "One more!" and "Shabash!" once in each language with `backend/make_lines.py` (about ₹1 in all).
+- For a prepared line, send viewers its key (`clean`, `half`, `fault-depth`), not its text. Each viewer's browser plays that line in its own language from `frontend/public/lines/`, with no Sarvam call. The text of a line differs between languages, so pick any variant.
+- A solo match has no room today: its commentary comes from `/api/commentary`, not the duel socket. It needs a room with one player and no race clock. `Room` and `_changed` in `duel.py` assume two players.
+- `MAX_MESSAGE` is 500 characters. Twelve points with whole-number x and y from 0 to 999 fit in about 100, so it may not need raising.
+- Rooms are in memory on one free Render service: a deploy or restart ends them. Viewers must reconnect by themselves, as duels do.
+- Voice cheers need `/api/hear`'s limits, not a new open route, or a shared link could spend the credits.
+
+**Build order** (each step works on its own)
+1. Watch link with a live figure, reps and clock.
+2. Commentary in each viewer's language.
+3. Tap cheers.
+4. Voice cheers.
+5. Watching a duel.
+
+**Done when** two phones in different languages can watch one match, a spoken cheer reaches the player in their language in about 4 seconds, and losing a viewer never disturbs the match.
+
+## Drona's eye: a trainer's view of every rep (to do, not built)
+
+The camera already measures every joint, but the player only hears "clean" or "not clean". Drona should notice what a trainer notices, and stop a set when the form fades.
+
+- **Ends the set in time:** compare each rep with the player's own first three clean reps. When depth, speed or steadiness drops clearly for two reps in a row, Drona says something like "Form is slipping. Stop at 9, that is a good set." The player can carry on. Not in duels.
+- **Notices patterns:** one side lower than the other, a knee drifting in, rushing the way down, depth fading late in the set. Say at most one after a round, with one thing to try.
+- **First check (optional):** 5 squats, 5 arm raises and 3 push-ups. Drona then says two strengths and one thing to work on, and offers a plan from the library for it.
+- **Progress:** save the average depth and evenness of each session on the device, and show it on Scores ("Your squat is deeper than last week"). Compare only the same exercise and camera view.
+
+**How to build it**
+- `Rep` in `frontend/src/tracking/rep-counter.ts` already has `peak`. Add the time down, the time up and the left and right difference. Put the judging in a new `frontend/src/tracking/eye.ts` as plain functions with tests. No model decides this.
+- Sarvam-105B only words the result, from numbers and fixed names; the common lines go in the prepared bank.
+- A phone camera is not exact. Ignore small differences, need two or more reps before saying anything, and say "it looks like". Never diagnose, never promise to prevent injury, never comment on weight or looks. Pain rules always come first.
+
+**What we found out (27 December 2026)**
+- At least one other entry compares rep speed with the first reps to guess effort. Ours should stand out by stopping the set and saying why, in the player's language.
+- Phone tracking is off by about 5 to 11 degrees at the hip, knee and trunk (sources in `docs/decisions.md`). A drop in depth must be clearly bigger than that before Drona speaks: start at 15 degrees and tune it on real people.
+
+**Build order:** set stopper, one pattern after a round, progress on Scores, first check.
+
+## Drona's drill (built)
+
+Code: `backend/drill.py`, `frontend/src/match/drill.ts`, `use-drill.ts`, `frontend/src/components/drill-offer.tsx`. Our real use of an open-weight Token Factory model.
+
+- After a match, `/api/drill` sends DeepSeek only numbers and fixed names: how often each mistake was made in the last 3 matches. Never a note's words, a name or video.
+- It picks a mistake, one of the exercises listed for it in `HELPS`, and short, medium or long. Anything else is refused, and code takes the most frequent mistake in its own exercise.
+- Offered on Scores and Today, and shown after the sample match. The player says yes or no, and can undo it. It is only for the match right after.
+- Pain wins: no drill if pain came up in the match (`hurt`) or in the diary note. "Easier", "harder" and "swap" from the diary apply to the drill too, in code.
+- When the drill is the exercise with the mistake, Drona says the prepared `fix-` line in its demo. No new voice was recorded.
+- A new form check needs an entry in `HELPS`; a test checks this. About ₹0.01 a match.
+
 ## How the real thing will work (for later phases)
 
 - **Body tracking:** MediaPipe Pose Landmarker in the browser gives joint positions per frame. Video never leaves the device.
@@ -210,7 +281,16 @@ Check what already exists before starting an item.
 2. Commentary engine with the cached phrase bank and live lines; Drona coach interventions; voice talk-back.
 3. (Built: dynamic exercises, ready-made workouts, sample mode and the workout diary.)
 4. (Built: live two-player rooms, ghost mode and the tournament.)
-5. Third umpire with Prism; streaks and records; polish; demo video; README update; product feedback notes for Sarvam.
+5. (Built: Drona's drill.) **Next:** Stadium (friends watch and cheer), then Drona's eye. Each has its own section above.
+6. Third umpire with Prism; streaks and records; polish; demo video; README update; product feedback notes for Sarvam.
+
+## How the project is judged
+
+From the [hackathon page](https://www.sarvam.ai/year-end-hackathon), 27 December 2026. Submissions close at 12 AM on 30 December, India time, so 29 December is the last full day. Keep it for fixes and the final submission.
+
+- Judges review every submission in full: 90% of the result. The leaderboard is the other 10%.
+- The leaderboard's project score gives 0 to 10 for each of: does it work, Sarvam depth, usefulness, originality, polish.
+- Before building something, ask which of these five it improves. A judge should see it within two minutes, without a second phone if possible: every new feature needs a way to try it in the sample match.
 
 ## Working rules
 

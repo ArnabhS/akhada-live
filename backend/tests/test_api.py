@@ -108,8 +108,8 @@ def test_limits(sent, monkeypatch):
 
 def test_status_covers_every_product(sent):
     results = make_client(sent, {"/translate": httpx.Response(500)}).post("/api/status").json()
-    assert [r["product"] for r in results] == ["Sarvam-105B", "Bulbul", "Saaras", "Dictate", "Mayura", "Prism", "Document AI"]
-    assert [r["ok"] for r in results] == [True, True, True, True, False, True, True]
+    assert [r["product"] for r in results] == ["Sarvam-105B", "Bulbul", "Saaras", "Dictate", "Mayura", "Prism", "Document AI", "Token Factory"]
+    assert [r["ok"] for r in results] == [True, True, True, True, False, True, True, True]
 
 
 def test_direct_calls_are_refused_when_the_frontend_is_required(sent, monkeypatch):
@@ -134,7 +134,7 @@ def test_one_visitor_cannot_use_up_the_day(sent, monkeypatch):
 def test_a_full_pass_is_reused(sent):
     client = make_client(sent)
     assert client.post("/api/status").json() == client.post("/api/status").json()
-    assert len(sent) == 9
+    assert len(sent) == 10
 
 
 def test_a_run_of_clean_reps_is_called_louder(sent):
@@ -594,3 +594,44 @@ def test_a_short_answer_is_about_the_pain_drona_asked_about(sent):
     assert talk(mild, {**strong, "action": "fewer_reps"}) == ["howMuch", "spare", "strong"]
     assert talk(mild, {"action": "fewer_reps"}) == ["howMuch", "spare", "spare"]
     assert talk(mild, {"action": "answer"}) == ["howMuch", "spare", "answer"]
+
+
+DEPTH = {"exercise": "squats", "check": "depth", "missed": [3, 4], "reps": [8, 10]}
+HANDS = {"exercise": "jumpingJacks", "check": "hands", "missed": [1, 1], "reps": [12, 12]}
+
+
+def drill(sent, reply, mistakes=(DEPTH, HANDS)):
+    content = reply if isinstance(reply, str) else json.dumps(reply)
+    client = make_client(sent, {"/v2/chat/completions": {"choices": [{"message": {"content": content}}]}})
+    return client.post("/api/drill", json={"mistakes": list(mistakes)})
+
+
+def test_an_open_model_picks_the_drill_from_fixed_options(sent):
+    reply = drill(sent, {"mistake": 1, "exercise": "wallSit", "length": "long"}).json()
+    assert reply == {"check": "depth", "source": "squats", "exercise": "wallSit", "target": 30, "by": "model"}
+    asked = json.loads(sent[-1].content)
+    assert (asked["model"], asked["reasoning_effort"]) == ("deepseekv4.1-flash-1214", "none")
+    assert "3 of 8 reps, 4 of 10 reps" in asked["messages"][1]["content"]
+    assert drill(sent, {"mistake": 2, "exercise": "jumpingJacks", "length": "short"}).json()["target"] == 4
+
+
+@pytest.mark.parametrize(
+    "reply",
+    ["not json", {"mistake": 1, "exercise": "pushups", "length": "long"}, {"mistake": 9, "exercise": "squats", "length": "long"},
+     {"mistake": 0, "exercise": "squats", "length": "long"}, {"mistake": 1, "exercise": "squats", "length": "a hundred"}],
+)  # fmt: skip
+def test_a_drill_outside_the_options_is_replaced_by_the_plain_one(sent, reply):
+    assert drill(sent, reply, (HANDS, DEPTH)).json() == {"check": "depth", "source": "squats", "exercise": "squats", "target": 6, "by": "rule"}
+
+
+@pytest.mark.parametrize("change", [{"check": "fullRange"}, {"check": "x"}, {"exercise": "own"}, {"missed": [9, 1]}, {"missed": [1]}, {"reps": [-1, 0]}])
+def test_mistakes_that_make_no_sense_are_refused(sent, change):
+    assert drill(sent, {}, [{**DEPTH, **change}]).status_code == 422
+    assert sent == []
+
+
+def test_every_mistake_has_a_drill():
+    from backend.drill import HELPS
+
+    assert set(HELPS) == set(Check.__args__) - {"fullRange"}
+    assert all(option in EXERCISES for options in HELPS.values() for option in options)

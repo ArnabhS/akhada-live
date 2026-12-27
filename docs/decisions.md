@@ -60,6 +60,13 @@
   tell a circle from lifting the elbows straight up and down.
 - **Exercise names are matched one at a time.** Given a whole list, Sarvam-105B lost its place and gave answers to the wrong names.
   Common names, such as baithak and dand, come from a fixed list.
+- **An open-weight model plans the drill, inside fixed limits.** DeepSeek V4.1 Flash on Sarvam's Token Factory gets the mistakes of the
+  last 3 matches as numbers and picks a mistake, an exercise from a short list for it, and a length. Anything else is refused, and a
+  plain rule takes over: the most frequent mistake, in its own exercise. In our first 8 tries it answered in 0.5 to 1.9 seconds and always
+  within the limits. It chose a mistake seen in 18 of 36 reps over one seen in 2 of 2, where the plain rule would take the second. It can
+  answer differently for the same numbers.
+- **No drill after pain.** If pain came up in the match or in the diary note, Drona offers none. A mistake must also happen at least
+  twice, because one can be the camera.
 - **A diary note shapes only the next match.** After that, a new note is needed.
 - **Changes happen by themselves after 5 seconds,** because the player may be far from the phone. Ending the match and
   anything about pain wait for a tap.

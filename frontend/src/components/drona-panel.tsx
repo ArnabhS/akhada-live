@@ -40,7 +40,8 @@ export function DronaPanel({
   /** No more rounds fit in this match. */
   full: boolean;
   commentator: Pick<ReturnType<typeof useCommentator>, "reply" | "stop" | "speaking">;
-  onChoose: (choice: Choice) => void;
+  /** `hurt` is true if the player spoke of pain. */
+  onChoose: (choice: Choice, hurt: boolean) => void;
 }) {
   const { language, t } = useLanguage();
   const nameOf = useExerciseName();
@@ -83,7 +84,7 @@ export function DronaPanel({
   function choose(choice: Choice) {
     requestRef.current?.abort();
     recorder.cancel();
-    onChoose(choice);
+    onChoose(choice, decision?.action === "pain");
   }
 
   /** The same questions and advice as for spoken pain, without needing the network. */

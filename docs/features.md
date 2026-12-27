@@ -22,6 +22,9 @@
   trouble breathing stops everything at once, with no questions. If it does not get better, he tells you to see a doctor.
 - **Drona steps in.** The same mistake twice in a row stops the count, shows the right position and asks for one
   practice rep. Not in a race with a rival, where the bad rep just does not score.
+- **Drona's drill.** After a match, Drona offers one short round for the mistake that needs it most, such as 6 slow squats or a
+  20-second wall sit for depth. Say yes and it joins the next match, or "Not today". An open-weight model on Sarvam's Token Factory picks it.
+  You see one at the end of the sample match too.
 - **Workout diary.** After a match, say how it went in up to 30 seconds, or type it. Sarvam Dictate writes a tidy note
   that you can edit or delete. Drona reads it and offers one change to the next match: easier, harder, another exercise
   instead of one you disliked, or only what is safe if something hurt. You say yes or no, and can undo it.

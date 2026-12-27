@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { LanguageCode } from "@/lib/languages";
 import type { Check, BuiltIn } from "@/tracking/exercises";
 import { isPose, PoseTrack, toPose, type Figure } from "@/tracking/pose";
 import type { Landmark } from "@/tracking/rep-counter";
-import { retryDelay, type End, type Message, type Room, type Seat } from "./duel";
+import { type End, type Message, type Room, type Seat } from "./duel";
+import { useRoomSocket } from "./room-socket";
 
 /** What the race screen needs, from a live room or from a ghost race on this phone. */
 export type DuelLink = {
@@ -23,8 +24,6 @@ export type DuelLink = {
 };
 
 const SEAT_KEY = "akhada.duel";
-// Keeps the connection, and the free server, awake while nothing else is sent.
-const HERE_MS = 25_000;
 const POSE_MS = 80;
 // More than this waiting to go out means a slow connection. A late pose is useless, and reps matter more.
 const MOST_WAITING = 1000;
@@ -64,40 +63,45 @@ export function useDuel({
 }): DuelLink {
   const [room, setRoom] = useState<(Room & { endsAt: number }) | null>(null);
   const [end, setEnd] = useState<End | null>(null);
-  const [online, setOnline] = useState(false);
-  const socketRef = useRef<WebSocket | null>(null);
   const seatRef = useRef<Seat | null>(null);
   // Everything counted in this race, sent again after a break in the connection. The server skips repeats.
   const repsRef = useRef<{ n: number; clean: boolean }[]>([]);
   const canPoseRef = useRef(false);
   const posedRef = useRef(0);
   const trackRef = useRef<PoseTrack | null>(null);
-  const active = join !== null;
+  // The first room after a connection says what was missed.
+  const firstRef = useRef(true);
 
-  function send(message: object) {
-    if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send(JSON.stringify(message));
-  }
+  const { online, send, waiting } = useRoomSocket<Message>({
+    active: join !== null,
+    // A new language connects again, so the commentator changes too.
+    key: language,
+    greeting,
+    onMessage: receive,
+  });
   const sendReps = () => repsRef.current.forEach((rep) => send({ do: "rep", ...rep }));
 
-  const greeting = useEffectEvent(() => {
+  function greeting() {
     const code = join && "room" in join ? join.room : null;
     const seat = seatRef.current ?? savedSeat(code);
     if (seat) return { do: "back", language, poses: true, ...seat };
     return code ? { do: "join", language, poses: true, room: code } : { do: "open", language, poses: true, exercise: join && "exercise" in join ? join.exercise : null };
-  });
+  }
 
-  const receive = useEffectEvent((message: Message, first: boolean) => {
+  function receive(message: Message) {
     if ("pose" in message) {
       if (isPose(message.pose)) (trackRef.current ??= new PoseTrack()).add(message.pose, performance.now());
     } else if ("seat" in message) {
       canPoseRef.current = message.poses === true;
+      firstRef.current = true;
       seatRef.current = message.seat;
       keepSeat(message.seat);
       onSeat(message.seat.room);
     } else if ("room" in message) {
       const { phase, left } = message.room;
       if (phase === "ready" || phase === "countdown") repsRef.current = [];
-      else if (first) sendReps();
+      else if (firstRef.current) sendReps();
+      firstRef.current = false;
       setRoom({ ...message.room, endsAt: Date.now() + left });
     } else if ("line" in message) {
       onLine(message.line);
@@ -105,66 +109,7 @@ export function useDuel({
       keepSeat(null);
       setEnd(message.end);
     }
-  });
-
-  useEffect(() => {
-    if (!active) return;
-    let stopped = false;
-    let tries = 0;
-    let hiddenAt = 0;
-    let retry: ReturnType<typeof setTimeout>;
-
-    function drop() {
-      const socket = socketRef.current;
-      socketRef.current = null;
-      if (!socket) return;
-      socket.onopen = socket.onmessage = socket.onclose = null;
-      socket.close();
-    }
-
-    function connect() {
-      clearTimeout(retry);
-      drop();
-      const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/duel`);
-      socketRef.current = socket;
-      let first = true;
-      socket.onopen = () => socket.send(JSON.stringify(greeting()));
-      socket.onmessage = ({ data }) => {
-        const message: Message = JSON.parse(data);
-        if ("end" in message) stopped = true;
-        else setOnline(true);
-        receive(message, first);
-        if ("room" in message) {
-          first = false;
-          tries = 0;
-        }
-      };
-      socket.onclose = () => {
-        setOnline(false);
-        if (!stopped) retry = setTimeout(connect, retryDelay(tries++));
-      };
-    }
-
-    // A phone cuts the connection while another app is open, often without telling the page.
-    function onVisibility() {
-      if (document.hidden) hiddenAt = Date.now();
-      else if (!stopped && (socketRef.current?.readyState !== WebSocket.OPEN || Date.now() - hiddenAt > 5000)) connect();
-    }
-
-    connect();
-    document.addEventListener("visibilitychange", onVisibility);
-    const here = setInterval(() => {
-      if (socketRef.current?.readyState === WebSocket.OPEN) socketRef.current.send('{"do":"here"}');
-    }, HERE_MS);
-    return () => {
-      stopped = true;
-      clearTimeout(retry);
-      clearInterval(here);
-      document.removeEventListener("visibilitychange", onVisibility);
-      drop();
-    };
-    // A new language connects again, so the commentator changes too.
-  }, [active, language]);
+  }
 
   return {
     room,
@@ -182,7 +127,7 @@ export function useDuel({
     },
     pose: (body) => {
       const now = performance.now();
-      if (!canPoseRef.current || now - posedRef.current < POSE_MS || (socketRef.current?.bufferedAmount ?? 0) > MOST_WAITING) return;
+      if (!canPoseRef.current || now - posedRef.current < POSE_MS || waiting() > MOST_WAITING) return;
       posedRef.current = now;
       send({ do: "pose", p: toPose(body) });
     },

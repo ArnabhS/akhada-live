@@ -11,6 +11,8 @@
 | `POST /api/diary/advice` | The one change to offer for the next match |
 | `POST /api/drill` | One short round for the mistake that needs it most, from fixed options |
 | `WS /api/duel` | A live duel: the room, both scores and the commentary lines |
+| `WS /api/duel`, with `show` or `watch` | A match that friends watch: the figure, the score, the commentary in each language, and cheers |
+| `POST /api/cheer` | A spoken cheer: heard, checked, translated and passed to the player |
 | `POST /api/plan` | The exercises on a photo of a workout plan |
 | `POST /api/exercise` | How to count an exercise the player names: one fixed choice, never text |
 | `POST /api/tournament` | The board, with the player's own place |

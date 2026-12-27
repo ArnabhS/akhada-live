@@ -41,12 +41,12 @@ export class ApiError extends Error {
   }
 }
 
-async function call(path: string, body?: object | Blob, signal?: AbortSignal, ms = TIMEOUT_MS): Promise<Response> {
+async function call(path: string, body?: object | Blob, signal?: AbortSignal, ms = TIMEOUT_MS, extra?: Record<string, string>): Promise<Response> {
   const timeout = AbortSignal.timeout(ms);
   const clip = body instanceof Blob;
   const response = await fetch(`/api/${path}`, {
     method: body ? "POST" : "GET",
-    headers: body ? { "Content-Type": clip ? body.type || "audio/webm" : "application/json" } : undefined,
+    headers: body ? { "Content-Type": clip ? body.type || "audio/webm" : "application/json", ...extra } : undefined,
     body: clip ? body : body && JSON.stringify(body),
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   });
@@ -102,6 +102,11 @@ export async function askDrona(
 /** Sarvam Dictate's tidy note, and the words before tidying. Both are empty if nothing was heard. */
 export async function writeDiaryNote(clip: Blob, signal: AbortSignal): Promise<{ text: string; raw: string }> {
   return (await call("diary", clip, signal)).json();
+}
+
+/** Sends a spoken cheer to the player. Empty text means nothing was heard. A refusal has "wait", "enough" or "rude" as its message. */
+export async function sendCheer(clip: Blob, room: string, fan: string, signal: AbortSignal): Promise<{ text: string }> {
+  return (await call("cheer", clip, signal, TIMEOUT_MS, { "X-Room": room, "X-Fan": fan })).json();
 }
 
 /** The one change Drona would make to the next match. */

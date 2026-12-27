@@ -1,4 +1,4 @@
-"""Dangal: 60-second duels between two friends, one room each.
+"""Dangal: 60-second duels between two friends, one room each. A match for one player that friends watch is a room too.
 
 Rooms live in memory: there is one backend instance, and a duel is over in minutes. A room outlives a
 dropped connection, because phones cut a page off while its link is being sent in another app.
@@ -16,7 +16,9 @@ from fastapi import HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field, ValidationError
 
 from .coach import EXERCISES, BuiltIn
+from .coach import Moment
 from .languages import LANGUAGES, LanguageCode
+from .stadium import LIVE_LANGUAGES, MAX_VIEWERS, Call, Crowd, State, Viewer, ViewerSaid, Who
 
 MAX_ROOMS = 200
 MAX_ROOMS_EACH = 8  # for one address, which a whole family or office can share
@@ -30,7 +32,11 @@ POSE_SECONDS = 0.05  # the least time between two poses that are passed on; the 
 Phase = Literal["waiting", "ready", "countdown", "live", "counting", "over"]
 Kind = Literal["start", "update", "last", "over"]
 # Writes a line in one language and returns its id and text, or None. Spends the players' Sarvam calls.
-Caller = Callable[[LanguageCode, str, str, bool], Awaitable[dict | None]]
+Caller = Callable[[LanguageCode, str, str, bool, Callable[[int], None]], Awaitable[dict | None]]
+# Writes the line for a moment of a match, in the language of the moment. Returns its id and text, or None.
+Writer = Callable[[Moment, Callable[[int], None]], Awaitable[dict | None]]
+# The text and language of a line written before, by its id.
+Finder = Callable[[str], tuple[str, str] | None]
 
 
 @dataclass(frozen=True)
@@ -44,13 +50,14 @@ class Times:
 
 
 class Hello(BaseModel):
-    """The first message: open a room, join one, or come back to a seat."""
+    """The first message: open a room, join one, come back to a seat, show a match to friends, or watch one."""
 
-    do: Literal["open", "join", "back"]
+    do: Literal["open", "join", "back", "show", "watch"]
     language: LanguageCode
     exercise: BuiltIn | None = None
     room: str = Field(default="", max_length=20)
     key: str = Field(default="", max_length=40)
+    who: Who = "friend"  # what the player calls this viewer
     poses: bool = False  # this app can draw the friend; an older one would take a pose for the end of the duel
 
 
@@ -104,6 +111,8 @@ class Room:
     touched: float = field(default_factory=time.monotonic)
     show: asyncio.Task | None = None
     calls: set[asyncio.Task] = field(default_factory=set)
+    solo: bool = False  # one player and a crowd
+    crowd: Crowd = field(default_factory=Crowd)
 
 
 def duel_prompt(kind: Kind, room: Room, left: int) -> tuple[str, str]:
@@ -113,7 +122,7 @@ def duel_prompt(kind: Kind, room: Room, left: int) -> tuple[str, str]:
         "in {language}. Say exactly one short line, at most 16 words, in everyday spoken {language} in its native script. "
         "Think in the language; do not translate from English. Everyday English gym words are fine. "
         "Sound thrilled, and vary how you begin. Call the players only by the ring names given, in the script of "
-        "{language}. You cannot see them: never guess their gender, looks, age or weight, and never insult them. "
+        "{language}. You cannot see them: never guess their gender, looks, age or weight, and never insult them. Never say boys, girls, bro, brother or any such word. "
         "Say only what the facts say. Do not add numbers, faults, tips or events of your own. Give no medical advice. "
         "Reply with the line only: no quotes, emoji, labels or translation."
     )
@@ -140,18 +149,24 @@ def duel_prompt(kind: Kind, room: Room, left: int) -> tuple[str, str]:
 
 
 class Duels:
-    def __init__(self, suggest: Callable[[Callable[[int], None]], str], call: Caller, times: Times | None = None) -> None:
+    def __init__(self, suggest: Callable[[Callable[[int], None]], str], call: Caller, times: Times | None = None, write: Writer | None = None, find: Finder | None = None) -> None:
         self._suggest = suggest
         self._call = call
+        self._write = write
+        self._find = find
         self.times = times or Times()
         self.rooms: dict[str, Room] = {}
+        self._goodbyes: set[asyncio.Task] = set()
 
     async def serve(self, socket: WebSocket, spend: Callable[[int], None], spend_visit: Callable[[], str]) -> None:
         """`spend_visit` counts this visit and returns the visitor's address."""
         await socket.accept()
         try:
             hello = Hello.model_validate(await asyncio.wait_for(self._read(socket), HELLO_SECONDS))
-            found = self._sit(hello, socket, spend, spend_visit())
+            address = spend_visit()
+            if hello.do == "watch":
+                return await self._watch(hello, socket, spend)
+            found = self._sit(hello, socket, spend, address)
         except (ValidationError, ValueError, TimeoutError):
             return await self._refuse(socket, "gone")
         except HTTPException:
@@ -166,13 +181,16 @@ class Duels:
         seat.poses = hello.poses
         if old and old is not socket:
             await self._refuse(old, "moved")
-        await self._send(seat, {"seat": {"room": room.code, "key": seat.key}, "poses": True})
+        await self._send(seat, {"seat": {"room": room.code, "key": seat.key}, "poses": True, **({"watch": room.crowd.code} if room.solo else {})})
         await self._changed(room)
         try:
             while room.code in self.rooms:
                 message = await self._read(socket)
                 if isinstance(message, dict) and message.get("do") == "pose":
                     self._pass_on(room, seat, Pose.model_validate(message).p)
+                    continue
+                if room.solo and isinstance(message, dict) and message.get("do") in ("state", "call"):
+                    self._show(room, seat, message)
                     continue
                 said = Said.model_validate(message)
                 if said.do == "leave":
@@ -204,12 +222,13 @@ class Duels:
             if now - room.touched > (EMPTY_SECONDS if empty else KEPT_SECONDS):
                 self._forget(room)
 
-        if hello.do == "open":
+        if hello.do in ("open", "show"):
+            solo = hello.do == "show"
             theirs = sum(room.opener == address for room in self.rooms.values())
-            if not hello.exercise or len(self.rooms) >= MAX_ROOMS or theirs >= MAX_ROOMS_EACH:
+            if not (hello.exercise or solo) or len(self.rooms) >= MAX_ROOMS or theirs >= MAX_ROOMS_EACH:
                 return "busy"
-            seat = Seat(self._name(spend), hello.language, socket, spend)
-            room = Room(secrets.token_urlsafe(8), hello.exercise, [seat], address)
+            seat = Seat("" if solo else self._name(spend), hello.language, socket, spend)
+            room = Room(secrets.token_urlsafe(8), hello.exercise or "squats", [seat], address, solo=solo)
             self.rooms[room.code] = room
             return room, seat
 
@@ -222,6 +241,8 @@ class Duels:
                 return "gone"
             seat.language, seat.spend = hello.language, spend
             return room, seat
+        if room.solo:
+            return "gone"
         if len(room.seats) == 2:
             return "full"
         seat = Seat(self._name(spend, room.seats[0].name), hello.language, socket, spend)
@@ -238,6 +259,11 @@ class Duels:
     def _pass_on(self, room: Room, seat: Seat, pose: list[int]) -> None:
         """Shows a player to their friend. A pose that cannot go at once is dropped, as the next one is better."""
         now = time.monotonic()
+        if room.solo:
+            if now - seat.posed >= POSE_SECONDS:
+                seat.posed = now
+                room.crowd.show({"pose": pose})
+            return
         friend = next((other for other in room.seats if other is not seat), None)
         if not friend or not friend.socket or not friend.poses or now - seat.posed < POSE_SECONDS:
             return
@@ -245,6 +271,75 @@ class Duels:
             return
         seat.posed = now
         friend.drawing = asyncio.create_task(self._send(friend, {"pose": pose}))
+
+    def _show(self, room: Room, seat: Seat, message: dict) -> None:
+        """Passes a match on to the friends watching it."""
+        room.touched = time.monotonic()
+        crowd = room.crowd
+        if message["do"] == "state":
+            crowd.state = State.model_validate(message).model_dump(exclude={"do"})
+            return crowd.tell({"state": crowd.state})
+        call = Call.model_validate(message)
+        if call.key:
+            return crowd.tell({"key": call.key})  # each app has these recorded in every language
+        if not call.moment or not crowd.viewers:
+            return
+        moment = call.moment
+        said = self._find(call.line) if self._find else None
+        if said and said[1] == moment.language:
+            crowd.tell({"line": {"id": call.line, "text": said[0]}}, moment.language)
+
+        async def write(language: LanguageCode) -> None:
+            try:
+                seat.spend(1)
+            except HTTPException:
+                return
+            if line := self._write and await self._write(moment.model_copy(update={"language": language}), seat.spend):
+                crowd.tell({"line": line}, language)
+
+        for language in [language for language in crowd.languages if language != moment.language][: LIVE_LANGUAGES - 1]:
+            task = asyncio.create_task(write(language))
+            room.calls.add(task)
+            task.add_done_callback(room.calls.discard)
+
+    async def _watch(self, hello: Hello, socket: WebSocket, spend: Callable[[int], None]) -> None:
+        """One friend's visit. They can see and cheer, and nothing they do can end the match."""
+        room = next((room for room in self.rooms.values() if room.solo and secrets.compare_digest(room.crowd.code.encode(), hello.room.encode())), None)
+        if not room:
+            return await self._refuse(socket, "gone")
+        crowd = room.crowd
+        if len(crowd.viewers) >= MAX_VIEWERS:
+            return await self._refuse(socket, "full")
+        viewer = Viewer(socket, hello.language, hello.who, spend)
+        crowd.viewers[viewer.key] = viewer
+        viewer.tell({"you": {"key": viewer.key}})
+        if crowd.state:
+            viewer.tell({"state": crowd.state})
+        writer = asyncio.create_task(viewer.write())
+        try:
+            await self._changed(room)
+            while room.code in self.rooms and not viewer.lost:
+                said = ViewerSaid.model_validate(await self._read(socket))
+                if said.do == "cheer" and crowd.may_tap(viewer):
+                    await self.cheer(room, {"who": viewer.who, "tap": said.tap})
+        except (ValidationError, ValueError, WebSocketDisconnect, RuntimeError):
+            pass
+        finally:
+            crowd.viewers.pop(viewer.key, None)
+            writer.cancel()
+            await self._changed(room)
+
+    def fan(self, code: str, key: str) -> tuple[Room, Viewer] | None:
+        """The viewer with this key, if they are watching this match now."""
+        for room in self.rooms.values():
+            if secrets.compare_digest(room.crowd.code.encode(), code.encode()) and (viewer := room.crowd.viewers.get(key)):
+                return room, viewer
+        return None
+
+    async def cheer(self, room: Room, cheer: dict, spoken: dict[str, dict] | None = None) -> None:
+        """Shows a cheer to everyone. `spoken` has it in each player's language, ready to be said."""
+        room.crowd.tell({"cheer": cheer})
+        await asyncio.gather(*(self._send(seat, {"cheer": {**cheer, **(spoken or {}).get(seat.language, {})}}) for seat in room.seats))
 
     def _heard(self, room: Room, seat: Seat, said: Said) -> bool:
         """Applies a message. True if anything changed."""
@@ -306,7 +401,7 @@ class Duels:
                 listeners[0].spend(1)
             except HTTPException:
                 return
-            line = await self._call(language, system.replace("{language}", LANGUAGES[language].name), facts, kind != "update")
+            line = await self._call(language, system.replace("{language}", LANGUAGES[language].name), facts, kind != "update", listeners[0].spend)
             if line:
                 await asyncio.gather(*(self._send(seat, {"line": line}) for seat in listeners))
 
@@ -320,6 +415,10 @@ class Duels:
         if room.code not in self.rooms:
             return
         room.touched = time.monotonic()
+        crowd = {"watching": len(room.crowd.viewers)}
+        if room.solo:
+            room.crowd.tell({**crowd, "online": room.seats[0].socket is not None})
+            return await self._send(room.seats[0], crowd)
         left = max(0, round((room.ends - room.touched) * 1000))
 
         def view(me: Seat) -> dict:
@@ -342,6 +441,10 @@ class Duels:
         for task in (room.show, *room.calls):
             if task:
                 task.cancel()
+        for viewer in list(room.crowd.viewers.values()):
+            task = asyncio.create_task(self._refuse(viewer.socket, "over"))
+            self._goodbyes.add(task)
+            task.add_done_callback(self._goodbyes.discard)
 
     @staticmethod
     async def _send(seat: Seat, message: dict) -> None:

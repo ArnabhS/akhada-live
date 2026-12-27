@@ -7,6 +7,8 @@ import { Suspense, useEffect, useEffectEvent, useRef, useState } from "react";
 import { AskDrona } from "@/components/ask-drona";
 import { Athlete } from "@/components/athlete";
 import { BREAK_SECONDS, DronaPanel, type Choice } from "@/components/drona-panel";
+import { Cheers } from "@/components/cheers";
+import { LetWatch } from "@/components/let-watch";
 import { DiaryOffer } from "@/components/diary-offer";
 import { SampleDrill } from "@/components/drill-offer";
 import { CommentaryCard } from "@/components/commentary-card";
@@ -17,12 +19,16 @@ import { NoteCard } from "@/components/note-card";
 import { ScoreCard } from "@/components/score-card";
 import { PageTitle } from "@/components/top-bar";
 import { askUmpire } from "@/lib/api";
+import { clap, unlockClap } from "@/lib/clap";
 import { applyChange, MAX_ROUNDS } from "@/match/changes";
 import { COMBO_AT, tally } from "@/match/combo";
 import { isOpen } from "@/match/diary";
 import { mistakesOf } from "@/match/drill";
 import { nextRounds, topFault, type Match, type Round, type RoundResult } from "@/match/history";
 import { findRival, rivalFinal, rivalNow } from "@/match/rivals";
+import type { Cheer } from "@/match/stadium";
+import { useCheers } from "@/match/use-cheers";
+import { useShow } from "@/match/use-show";
 import { useCommentator } from "@/match/use-commentator";
 import { useDemoSetting } from "@/match/use-demo-setting";
 import { useLatestNote, useNextRounds } from "@/match/use-diary";
@@ -42,6 +48,8 @@ const SAMPLE_REST_SECONDS = 4;
 const DEMO_SECONDS = { least: 6, most: 18 };
 // After a correct practice rep the round starts by itself, as the player may be far from the phone.
 const CONTINUE_SECONDS = 5;
+// A spoken cheer that has waited this long is old news.
+const CHEER_WAITS_MS = 15_000;
 // Time to get into position before a hold is timed.
 const GET_READY_SECONDS = 5;
 
@@ -136,7 +144,11 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
   // A rival can only be raced on reps, so a plan of nothing but holds gives way to the usual match.
   const planned: Round[] = sample ? SAMPLE_ROUNDS : rival && ownRounds.every(({ exercise }) => isTimed(exercise)) ? nextRounds(matches) : ownRounds;
   const rounds = plan ?? planned;
-  const commentator = useCommentator(language, rounds.map(({ exercise }) => exercise));
+  // Friends watching, if the player lets them. Their spoken cheers wait here for a quiet moment.
+  const { cheers, add: addCheer } = useCheers();
+  const [spokenCheer, setSpokenCheer] = useState<{ id: string; text: string } | null>(null);
+  const show = useShow({ language, onCheer: hearCheer });
+  const commentator = useCommentator(language, rounds.map(({ exercise }) => exercise), show.said);
   const round = rounds[roundIndex];
   const reps = scored[roundIndex];
   const timed = isTimed(round.exercise);
@@ -163,6 +175,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
     exercise: round.exercise,
     running: tracking,
     onRep: handleRep,
+    onBody: show.pose,
     // In practice the sample player always gets it right.
     samplePeak: sample ? () => samplePeak(round.exercise as BuiltIn, phase === "playing" ? reps.length : Infinity) : undefined,
   });
@@ -183,8 +196,17 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
       ? { id: rival.id, player, clean: over ? rivalFinal(rival, totalTarget) : rivalNow(rival, totalTarget, raceSeconds) }
       : undefined;
 
+  function hearCheer(cheer: Cheer) {
+    addCheer(cheer);
+    // The microphone may be on while the player talks to Drona.
+    if (askingRef.current) return;
+    if ("tap" in cheer) clap();
+    else if (cheer.id) setSpokenCheer({ id: cheer.id, text: `${t(`who_${cheer.who}`)}: ${cheer.text}` });
+  }
+
   async function begin() {
     commentator.unlock();
+    unlockClap();
     if (sample) {
       setPlan(rounds);
       return startRound(0, rounds);
@@ -438,6 +460,21 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
     return () => clearInterval(timer);
   }, [ticking]);
 
+  // A cheer is said between two calls, never over Drona. One that finds no quiet moment is only seen.
+  const sayCheer = useEffectEvent(() => {
+    const calm = !asking && !paused && (phase === "playing" || phase === "rest" || phase === "done");
+    if (spokenCheer && calm && commentator.interject(spokenCheer)) setSpokenCheer(null);
+  });
+  useEffect(() => {
+    if (!spokenCheer) return;
+    const timer = setInterval(sayCheer, 300);
+    const late = setTimeout(() => setSpokenCheer(null), CHEER_WAITS_MS);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(late);
+    };
+  }, [spokenCheer]);
+
   // Keep the phone awake while it is propped up.
   useEffect(() => {
     if (!ticking || !("wakeLock" in navigator)) return;
@@ -498,6 +535,25 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
   const live = phase === "playing" && !paused && !problem;
   const { run } = tally(scored.flat());
   const doubled = run >= COMBO_AT;
+  const seenPhase =
+    phase === "ready" || phase === "loading" ? "ready" : phase === "done" ? "done" : paused || asking ? "paused" : phase === "together" ? "practice" : phase;
+  const showNow = useEffectEvent(() =>
+    show.update({
+      phase: seenPhase,
+      exercise: rounds[upNext].exercise,
+      round: upNext + 1,
+      rounds: rounds.length,
+      target: rounds[upNext].target,
+      reps: scored[upNext].length,
+      clean: cleanCount(scored.flat()),
+      combo: run,
+      seconds,
+      held: held[upNext],
+    }),
+  );
+  useEffect(() => {
+    showNow();
+  });
   const broken = !!problem && (cameraLost || trackerFailed);
 
   const backIcon = (
@@ -705,7 +761,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
               </p>
               <p className="text-[0.95rem] leading-tight">{t("ofReps", { n: round.target })}</p>
             </div>
-            {run > 1 && (
+            {run > 1 && cheers.length === 0 && (
               <div
                 className={`absolute top-3 right-3 rounded-2xl px-3.5 py-2 text-center ${
                   doubled ? "pop bg-clay text-white" : "bg-sand"
@@ -776,6 +832,9 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
           </div>
         )}
 
+        {/* Only the newest, at the top, so the umpire's verdict stays readable. */}
+        <Cheers cheers={cheers.slice(-1)} className="absolute top-3 right-3 max-w-[55%]" />
+
         {canPause && (paused || problem) && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-mitti/90 p-5 text-center">
             <p role="status" className="text-2xl leading-snug font-extrabold">
@@ -823,6 +882,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
       ) : (
         <LanguageRow />
       )}
+      {!offered && phase !== "done" && <LetWatch show={show} small={inMatch} />}
       {!inMatch && !sample && (
         <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-3 rounded-[18px] bg-white px-4 py-2 leading-tight font-bold">
           <span className="min-w-0 flex-1">{t("demoSetting")}</span>

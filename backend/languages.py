@@ -3,6 +3,7 @@
 Checked against docs.sarvam.ai on 2026-12-25. Odia is `od-IN` on every endpoint used here.
 """
 
+import re
 import unicodedata
 from typing import Literal, NamedTuple, get_args
 
@@ -73,3 +74,27 @@ def written_in(text: str, language: str) -> bool:
     """Whether the text uses the language's own script. English words may be mixed in, but no third script."""
     own = SCRIPTS[language]
     return own in (used := scripts_in(text)) and used <= {own, "LATIN"}
+
+
+# Words the commentator must not use, because nobody can see who is playing: "boys", "bro", "girls" and the like.
+# Only words that are clearly about a person. Verb endings are left alone, as some of these languages cannot avoid them.
+GENDERED: dict[str, str] = {
+    "hi-IN": "भाई|भैया|भइया|बेटा|बेटी|लड़क|लड़क|छोर|मर्द|बॉयज़|बॉयज",
+    "bn-IN": "ভাই|দাদা|ছেলে|মেয়ে|মেয়ে|বয়েজ",
+    "ta-IN": "டேய்|தம்பி|தங்கச்சி|மச்சி|மச்சான்|பசங்க|பாய்ஸ்",
+    "te-IN": "తమ్ముడ|అన్నయ్య|అబ్బాయి|అమ్మాయి|ఒరేయ్|బాయ్స్",
+    "mr-IN": "भाऊ|भावा|दादा|मित्रा|मुलां|मुली|पोरा|पोरां|बॉईज",
+    "gu-IN": "ભાઈ|છોકરા|છોકરી|દીકરા|બોય્ઝ",
+    "kn-IN": "ಅಣ್ಣ|ತಮ್ಮಾ|ಹುಡುಗ|ಮಗಾ|ಬಾಯ್ಸ್",
+    "ml-IN": "എടാ|മോനേ|മോളേ|ചേട്ട|അളിയ|പയ്യ|ബോയ്സ്",
+    "pa-IN": "ਵੀਰ|ਭਰਾ|ਭਾਈ|ਮੁੰਡ|ਕੁੜੀ|ਕੁੜੀ|ਬੁਆਏਜ਼",
+    "od-IN": "ଭାଇ|ପୁଅ|ଝିଅ|ବଏଜ",
+    "en-IN": "",
+}
+assert set(GENDERED) == set(LANGUAGES)
+ENGLISH_GENDERED = r"\b(boys?|girls?|guys?|bros?|brothers?|sisters?|m[ae]n|wom[ae]n|lads?|sirs?|ladies|gentlem[ae]n|gents?|dudes?|he|him|his|she|her|hers)\b"
+
+
+def assumes_gender(text: str, language: str) -> bool:
+    """Whether a line calls a player a man or a woman. English words turn up in every language."""
+    return bool(re.search(ENGLISH_GENDERED, text, re.IGNORECASE) or (GENDERED[language] and re.search(GENDERED[language], text)))

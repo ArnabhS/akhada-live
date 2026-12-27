@@ -5,6 +5,7 @@ import { speakLine, writeLine, type Moment } from "@/lib/api";
 import type { LanguageCode } from "@/lib/languages";
 import type { Exercise } from "@/tracking/exercises";
 import { prepare, preparedFor, preparedLine } from "./bank";
+import type { Said } from "./stadium";
 
 /** Leave some air between lines so the calls do not run into each other. */
 const GAP_MS = 2500;
@@ -24,8 +25,9 @@ export type Line = { text: string; language: LanguageCode; coach: boolean };
 /**
  * Calls the match live. Holds one line at a time and drops what it cannot keep up with.
  * `exercises` are the ones coming up, so their common lines can be fetched before they are needed.
+ * `onSaid` hears about each line of the match, for friends who are watching. What Drona answers stays private.
  */
-export function useCommentator(language: LanguageCode, exercises: Exercise[]) {
+export function useCommentator(language: LanguageCode, exercises: Exercise[], onSaid?: (said: Said) => void) {
   const [line, setLine] = useState<Line | null>(null);
   const [failed, setFailed] = useState(false);
   const [speaking, setSpeaking] = useState(false);
@@ -77,7 +79,14 @@ export function useCommentator(language: LanguageCode, exercises: Exercise[]) {
     if (!urgent && (busyRef.current || now() < freeAtRef.current)) return;
     const key = preparedFor(moment);
     await present(
-      async (signal) => (key && (await preparedLine(language, key))) || writeLine({ ...moment, language }, signal),
+      async (signal) => {
+        const ready = key && (await preparedLine(language, key));
+        if (signal.aborted) throw signal.reason;
+        if (ready) onSaid?.({ key });
+        const line = ready || (await writeLine({ ...moment, language }, signal));
+        if ("id" in line && !signal.aborted) onSaid?.({ moment, id: line.id });
+        return line;
+      },
       !!moment.demo,
     );
   }
@@ -85,6 +94,19 @@ export function useCommentator(language: LanguageCode, exercises: Exercise[]) {
   /** Says a line that is already written. Resolves once the voice starts, or cannot. */
   async function reply(ready: { id: string; text: string; language?: LanguageCode }, coach = false) {
     await present(async () => ready, coach);
+  }
+
+  /** Says a prepared line by its name, for someone watching. Without a recording, it is simply left out. */
+  async function playKey(key: string) {
+    const ready = await preparedLine(language, key);
+    if (ready) await present(async () => ready, /^(demo|fix)-/.test(key));
+  }
+
+  /** Says a cheer if nobody is talking. The pause after a line is the place for it. Returns whether it could. */
+  function interject(ready: { id: string; text: string }): boolean {
+    if (busyRef.current) return false;
+    void present(async () => ready, false);
+    return true;
   }
 
   async function present(write: (signal: AbortSignal) => Promise<Written>, coach: boolean) {
@@ -129,5 +151,5 @@ export function useCommentator(language: LanguageCode, exercises: Exercise[]) {
     if (mutedRef.current && speaking) stop();
   }
 
-  return { line, failed, speaking, muted, unlock, say, reply, stop, toggleMuted };
+  return { line, failed, speaking, muted, unlock, say, reply, playKey, interject, stop, toggleMuted };
 }

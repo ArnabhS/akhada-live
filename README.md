@@ -29,7 +29,9 @@ steps in when your form slips, and someone to beat. It speaks your language, and
 2. **Change the language** during the match, from the row under the commentary.
 3. **Then play yourself:** open the [app](https://akhada-live.onrender.com), tap "Try now" and then "Start match", allow the camera and stand where your
    whole body shows. There is nothing to install and no account.
-4. **Say something to Drona:** tap "Ask Drona" and try "my knee hurts" in any of the languages.
+4. **Watch it from the stands:** before the sample match, tap "Turn on" under "Let friends watch", then "Open the watch page". Put the two windows side by side,
+   pick another language in the second one, start the match in the first, and cheer.
+5. **Say something to Drona:** tap "Ask Drona" and try "my knee hurts" in any of the languages.
 
 The site runs on free hosting. If nobody has used it for a while, the first live reply can take about a minute.
 
@@ -45,7 +47,16 @@ The site runs on free hosting. If nobody has used it for a while, the first live
 
 The match screens are from the sample match, so a drawn player stands in for the camera picture.
 
+**Friends watch and cheer.** The player is on the left. On the right, a grandmother watches the same match in Hindi.
+
+| The player, in Tamil | Dadi, in Hindi |
+| --- | --- |
+| <img src="docs/images/stadium-player.jpg" width="200" alt="Sample match in Tamil with a spoken cheer from Paatti shown over the camera view"> | <img src="docs/images/stadium-viewer.jpg" width="200" alt="The watch page in Hindi: a moving figure, clean reps, commentary and cheer buttons"> |
+
 ## What makes it different
+
+- **Your family in the stands.** Send a link before a match. They see you as a moving figure, hear the match in their own language, and
+  cheer by voice. Dadi's Hindi "Shabash, one more!" reaches you in yours. They need no account, and never see your video.
 
 - **One race, two languages.** Send a friend a link and race for 60 seconds. One commentator calls both of you, and each hears it in
   their own language. Only clean reps score.
@@ -79,14 +90,14 @@ flowchart LR
 
 | Product | Model | Used for |
 | --- | --- | --- |
-| Sarvam-105B | `sarvam-105b` | Writes the commentary: common lines beforehand, special moments and live duels as they happen. Works out what the player asks Drona for, and where and how much something hurts, picks one allowed change and writes the answer. Picks the change to offer from a diary note. Works out which exercise a name in a photographed plan means, and how to count an exercise the player names. Also invents the tournament names |
+| Sarvam-105B | `sarvam-105b` | Writes the commentary: common lines beforehand, special moments and live duels as they happen. Works out what the player asks Drona for, and where and how much something hurts, picks one allowed change and writes the answer. Puts a spoken cheer into the player's language. Picks the change to offer from a diary note. Works out which exercise a name in a photographed plan means, and how to count an exercise the player names. Also invents the tournament names |
 | Bulbul | `bulbul:v4-flash` | Speaks for both, in prepared lines and live ones. The commentator has a lively voice for each language. Drona has one deep, slower voice in all of them |
-| Sarvam Prism | `sarvam-prism` | Third umpire: is a borderline rep clean, and how sure. Checks what the player tells Drona, and each diary note, for pain or dizziness. It also checks tournament names for abuse |
-| Saaras | `saaras:v4` | Hears the player talk to Drona, in mixed language too ("my knee hurts", "make it shorter"), and say the name of their own exercise. Also tells which language they spoke, so Drona can answer in it |
+| Sarvam Prism | `sarvam-prism` | Third umpire: is a borderline rep clean, and how sure. Checks what the player tells Drona, and each diary note, for pain or dizziness. It also checks tournament names and spoken cheers for abuse |
+| Saaras | `saaras:v4` | Hears the player talk to Drona, in mixed language too ("my knee hurts", "make it shorter"), and say the name of their own exercise. Also tells which language they spoke, so Drona can answer in it. Also hears the cheers of friends who watch |
 | Sarvam Dictate | `dictate-v1` | Turns what the player says after a match into a tidy diary note, in the language they spoke |
 | Document AI | `sarvam-vision-v1` | Reads the exercises, sets and reps from a photo of the player's own workout plan |
 | Token Factory | `deepseekv4.1-flash-1214` | An open-weight model that plans Drona's drill: from the mistakes of the last 3 matches, it picks one to work on, an exercise that helps, and how long. It sees only numbers and fixed names |
-| Mayura | `mayura:v1` | Backup commentator: if Sarvam-105B fails or takes over 6 seconds, Mayura puts a plain English line into the player's language, in all 10 Indian languages |
+| Mayura | `mayura:v1` | Backup commentator: if Sarvam-105B fails or takes over 6 seconds, Mayura puts a plain English line into the player's language, in all 10 Indian languages. It is also the backup for translating cheers |
 
 Languages: Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia
 and English.
@@ -148,6 +159,7 @@ wake. The first commentary line after a sleep can be late.
 
 - Camera video is handled on the device. It is never uploaded or saved.
 - In a live duel, joint positions go to your friend so they can see you move as a drawn figure. They are never saved.
+- If you let friends watch, anyone with that link sees your joint positions as a drawn figure, and your reps. It is off until you turn it on, and nothing is saved.
 - Voice clips and plan photos go through our backend to Sarvam. We never save them. Sarvam keeps plan photos for about 8 days.
 - Matches, notes and your own exercises stay in your browser.
 - The tournament is optional. It stores a nickname and scores, and leaving deletes them.

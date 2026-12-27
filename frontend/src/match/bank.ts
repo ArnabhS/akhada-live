@@ -2,6 +2,7 @@ import type { LanguageCode } from "../lib/languages";
 import type { Moment } from "../lib/api";
 import { isOwn, type Check, type Exercise } from "../tracking/exercises.ts";
 import { isTimed, moveOf } from "../tracking/moves.ts";
+import { PATTERNS, SLIPS } from "../tracking/eye.ts";
 import { COMBO_AT } from "./combo.ts";
 
 /** The common lines, written and recorded beforehand (backend/make_lines.py), so they play with no wait. */
@@ -14,8 +15,9 @@ const RIVAL_CALL_EVERY = 4;
 
 /** The prepared line that fits this moment, or null if Sarvam should write one for it. */
 export function preparedFor(moment: Omit<Moment, "language">): string | null {
-  const { kind, exercise, rep, target, faults, combo, demo, rival, race } = moment;
+  const { kind, exercise, rep, target, faults, combo, demo, eye, rival, race } = moment;
   const fault = faults[0];
+  if (eye) return `eye-${eye}`;
   if (demo) return fault ? `fix-${fault}` : `demo-${isOwn(exercise) ? "own" : exercise}`;
   if (kind === "rep" && fault) return `fault-${fault}`;
   if (race || kind === "matchOver") return null;
@@ -43,6 +45,7 @@ export function neededFor(exercises: Exercise[]): string[] {
     "clean",
     ...checks.map((check) => `fix-${check}`),
     "half", "oneLeft", "rest", "double", "fire",
+    ...(checks.length ? [...SLIPS, ...PATTERNS].map((line) => `eye-${line}`) : []),
     ...(each.some(isTimed) ? ["hold"] : []),
   ];
 }

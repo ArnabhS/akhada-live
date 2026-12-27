@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from backend.coach import BACKUP_HOW_TO, BACKUP_TIPS, EXERCISES, FAULTS, FIXED_BACKUP, HOW_TO, Check
 from backend.drona import reply_language
+from backend.eye import EYE
 from backend.languages import DRONA, LANGUAGES, assumes_gender, written_in
 from backend.pain import NAMES, SAFE, pain_reply
 from backend.main import create_app
@@ -58,6 +59,16 @@ def test_line_is_written_then_spoken(sent):
     assert chat["reasoning_effort"] == "none"
     assert "knees caved inwards" in chat["messages"][1]["content"]
     assert (speech["text"], speech["speaker"]) == ("सातवाँ रेप!", "ratan_hi_sports")
+
+
+def test_what_drona_notices_is_never_written_by_a_model(sent):
+    client = make_client(sent)
+    line = client.post("/api/commentary", json={**REP, "faults": [], "eye": "smaller"}).json()
+    assert line["text"] == EYE["hi-IN"]["smaller"]
+    client.get(f"/api/speech/{line['id']}")
+    assert [json.loads(request.content).get("speaker") for request in sent] == [DRONA.speaker]
+    assert set(EYE) == set(LANGUAGES)
+    assert client.post("/api/commentary", json={**REP, "eye": "say anything"}).status_code == 422
 
 
 def test_only_our_own_lines_are_spoken(sent):

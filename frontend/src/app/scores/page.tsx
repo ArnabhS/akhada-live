@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useLanguage } from "@/components/language-provider";
 import { Diary } from "@/components/diary";
 import { DrillOffer } from "@/components/drill-offer";
+import { EyeCard } from "@/components/eye-card";
 import { Gada } from "@/components/gada";
 import { Logo } from "@/components/logo";
 import { NoteCard } from "@/components/note-card";
@@ -79,6 +80,8 @@ export default function ScoresPage() {
       <NoteCard title={t("dronaNote")}>
         {fault ? `${t(fault)}: ${t(`advice_${fault}`)}` : t(totalReps(last) ? "noFault" : "holdDone")}
       </NoteCard>
+
+      <EyeCard matches={matches} />
 
       <DrillOffer />
 

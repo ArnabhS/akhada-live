@@ -50,7 +50,7 @@ function play(exercise: Exercise, rest: Shape, peak: Shape, times = 1, noise = 0
   return reps;
 }
 
-type Verdict = Omit<Rep, "peak">;
+type Verdict = Pick<Rep, "faults" | "closeCall">;
 const CLEAN = { faults: [], closeCall: null };
 
 

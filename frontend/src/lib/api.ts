@@ -1,3 +1,4 @@
+import type { EyeLine } from "@/tracking/eye";
 import { isLibrary, isOwn, type Check, type Exercise, type LibraryExercise } from "@/tracking/exercises";
 import { SIGNALS, type Signal } from "@/tracking/moves";
 import type { CloseCall } from "@/tracking/rep-counter";
@@ -22,6 +23,8 @@ export type Moment = {
   combo: number;
   /** Before a round: explain the move or, with faults, how to fix the practice rep. */
   demo?: boolean;
+  /** Something Drona noticed. The server has the words. */
+  eye?: EyeLine;
   /** The bot rival and their clean reps in the whole match, with the player's own. */
   rival?: { id: RivalId; clean: number; player: number };
   /** A 60-second ghost race: who the player is up against, their clean reps so far, and the seconds left. */

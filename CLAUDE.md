@@ -204,25 +204,17 @@ Code: `backend/stadium.py` (the crowd, a part of the rooms in `duel.py`), `/api/
 - **Never send the camera picture.** Any change to what viewers see must be added to `docs/privacy.md`.
 - **To do, only when the user asks:** watching a duel, where both players must agree; and recording the tap cheers with `backend/make_lines.py` (about ₹1, ask first).
 
-## Drona's eye: a trainer's view of every rep (to do, not built)
+## Drona's eye: a trainer's view of every rep (built, except the first check)
 
-The camera already measures every joint, but the player only hears "clean" or "not clean". Drona should notice what a trainer notices, and stop a set when the form fades.
+Code: `frontend/src/tracking/eye.ts` (all the judging, with tests), `rep-counter.ts` (`Trace`: range, times, sides, knee width), `frontend/src/match/progress.ts`, `frontend/src/components/eye-card.tsx`, `SlipCard` in the match page, `backend/eye.py` and `eye.json`.
 
-- **Ends the set in time:** compare each rep with the player's own first three clean reps. When depth, speed or steadiness drops clearly for two reps in a row, Drona says something like "Form is slipping. Stop at 9, that is a good set." The player can carry on. Not in duels.
-- **Notices patterns:** one side lower than the other, a knee drifting in, rushing the way down, depth fading late in the set. Say at most one after a round, with one thing to try.
-- **First check (optional):** 5 squats, 5 arm raises and 3 push-ups. Drona then says two strengths and one thing to work on, and offers a plan from the library for it.
-- **Progress:** save the average depth and evenness of each session on the device, and show it on Scores ("Your squat is deeper than last week"). Compare only the same exercise and camera view.
-
-**How to build it**
-- `Rep` in `frontend/src/tracking/rep-counter.ts` already has `peak`. Add the time down, the time up and the left and right difference. Put the judging in a new `frontend/src/tracking/eye.ts` as plain functions with tests. No model decides this.
-- Sarvam-105B only words the result, from numbers and fixed names; the common lines go in the prepared bank.
-- A phone camera is not exact. Ignore small differences, need two or more reps before saying anything, and say "it looks like". Never diagnose, never promise to prevent injury, never comment on weight or looks. Pain rules always come first.
-
-**What we found out (27 December 2026)**
-- At least one other entry compares rep speed with the first reps to guess effort. Ours should stand out by stopping the set and saying why, in the player's language.
-- Phone tracking is off by about 5 to 11 degrees at the hip, knee and trunk (sources in `docs/decisions.md`). A drop in depth must be clearly bigger than that before Drona speaks: start at 15 degrees and tune it on real people.
-
-**Build order:** set stopper, one pattern after a round, progress on Scores, first check.
+- **Ends the set in time:** each rep is compared with the player's own first three clean ones. Two in a row that are 15 degrees smaller, 1.6 times slower, or 15 degrees more uneven: Drona says so, and the set ends after 9 seconds. A tap or two more reps means carry on. Once a round, never in a race or duel, never after pain.
+- **One pattern after a round:** `PATTERNS` in `eye.ts`. The last round's shows only on the scorecard.
+- **Progress:** `measured` in each saved round. Compare only the same exercise and camera view, and call a change under 8 degrees "the same".
+- The code decides, never a model. The lines are written by hand, say "it looks like", and are in the language files as `eye_…` and in `backend/eye.json`. A test checks that they match, so change both.
+- Never diagnose, never promise to prevent injury, never comment on weight or looks. Pain rules always come first.
+- In the sample match, jumping jacks fade after three reps and one arm stays lower in the arm raises, so judges see both.
+- **To do, only when the user asks:** recording these lines with `backend/make_lines.py` (88 lines, about ₹20, ask first; until then they are spoken live, about ₹0.17 each), tuning the limits on real people, and a first check: 5 squats, 5 arm raises and 3 push-ups, then two strengths, one thing to work on and a plan for it.
 
 ## Drona's drill (built)
 
@@ -257,7 +249,7 @@ Check what already exists before starting an item.
 2. Commentary engine with the cached phrase bank and live lines; Drona coach interventions; voice talk-back.
 3. (Built: dynamic exercises, ready-made workouts, sample mode and the workout diary.)
 4. (Built: live two-player rooms, ghost mode and the tournament.)
-5. (Built: Drona's drill and Stadium.) **Next:** Drona's eye. It has its own section above.
+5. (Built: Drona's drill, Stadium and Drona's eye.) What is left of each is in its own section above.
 6. Third umpire with Prism; streaks and records; polish; demo video; README update; product feedback notes for Sarvam.
 
 ## How the project is judged

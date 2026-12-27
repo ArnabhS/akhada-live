@@ -8,6 +8,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from .eye import EyeLine
 from .languages import LANGUAGES, LanguageCode
 
 # The same lists as in frontend/src/tracking/exercises.ts. Duels and the usual match have only the built-in four.
@@ -138,6 +139,8 @@ class Moment(BaseModel):
     race: Race | None = None
     # Before a round: explain the move or, with faults, how to fix the practice rep.
     demo: bool = False
+    # Something Drona noticed about the set. It has its own words, in eye.json.
+    eye: EyeLine | None = None
 
     @property
     def on_fire(self) -> bool:

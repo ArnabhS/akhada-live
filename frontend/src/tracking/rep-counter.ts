@@ -1,4 +1,5 @@
 import type { Check, Exercise } from "./exercises.ts";
+import type { Trace } from "./eye.ts";
 import { moveOf, type CountedMove, type Motion, type Part } from "./moves.ts";
 
 /** One body point. World points are in metres, y grows downwards. */
@@ -7,8 +8,7 @@ export type Landmark = { x: number; y: number; z: number; visibility?: number };
 /** A miss so small that the camera could be wrong. The third umpire decides. */
 export type CloseCall = { check: Check; measured: number; standard: number };
 
-/** `peak` is how far the rep went, in degrees. */
-export type Rep = { faults: Check[]; closeCall: CloseCall | null; peak: number };
+export type Rep = { faults: Check[]; closeCall: CloseCall | null } & Trace;
 
 export const POINTS = {
   shoulder: [11, 12],
@@ -114,6 +114,9 @@ export function visibleSides(what: Counted, points: Landmark[]): Side[] | null {
 type Frame = {
   /** How far into the movement the body is, in degrees. */
   effort: number;
+  /** The same for the left and the right, if both can be seen. */
+  efforts: number[];
+  facing: boolean;
   lean: number;
   kneeWidth: number | null;
   stance: number;
@@ -140,6 +143,8 @@ function measure({ signal, follow }: CountedMove, points: Landmark[], sides: Sid
 
   return {
     effort: follow === "most" ? Math.max(...efforts) : efforts.reduce((sum, effort) => sum + effort, 0) / efforts.length,
+    efforts,
+    facing,
     lean,
     kneeWidth: facing ? gap("knee") / (gap("ankle") || 1) : null,
     stance: gap("ankle") / (gap("shoulder") || 1),
@@ -152,7 +157,8 @@ function measure({ signal, follow }: CountedMove, points: Landmark[], sides: Sid
 /** Counts reps for one exercise and checks the form of each. */
 export class RepCounter {
   private smoothed: number | null = null;
-  private moving: { since: number; peak: Frame; maxLean: number; maxStance: number } | null = null;
+  private smoothedSides: number[] = [];
+  private moving: { since: number; peakAt: number; peak: Frame; maxLean: number; maxStance: number; sides: number[]; facing: boolean } | null = null;
 
   private readonly move: CountedMove;
 
@@ -163,6 +169,7 @@ export class RepCounter {
   /** Forget a half-finished rep, for example after a pause. */
   reset() {
     this.smoothed = null;
+    this.smoothedSides = [];
     this.moving = null;
   }
 
@@ -176,15 +183,20 @@ export class RepCounter {
     // Even out jitter between frames.
     this.smoothed = this.smoothed === null ? frame.effort : (this.smoothed + frame.effort) / 2;
     const effort = this.smoothed;
+    this.smoothedSides = frame.efforts.map((side, i) => (frame.efforts.length === this.smoothedSides.length ? (this.smoothedSides[i] + side) / 2 : side));
+    const both = frame.facing && this.smoothedSides.length === 2;
     const { rest, leave, reach } = this.move;
 
     if (!this.moving) {
       if (effort > leave) {
         this.moving = {
           since: now,
+          peakAt: now,
           peak: { ...frame, effort },
           maxLean: frame.lean,
           maxStance: frame.stance,
+          sides: this.smoothedSides,
+          facing: both,
         };
       }
       return null;
@@ -193,15 +205,30 @@ export class RepCounter {
     const { moving } = this;
     moving.maxLean = Math.max(moving.maxLean, frame.lean);
     moving.maxStance = Math.max(moving.maxStance, frame.stance);
-    if (effort > moving.peak.effort) moving.peak = { ...frame, effort };
+    // One side out of view for a moment is enough to leave the comparison out.
+    moving.facing &&= both;
+    if (both && moving.sides.length === 2) moving.sides = moving.sides.map((side, i) => Math.max(side, this.smoothedSides[i]));
+    if (effort > moving.peak.effort) {
+      moving.peak = { ...frame, effort };
+      moving.peakAt = now;
+    }
     if (effort > rest) return null;
 
     this.moving = null;
     if (moving.peak.effort < reach || now - moving.since < MIN_REP_MS) return null;
-    return this.judge(moving.peak, moving.maxLean, moving.maxStance);
+    const { peak, peakAt, since, sides: far, facing } = moving;
+    return {
+      ...this.judge(peak, moving.maxLean, moving.maxStance),
+      peak: peak.effort,
+      out: peakAt - since,
+      back: now - peakAt,
+      sides: facing ? [far[0], far[1]] : null,
+      kneeWidth: peak.kneeWidth,
+      front: facing,
+    };
   }
 
-  private judge(peak: Frame, maxLean: number, maxStance: number): Rep {
+  private judge(peak: Frame, maxLean: number, maxStance: number): Pick<Rep, "faults" | "closeCall"> {
     const { signal, full, close, range, checks, lean } = this.move;
     const faults: Check[] = [];
     let closeCall: CloseCall | null = null;
@@ -221,6 +248,6 @@ export class RepCounter {
     };
     for (const check of checks) if (wrong[check]) faults.push(check);
     // Another clear fault settles it without the umpire.
-    return { faults, closeCall: faults.length ? null : closeCall, peak: peak.effort };
+    return { faults, closeCall: faults.length ? null : closeCall };
   }
 }

@@ -16,6 +16,7 @@ from pymongo.errors import PyMongoError
 from .coach import CloseCall, Moment, backup_line, commentary_prompt, fixed_backup, names_wrong_joint, umpire_question
 from .diary import CONTEXT, MAX_NOTE, RULES, SYSTEM, Note, choose, note_question
 from .diary import FORMAT as DIARY_FORMAT
+from .eye import EYE
 from .exercise import FORMAT as EXERCISE_FORMAT
 from .exercise import SYSTEM as EXERCISE_SYSTEM
 from .exercise import Named, how_to_count, known_exercise
@@ -81,6 +82,8 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
 
     async def write_line(moment: Moment, spend: Callable[[int], None]) -> str:
         """Sarvam-105B writes the line. If it cannot, Mayura translates a plain one. The first try is already counted."""
+        if moment.eye:
+            return EYE[moment.language][moment.eye]
         try:
             async with asyncio.timeout(CHAT_SECONDS):
                 for attempt in range(2):
@@ -129,7 +132,7 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
             text = (await write_line(moment, spend))[:400]
         except SarvamError:
             return None
-        return {"id": keep(lines, (text, moment.language, calling(moment.language, moment.on_fire))), "text": text}
+        return {"id": keep(lines, (text, moment.language, DRONA if moment.eye else calling(moment.language, moment.on_fire))), "text": text}
 
     duels = Duels(cup.names.suggest, call_duel, duel_times, write_for_viewers, lambda line_id: lines[line_id][:2] if line_id in lines else None)
 
@@ -182,7 +185,7 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
     async def commentary(moment: Moment, request: Request) -> dict[str, str]:
         limits.spend(request)
         text = await write_line(moment, lambda calls: limits.spend(request, calls))
-        voice = DRONA if moment.demo else calling(moment.language, moment.on_fire)
+        voice = DRONA if moment.demo or moment.eye else calling(moment.language, moment.on_fire)
         line_id = keep(lines, (text[:400], moment.language, voice))
         return {"id": line_id, "text": text}
 

@@ -17,18 +17,28 @@ const PAUSE_SECONDS = 0.45;
 
 const CLOSE_CALL = 74; // a knee angle of 106, where a clean squat needs 100
 const SHALLOW = 62;
+const TIRED = 150;
 /** One clean rep, a close call for the umpire, then the same mistake twice so that Drona steps in. */
-const SCRIPT: Partial<Record<BuiltIn, (number | null)[]>> = { squats: [null, CLOSE_CALL, null, SHALLOW, SHALLOW] };
+const SCRIPT: Partial<Record<BuiltIn, (number | null)[]>> = {
+  squats: [null, CLOSE_CALL, null, SHALLOW, SHALLOW],
+  // Still clean, but clearly less than the first three, so Drona ends the set.
+  jumpingJacks: [null, null, null, TIRED, TIRED],
+};
+/** The left arm stays this many degrees lower at the top, for Drona to notice after the round. */
+const LAG: Partial<Record<BuiltIn, number>> = { armRaises: 24 };
 
 export const SAMPLE_ROUNDS: { exercise: BuiltIn; target: number }[] = [
   { exercise: "squats", target: 8 },
-  { exercise: "jumpingJacks", target: 6 },
+  { exercise: "jumpingJacks", target: 8 },
   { exercise: "armRaises", target: 3 },
   { exercise: "pushups", target: 3 },
 ];
 
 /** How far the sample player goes in this rep of the round, counted from 0. Unscripted ones are clean. */
 export const samplePeak = (exercise: BuiltIn, rep: number) => SCRIPT[exercise]?.[rep] ?? MOVES[exercise].full;
+
+/** Standing still, as the sample player does once Drona has ended the set. */
+export const sampleRest = (exercise: BuiltIn) => MOVES[exercise].rest;
 
 export const sampleRepSeconds = (exercise: BuiltIn) => MOVES[exercise].seconds + PAUSE_SECONDS;
 
@@ -103,8 +113,10 @@ export function sampleBody(exercise: BuiltIn, effort: number): Landmark[] {
   const { side, head } = exercise === "squats" ? squat(effort) : exercise === "pushups" ? pushup(effort) : front(effort, exercise === "jumpingJacks");
   const points: Landmark[] = Array.from({ length: 33 }, () => ({ x: 0, y: 0, z: 0, visibility: 0 }));
   points[NOSE] = { x: head[0], y: head[1], z: 0, visibility: 1 };
+  const lag = ((LAG[exercise] ?? 0) * effort) / MOVES[exercise].full;
+  const left = lag ? front(effort - lag, false).side : side;
   for (const [part, [x, y]] of Object.entries(side) as [keyof typeof POINTS, Point][]) {
-    points[POINTS[part][0]] = { x, y, z: 0, visibility: 1 };
+    points[POINTS[part][0]] = { x: left[part][0], y: left[part][1], z: 0, visibility: 1 };
     points[POINTS[part][1]] = { x: facing ? -x : x, y, z: 0, visibility: 1 };
   }
   return points;

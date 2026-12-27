@@ -30,6 +30,8 @@ round, and hears the commentary. Positions are sent only while someone is watchi
 A viewer picks who they are from a list, such as "Dadi", so no name is typed. A spoken cheer, at most 5 seconds, goes through our backend to Sarvam to be written
 down, checked for abuse, translated and spoken. We never save the clip. Its words stay in the backend's memory for a while, like any other line, and are never written to a database.
 
+How far you moved in each exercise, in degrees, is kept with your matches in the browser. When Drona notices something, only its fixed name, such as "smaller", is sent, to have the line spoken.
+
 Matches, best runs, settings, diary notes, your workout and your own exercises are kept in the browser. Each time you save a note, its text goes once through our backend to
 Sarvam, which picks the change to offer. If you spoke the note, the words before tidying go with it. We do not save either.
 Deleting a note removes it from your device.

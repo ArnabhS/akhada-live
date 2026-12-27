@@ -22,6 +22,12 @@
   trouble breathing stops everything at once, with no questions. If it does not get better, he tells you to see a doctor.
 - **Drona steps in.** The same mistake twice in a row stops the count, shows the right position and asks for one
   practice rep. Not in a race with a rival, where the bad rep just does not score.
+- **Drona's eye: he ends the set in time.** Each rep is compared with your own first three clean ones. When two in a row are clearly smaller, slower or
+  more uneven, Drona says so and shows the numbers, for example "177°, now 159°". The set ends after a few seconds and still counts as finished. Tap "Carry on", or
+  just keep going, and it continues. Not in races and duels.
+- **One thing he noticed.** After a round, Drona may mention one pattern: the last reps getting smaller, one arm staying lower, knees drifting in, or dropping down
+  fast. He says "it looks like", because a camera is not exact, and says nothing if nothing is clear.
+- **Progress in degrees.** Scores shows how far you moved in each exercise, and how that compares with the last time you did it from the same camera side.
 - **Drona's drill.** After a match, Drona offers one short round for the mistake that needs it most, such as 6 slow squats or a
   20-second wall sit for depth. Say yes and it joins the next match, or "Not today". An open-weight model on Sarvam's Token Factory picks it.
   You see one at the end of the sample match too.

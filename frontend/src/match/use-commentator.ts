@@ -87,7 +87,7 @@ export function useCommentator(language: LanguageCode, exercises: Exercise[], on
         if ("id" in line && !signal.aborted) onSaid?.({ moment, id: line.id });
         return line;
       },
-      !!moment.demo,
+      !!(moment.demo || moment.eye),
     );
   }
 
@@ -99,7 +99,7 @@ export function useCommentator(language: LanguageCode, exercises: Exercise[], on
   /** Says a prepared line by its name, for someone watching. Without a recording, it is simply left out. */
   async function playKey(key: string) {
     const ready = await preparedLine(language, key);
-    if (ready) await present(async () => ready, /^(demo|fix)-/.test(key));
+    if (ready) await present(async () => ready, /^(demo|fix|eye)-/.test(key));
   }
 
   /** Says a cheer if nobody is talking. The pause after a line is the place for it. Returns whether it could. */

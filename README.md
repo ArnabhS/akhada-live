@@ -25,7 +25,7 @@ steps in when your form slips, and someone to beat. It speaks your language, and
 ## Try it in two minutes
 
 1. **No camera needed:** open the [sample match](https://akhada-live.onrender.com/match?sample=1), tap "Start the sample" and turn the
-   sound on. A drawn player does the moves; the counting, umpire, corrections and commentary are the real ones. It takes about 75 seconds.
+   sound on. A drawn player does the moves; the counting, umpire, corrections and commentary are the real ones. It takes about 90 seconds.
 2. **Change the language** during the match, from the row under the commentary.
 3. **Then play yourself:** open the [app](https://akhada-live.onrender.com), tap "Try now" and then "Start match", allow the camera and stand where your
    whole body shows. There is nothing to install and no account.
@@ -37,9 +37,9 @@ The site runs on free hosting. If nobody has used it for a while, the first live
 
 ## What it looks like
 
-| Every rep called live | Drona steps in | Five clean reps in a row | Scorecard |
-| --- | --- | --- | --- |
-| <img src="docs/images/match-hindi.jpg" width="200" alt="Rep 3 of 8 squats with Hindi commentary, form checks and a third umpire verdict"> | <img src="docs/images/drona-steps-in.jpg" width="200" alt="Same mistake twice. Drona shows the right squat over the wrong one"> | <img src="docs/images/combo.jpg" width="200" alt="Jumping jacks with points counting double after five clean reps"> | <img src="docs/images/scorecard.jpg" width="200" alt="Scorecard: 85 percent clean form, 17 clean reps, and a note from Drona"> |
+| Every rep called live | Drona steps in | Drona ends the set in time | Five clean reps in a row | Scorecard |
+| --- | --- | --- | --- | --- |
+| <img src="docs/images/match-hindi.jpg" width="200" alt="Rep 3 of 8 squats with Hindi commentary, form checks and a third umpire verdict"> | <img src="docs/images/drona-steps-in.jpg" width="200" alt="Same mistake twice. Drona shows the right squat over the wrong one"> | <img src="docs/images/dronas-eye.jpg" width="200" alt="Jumping jacks in Tamil: form is slipping, range 177 degrees, now 159, with buttons to carry on or stop at 5"> | <img src="docs/images/combo.jpg" width="200" alt="Jumping jacks with points counting double after five clean reps"> | <img src="docs/images/scorecard.jpg" width="200" alt="Scorecard: 85 percent clean form, 17 clean reps, and a note from Drona"> |
 
 | First page | Today | Race a friend | Ready-made workouts |
 | --- | --- | --- | --- |
@@ -62,6 +62,8 @@ The match screens are from the sample match, so a drawn player stands in for the
   their own language. Only clean reps score.
 - **A coach who stops you.** Make the same mistake twice and Drona pauses the count, shows the right position over yours, and asks for
   one good rep before you go on.
+- **He knows when to stop.** The camera compares each rep with your own first three. If two in a row are clearly smaller, slower or uneven, Drona says so
+  and ends the set, unless you carry on. After a round he tells you one thing he noticed, such as one arm staying lower.
 - **Pain comes first.** Say "my knee hurts" and he stops, asks where and how much, then offers a move that spares it or ends the
   match. Those words are written by hand, never by a model.
 - **Teach it your own exercise.** Say its name and do 2 slow reps. The app learns your range and counts the rest.

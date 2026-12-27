@@ -72,6 +72,13 @@
   tell a circle from lifting the elbows straight up and down.
 - **Exercise names are matched one at a time.** Given a whole list, Sarvam-105B lost its place and gave answers to the wrong names.
   Common names, such as baithak and dand, come from a fixed list.
+- **Plain code decides when form slips; no model does.** The player is compared only with their own first three clean reps. A drop must be 15 degrees or more, or a rep 1.6 times
+  slower, twice in a row. The studies above found the camera to be off by 5 to 11 degrees. These limits are tested with drawn figures, not yet tuned on real people.
+- **Drona's words about it are written by hand** in all 11 languages, because models have named the wrong direction in form tips. The server keeps the same words and
+  accepts only the name of a line, never text.
+- **The set ends by itself after 9 seconds,** as the player may be far from the phone. Two more reps count as "carry on". The target becomes the reps done, so stopping in time is not a loss.
+- **Only arms are compared left with right,** and only from the front. For legs the phone has to guess the distance, which is not exact enough.
+- **Nothing about form is said after pain,** in the match or on Scores.
 - **An open-weight model plans the drill, inside fixed limits.** DeepSeek V4.1 Flash on Sarvam's Token Factory gets the mistakes of the
   last 3 matches as numbers and picks a mistake, an exercise from a short list for it, and a length. Anything else is refused, and a
   plain rule takes over: the most frequent mistake, in its own exercise. In our first 8 tries it answered in 0.5 to 1.9 seconds and always

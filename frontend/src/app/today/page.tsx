@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { Athlete } from "@/components/athlete";
 import { DiaryOffer } from "@/components/diary-offer";
+import { DrillOffer } from "@/components/drill-offer";
 import { useLanguage } from "@/components/language-provider";
 import { Medal } from "@/components/medal";
 import { TopBar } from "@/components/top-bar";
@@ -52,6 +53,9 @@ export default function TodayPage() {
 
       <div className="mt-3 empty:hidden">
         <DiaryOffer note={note} />
+      </div>
+      <div className="mt-3 empty:hidden">
+        <DrillOffer />
       </div>
 
       <div

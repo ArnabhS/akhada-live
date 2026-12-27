@@ -5,6 +5,7 @@ import type { RivalId } from "@/match/rivals";
 import type { Part } from "@/match/changes";
 import type { PainStep } from "@/match/pain";
 import { toAdvice, type Advice } from "@/match/diary";
+import { toDrill, type Drill, type Mistake } from "@/match/drill";
 import type { PaperRow } from "@/match/plan";
 import type { Board, Score } from "@/match/tournament";
 import type { LanguageCode } from "./languages";
@@ -106,6 +107,11 @@ export async function writeDiaryNote(clip: Blob, signal: AbortSignal): Promise<{
 /** The one change Drona would make to the next match. */
 export async function readDiaryNote(note: { text: string; raw?: string }): Promise<Advice | undefined> {
   return toAdvice(await (await call("diary/advice", note)).json());
+}
+
+/** A short round for the mistake that needs it most. */
+export async function askDrill(mistakes: Mistake[]): Promise<Drill | undefined> {
+  return toDrill(await (await call("drill", { mistakes })).json(), mistakes.map(({ check }) => check));
 }
 
 /** Reads a photo of a workout plan. Empty if there is no exercise on it. */

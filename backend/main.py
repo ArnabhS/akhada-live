@@ -18,6 +18,8 @@ from .diary import FORMAT as DIARY_FORMAT
 from .exercise import FORMAT as EXERCISE_FORMAT
 from .exercise import SYSTEM as EXERCISE_SYSTEM
 from .exercise import Named, how_to_count, known_exercise
+from .drill import MODEL as DRILL_MODEL
+from .drill import Mistake, Mistakes, drill_question, plan_drill
 from .drona import FORMAT, Ask, decide, drona_prompt, pain_question, reply_language
 from .duel import Duels, Times
 from .languages import DRONA, LanguageCode, Voice, calling
@@ -261,6 +263,15 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
             raise HTTPException(502, "Drona could not read the note.")
         return change
 
+    def ask_for_drill(mistakes: list[Mistake]):
+        return client.chat(*drill_question(mistakes), model=DRILL_MODEL)
+
+    @app.post("/api/drill")
+    async def drill(played: Mistakes, request: Request) -> dict[str, str | int]:
+        """A short round for the mistake that needs it most. An open-weight model on Token Factory picks it from fixed options."""
+        limits.spend(request)
+        return plan_drill(await in_time(ask_for_drill(played.mistakes)), played.mistakes)
+
     async def read_plan(photo: bytes, request: Request) -> list[dict]:
         rows = read_rows(await client.extract(photo, "image/jpeg", ROWS))
         found = {row.name: known(row.name) for row in rows}
@@ -352,7 +363,7 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
         """Calls each Sarvam product once with a tiny input. A full pass is reused for a while."""
         if time.monotonic() < last_status["until"]:
             return last_status["results"]
-        limits.spend(request, calls=8)
+        limits.spend(request, calls=9)
 
         async def check(product: str, model: str, call) -> tuple[dict, object]:
             started = time.perf_counter()
@@ -391,14 +402,16 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
         async def read_sample() -> str:
             return ", ".join(row.name for row in read_rows(await client.extract(SAMPLE_PLAN.read_bytes(), "image/jpeg", ROWS)))
 
-        chat, voices, translated, decided, read = await asyncio.gather(
+        habit = Mistake(exercise="squats", check="depth", missed=[3, 4], reps=[8, 10])
+        chat, voices, translated, decided, read, opened = await asyncio.gather(
             check("Sarvam-105B", "sarvam-105b", client.chat(*commentary_prompt(sample))),
             voice(),
             check("Mayura", "mayura:v1", client.translate("Start the match", "en-IN", "hi-IN")),
             check("Prism", "sarvam-prism", client.probability(**umpire_question(close_call))),
             check("Document AI", "sarvam-vision-v1", read_sample()),
+            check("Token Factory", DRILL_MODEL, ask_for_drill([habit])),
         )
-        results = [chat[0], *voices, translated[0], decided[0], read[0]]
+        results = [chat[0], *voices, translated[0], decided[0], read[0], opened[0]]
         if all(result["ok"] for result in results):
             last_status.update(until=time.monotonic() + STATUS_KEPT_SECONDS, results=results)
         return results

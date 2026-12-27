@@ -8,6 +8,7 @@ import { AskDrona } from "@/components/ask-drona";
 import { Athlete } from "@/components/athlete";
 import { BREAK_SECONDS, DronaPanel, type Choice } from "@/components/drona-panel";
 import { DiaryOffer } from "@/components/diary-offer";
+import { SampleDrill } from "@/components/drill-offer";
 import { CommentaryCard } from "@/components/commentary-card";
 import { FormPicture } from "@/components/form-picture";
 import { useLanguage } from "@/components/language-provider";
@@ -19,6 +20,7 @@ import { askUmpire } from "@/lib/api";
 import { applyChange, MAX_ROUNDS } from "@/match/changes";
 import { COMBO_AT, tally } from "@/match/combo";
 import { isOpen } from "@/match/diary";
+import { mistakesOf } from "@/match/drill";
 import { nextRounds, topFault, type Match, type Round, type RoundResult } from "@/match/history";
 import { findRival, rivalFinal, rivalNow } from "@/match/rivals";
 import { useCommentator } from "@/match/use-commentator";
@@ -122,6 +124,9 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
   const [fixing, setFixing] = useState<Check | null>(null);
   const [handled, setHandled] = useState<Check[]>([]);
 
+  // Pain came up in this match, so Drona offers no drill after it.
+  const [hurt, setHurt] = useState(false);
+
   const ownRounds = useNextRounds();
   const note = useLatestNote();
   // The player answers Drona's offer before the camera goes on.
@@ -129,7 +134,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
   // `?vs=` names a rival from the ladder. Locked ones are ignored.
   const rival = findRival(useSearchParams().get("vs"), matches);
   // A rival can only be raced on reps, so a plan of nothing but holds gives way to the usual match.
-  const planned = sample ? SAMPLE_ROUNDS : rival && ownRounds.every(({ exercise }) => isTimed(exercise)) ? nextRounds(matches) : ownRounds;
+  const planned: Round[] = sample ? SAMPLE_ROUNDS : rival && ownRounds.every(({ exercise }) => isTimed(exercise)) ? nextRounds(matches) : ownRounds;
   const rounds = plan ?? planned;
   const commentator = useCommentator(language, rounds.map(({ exercise }) => exercise));
   const round = rounds[roundIndex];
@@ -146,6 +151,8 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
   // Nothing to show on the form chips until the umpire has ruled.
   const lastRep = reps.at(-1)?.clean === null ? undefined : reps.at(-1);
   const practiced = practice?.length === 0;
+  // What the demo is about: the mistake to fix, or the one the drill is for.
+  const focus = fixing ?? (round.drill && checksOf(round.exercise).includes(round.drill) ? round.drill : null);
   const { view } = moveOf(round.exercise);
   const outOfView = view === "floor" ? "sideOn" : "stepBack";
   const moving = phase === "together" || phase === "playing";
@@ -218,9 +225,11 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
     setContinueIn(CONTINUE_SECONDS);
     setDemoFor(0);
     setPhase("demo");
-    const { exercise, target } = from[index];
+    const { exercise, target, drill } = from[index];
+    // Before a drill, Drona explains the mistake rather than the whole exercise.
+    const faults = drill && checksOf(exercise).includes(drill) ? [drill] : [];
     void commentator.say(
-      { kind: "start", demo: true, exercise, target, rep: 0, clean: 0, faults: [], combo: 0 },
+      { kind: "start", demo: true, exercise, target, rep: 0, clean: 0, faults, combo: 0 },
       true,
     );
   }
@@ -270,7 +279,8 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
   }
 
   /** Makes the change agreed with Drona. "nothing" goes back to how things were. */
-  function handleChoice(choice: Choice) {
+  function handleChoice(choice: Choice, hurts: boolean) {
+    if (hurts) setHurt(true);
     askingRef.current = false;
     setAsking(false);
     if (choice.action === "nothing") return;
@@ -457,6 +467,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
       planned: rounds.length,
       points,
       bestCombo: best,
+      hurt: hurt || undefined,
       rival: rival ? { id: rival.id, clean: rivalFinal(rival, totalTarget) } : undefined,
     };
   }
@@ -504,6 +515,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
         <PageTitle title={t("sampleOver")} note={t("sampleNotSaved")} />
         <ScoreCard match={match} won={false} />
         <NoteCard title={t("dronaNote")}>{fault ? `${t(fault)}: ${t(`advice_${fault}`)}` : t("noFault")}</NoteCard>
+        <SampleDrill mistakes={mistakesOf([match])} />
         <Link href="/match" data-testid="your-turn" className="press mt-auto flex min-h-16 shrink-0 items-center justify-center rounded-[20px] bg-clay px-4 py-2 text-center text-[1.2rem] leading-tight font-extrabold text-white">
           {t("yourTurn")}
         </Link>
@@ -530,7 +542,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
         <div className="min-w-0 flex-1">
           <h1 className="text-xl leading-tight font-extrabold uppercase wrap-break-word">{nameOf(round.exercise)}</h1>
           <p className="text-[0.82rem] leading-tight text-muted">
-            {t("round", { n: roundIndex + 1, total: rounds.length })}
+            {round.drill ? <span className="font-bold text-clay">{t("drillTitle")}</span> : t("round", { n: roundIndex + 1, total: rounds.length })}
           </p>
         </div>
         <p
@@ -621,17 +633,17 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
             {fixing ? (
               <p className="text-[1.2rem] leading-tight font-extrabold text-clay">{t("dronaStepsIn")}</p>
             ) : (
-              <p className="text-[0.82rem] font-extrabold text-clay uppercase">{t("watchFirst")}</p>
+              <p className="text-[0.82rem] font-extrabold text-clay uppercase">{t(round.drill ? "drillTitle" : "watchFirst")}</p>
             )}
             {!fixing && <PhoneTip exercise={round.exercise} />}
-            {fixing ? (
-              <FormPicture check={fixing} exercise={round.exercise} className="min-h-24 w-full flex-1" />
+            {focus ? (
+              <FormPicture check={focus} exercise={round.exercise} className="min-h-24 w-full flex-1" />
             ) : (
               <Athlete exercise={round.exercise} className="min-h-24 w-full flex-1" />
             )}
             {timed && <p className="leading-snug font-bold">{t("timerNote")}</p>}
             <ul className={`flex justify-center leading-snug font-bold empty:hidden ${view === "floor" ? "flex-wrap gap-x-4" : "flex-col gap-0.5"}`}>
-              {(fixing ? [fixing] : checksOf(round.exercise)).map((check) => (
+              {(focus ? [focus] : checksOf(round.exercise)).map((check) => (
                 // The phone tip already takes the room for whole sentences.
                 <li key={check}>{t(view === "floor" && !fixing ? check : `advice_${check}`)}</li>
               ))}

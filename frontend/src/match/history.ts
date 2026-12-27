@@ -2,15 +2,16 @@ import { isExercise, type Check, type Exercise } from "../tracking/exercises.ts"
 import { REP_POINTS } from "./combo.ts";
 import type { RivalId } from "./rivals.ts";
 
-/** `target` is in seconds for an exercise that runs on a timer. */
-export type Round = { exercise: Exercise; target: number };
+/** `target` is in seconds for an exercise that runs on a timer. `drill` is the mistake Drona's drill works on. */
+export type Round = { exercise: Exercise; target: number; drill?: Check };
 /** `held` is how many seconds of a timed round were done. Those have no reps and earn no points. */
 export type RoundResult = Round & { reps: number; clean: number; faults: Partial<Record<Check, number>>; held?: number };
 /**
  * `at` is when the match ended, as an ISO time. `planned` is how many rounds it had.
+ * `hurt` means the player spoke of pain, so no drill follows it.
  * Older matches have no points, and no `planned`: they all had three rounds.
  */
-export type Match = { at: string; rounds: RoundResult[]; planned?: number; points?: number; bestCombo?: number; rival?: { id: RivalId; clean: number } };
+export type Match = { at: string; rounds: RoundResult[]; planned?: number; points?: number; bestCombo?: number; rival?: { id: RivalId; clean: number }; hurt?: boolean };
 
 // Points and the ladder are worked out from these, so keep plenty.
 export const MAX_KEPT = 1000;
@@ -66,7 +67,7 @@ export function nextRounds(matches: Match[]): Round[] {
   return FIRST_TARGETS.map(({ exercise, target }) => {
     const last = matches
       .flatMap((match) => match.rounds)
-      .find((round) => round.exercise === exercise && round.reps > 0);
+      .find((round) => round.exercise === exercise && round.reps > 0 && !round.drill);
     if (!last) return { exercise, target };
     const strong = last.reps >= last.target && last.clean / last.reps >= 0.8;
     return { exercise, target: Math.min(HARDEST, last.target + (strong ? 2 : 0)) };

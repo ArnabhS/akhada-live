@@ -1,11 +1,15 @@
 import { isExercise, type Check, type Exercise } from "../tracking/exercises.ts";
+import type { Measured, Pattern } from "../tracking/eye.ts";
 import { REP_POINTS } from "./combo.ts";
 import type { RivalId } from "./rivals.ts";
 
 /** `target` is in seconds for an exercise that runs on a timer. `drill` is the mistake Drona's drill works on. */
 export type Round = { exercise: Exercise; target: number; drill?: Check };
-/** `held` is how many seconds of a timed round were done. Those have no reps and earn no points. */
-export type RoundResult = Round & { reps: number; clean: number; faults: Partial<Record<Check, number>>; held?: number };
+/**
+ * `held` is how many seconds of a timed round were done. Those have no reps and earn no points.
+ * `measured` and `noticed` are what Drona saw. Older matches do not have them.
+ */
+export type RoundResult = Round & { reps: number; clean: number; faults: Partial<Record<Check, number>>; held?: number; measured?: Measured; noticed?: Pattern };
 /**
  * `at` is when the match ended, as an ISO time. `planned` is how many rounds it had.
  * `hurt` means the player spoke of pain, so no drill follows it.

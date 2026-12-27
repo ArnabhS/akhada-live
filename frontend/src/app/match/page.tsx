@@ -12,6 +12,7 @@ import { LetWatch } from "@/components/let-watch";
 import { DiaryOffer } from "@/components/diary-offer";
 import { SampleDrill } from "@/components/drill-offer";
 import { CommentaryCard } from "@/components/commentary-card";
+import { EyeCard } from "@/components/eye-card";
 import { FormPicture } from "@/components/form-picture";
 import { useLanguage } from "@/components/language-provider";
 import { LanguageRow } from "@/components/language-picker";
@@ -36,20 +37,26 @@ import { saveMatch, useMatches } from "@/match/use-matches";
 import { sendScores } from "@/match/use-tournament";
 import { useExerciseName } from "@/components/use-exercise-name";
 import type { BuiltIn, Check, Exercise } from "@/tracking/exercises";
+import { measured, noticed, slipping, type Seen, type Slip } from "@/tracking/eye";
 import { isTimed, moveOf } from "@/tracking/moves";
 import type { Rep } from "@/tracking/rep-counter";
-import { SAMPLE_ROUNDS, samplePeak } from "@/tracking/sample";
+import { SAMPLE_ROUNDS, samplePeak, sampleRest } from "@/tracking/sample";
 import { useCamera } from "@/tracking/use-camera";
 import { loadTracker, useTracker } from "@/tracking/use-tracker";
 
 const REST_SECONDS = 15;
 const SAMPLE_REST_SECONDS = 4;
+// Long enough to hear what Drona noticed.
+const SAMPLE_NOTICED_SECONDS = 8;
 // The demo lasts until the commentator has explained the move, within these limits.
 const DEMO_SECONDS = { least: 6, most: 18 };
 // After a correct practice rep the round starts by itself, as the player may be far from the phone.
 const CONTINUE_SECONDS = 5;
 // A spoken cheer that has waited this long is old news.
 const CHEER_WAITS_MS = 15_000;
+// How long the player has to carry on before Drona ends the set, and the reps that mean they are.
+const SLIP_SECONDS = 9;
+const SLIP_REPS = 2;
 // Time to get into position before a hold is timed.
 const GET_READY_SECONDS = 5;
 
@@ -59,7 +66,9 @@ const GET_READY_SECONDS = 5;
  */
 type Phase = "ready" | "loading" | "demo" | "together" | "playing" | "rest" | "done";
 /** `clean` is null while the umpire is deciding. */
-type ScoredRep = { clean: boolean | null; faults: Check[] };
+type ScoredRep = Seen & { faults: Check[] };
+/** Drona thinks the set should end here. It ends by itself unless the player goes on. `rep` is when he said so. */
+type Slipped = { why: Slip; from: number; to: number; rep: number; left: number };
 type Ruling = { rep: number } & (
   | { state: "checking" | "failed" }
   | { state: "decided"; clean: boolean; percent: number }
@@ -75,11 +84,17 @@ const checksOf = (exercise: Exercise): readonly Check[] => {
   return move.timed ? [] : move.checks;
 };
 
+/** What Drona saw in a round the camera counted. */
+const seenIn = (exercise: Exercise, reps: Seen[]) => {
+  const move = moveOf(exercise);
+  return move.timed ? {} : { noticed: noticed(move, reps) ?? undefined, measured: measured(move, reps) ?? undefined };
+};
+
 function toResult(round: Round, reps: ScoredRep[], held: number): RoundResult {
   if (isTimed(round.exercise)) return { ...round, reps: 0, clean: 0, faults: {}, held };
   const faults: RoundResult["faults"] = {};
   for (const check of reps.flatMap((rep) => rep.faults)) faults[check] = (faults[check] ?? 0) + 1;
-  return { ...round, reps: reps.length, clean: cleanCount(reps), faults };
+  return { ...round, reps: reps.length, clean: cleanCount(reps), faults, ...seenIn(round.exercise, reps) };
 }
 
 export default function MatchPage() {
@@ -132,6 +147,10 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
   const [fixing, setFixing] = useState<Check | null>(null);
   const [handled, setHandled] = useState<Check[]>([]);
 
+  // Drona offers to end a set at most once a round.
+  const [slip, setSlip] = useState<Slipped | null>(null);
+  const [slipped, setSlipped] = useState(false);
+
   // Pain came up in this match, so Drona offers no drill after it.
   const [hurt, setHurt] = useState(false);
 
@@ -177,7 +196,9 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
     onRep: handleRep,
     onBody: show.pose,
     // In practice the sample player always gets it right.
-    samplePeak: sample ? () => samplePeak(round.exercise as BuiltIn, phase === "playing" ? reps.length : Infinity) : undefined,
+    samplePeak: sample
+      ? () => (slip ? sampleRest(round.exercise as BuiltIn) : samplePeak(round.exercise as BuiltIn, phase === "playing" ? reps.length : Infinity))
+      : undefined,
   });
   const cameraLost = camera === "denied" || camera === "unavailable";
   const problem = timed && plan
@@ -240,6 +261,8 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
     setMidway(false);
     setFixing(null);
     setHandled([]);
+    setSlip(null);
+    setSlipped(false);
     // Another set of the same exercise needs no second demo.
     if (!demoOn || from[index - 1]?.exercise === from[index].exercise) return startCounting(index, from);
     setPaused(false);
@@ -307,6 +330,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
     setAsking(false);
     if (choice.action === "nothing") return;
     if (choice.action === "end") return finishEarly();
+    setSlip(null);
     setPaused(choice.action === "pause");
     if (choice.action === "pause" || choice.action === "resume") return;
     if (choice.action === "rest") {
@@ -340,17 +364,21 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
     void commentator.say({ kind: "start", demo: true, exercise, target, rep: 0, clean: 0, faults, combo: 0 });
   }
 
-  function handleRep({ faults, closeCall }: Rep) {
+  function handleRep({ faults, closeCall, ...trace }: Rep) {
     if (phase === "together") return handlePractice(faults);
     if (reps.length >= round.target) return;
     const index = roundIndex;
     const { exercise, target } = round;
     const rep = reps.length + 1;
-    const next = [...reps, { clean: closeCall ? null : faults.length === 0, faults }];
+    const next = [...reps, { ...trace, clean: closeCall ? null : faults.length === 0, faults }];
     setScored(scored.map((list, i) => (i === index ? next : list)));
 
     const isRoundOver = rep >= target;
     const isLast = isRoundOver && index === rounds.length - 1;
+    // The last round's shows on the scorecard, as the match is being closed then.
+    const pattern = isRoundOver && !isLast && !hurt && !rival ? seenIn(exercise, next).noticed : undefined;
+    // Two more reps are an answer too: the player is carrying on.
+    if (slip && rep >= slip.rep + SLIP_REPS) setSlip(null);
 
     const announce = (clean: boolean, found: Check[]) => {
       if (stoppedRef.current || askingRef.current) return;
@@ -367,6 +395,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
           faults: isRoundOver ? [] : found,
           combo: clean || isRoundOver ? run : tally(before).run,
           rival: race(cleanCount(before) + (clean ? 1 : 0), isLast),
+          eye: pattern,
         },
         // Reaching double points is worth interrupting for.
         isRoundOver || run === COMBO_AT,
@@ -380,7 +409,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
         const found = clean ? [] : [closeCall.check];
         setScored((all) =>
           all.map((list, i) =>
-            i === index ? list.map((item, j) => (j === rep - 1 ? { clean, faults: found } : item)) : list,
+            i === index ? list.map((item, j) => (j === rep - 1 ? { ...item, clean, faults: found } : item)) : list,
           ),
         );
         setRuling(result);
@@ -394,15 +423,34 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
       const repeated = faults.find((check) => lastRep?.faults.includes(check) && !handled.includes(check));
       // Never in a race: there the bad rep just does not score.
       if (repeated && !rival && !isRoundOver) return stepIn(repeated);
+      const move = moveOf(exercise);
+      const worse = !rival && !hurt && !slipped && target - rep >= SLIP_REPS && !move.timed && slipping(move, next);
+      if (worse) {
+        setSlip({ ...worse, rep, left: SLIP_SECONDS });
+        setSlipped(true);
+        return void commentator.say({ kind: "rep", exercise, target, rep, clean: cleanCount(next), faults: [], combo: 0, eye: worse.why }, true);
+      }
       announce(faults.length === 0, faults);
     }
 
-    if (isRoundOver) endRound();
+    if (isRoundOver) endRound(pattern && SAMPLE_NOTICED_SECONDS);
   }
 
-  function endRound() {
+  /** Ends the set where it is. The target becomes what was done, so stopping in time is no loss. */
+  function stopSet() {
+    setSlip(null);
+    const isLast = roundIndex === rounds.length - 1;
+    const rep = reps.length;
+    setPlan(rounds.map((item, i) => (i === roundIndex ? { ...item, target: rep } : item)));
+    const clean = cleanCount(isLast ? scored.flat() : reps);
+    void commentator.say({ kind: isLast ? "matchOver" : "roundOver", exercise: round.exercise, target: rep, rep, clean, faults: [], combo: 0 }, true);
+    endRound();
+  }
+
+  function endRound(sampleRestSeconds = SAMPLE_REST_SECONDS) {
+    setSlip(null);
     if (roundIndex === rounds.length - 1) return setPhase("done");
-    setRestLeft(sample ? SAMPLE_REST_SECONDS : REST_SECONDS);
+    setRestLeft(sample ? sampleRestSeconds : REST_SECONDS);
     setPhase("rest");
   }
 
@@ -426,6 +474,8 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
     if (phase === "playing") {
       if (timed) holdOn();
       if (!timed || held[roundIndex] >= 0) setSeconds((value) => value + 1);
+      if (slip && slip.left > 1) setSlip({ ...slip, left: slip.left - 1 });
+      else if (slip) stopSet();
       return;
     }
     if (phase === "demo") {
@@ -571,6 +621,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
         <PageTitle title={t("sampleOver")} note={t("sampleNotSaved")} />
         <ScoreCard match={match} won={false} />
         <NoteCard title={t("dronaNote")}>{fault ? `${t(fault)}: ${t(`advice_${fault}`)}` : t("noFault")}</NoteCard>
+        <EyeCard matches={[match]} />
         <SampleDrill mistakes={mistakesOf([match])} />
         <Link href="/match" data-testid="your-turn" className="press mt-auto flex min-h-16 shrink-0 items-center justify-center rounded-[20px] bg-clay px-4 py-2 text-center text-[1.2rem] leading-tight font-extrabold text-white">
           {t("yourTurn")}
@@ -776,7 +827,10 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
                 {t(outOfView)}
               </p>
             )}
-            <div className="absolute inset-x-2.5 bottom-2.5 flex flex-col items-center gap-2">
+            {slip && (
+              <SlipCard slip={slip} reps={reps.length} onStop={stopSet} onGoOn={() => setSlip(null)} />
+            )}
+            <div className={`absolute inset-x-2.5 bottom-2.5 flex-col items-center gap-2 ${slip ? "hidden" : "flex"}`}>
               {ruling && (
                 <p role="status" className="rounded-2xl bg-white px-3.5 py-2 text-center text-[0.95rem] leading-snug">
                   <span className="font-extrabold text-clay">{t("thirdUmpire")}: </span>
@@ -921,6 +975,28 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
           onChoose={handleChoice}
         />
       )}
+    </div>
+  );
+}
+
+/** Drona's offer to end the set, with the two numbers it is based on. */
+function SlipCard({ slip, reps, onStop, onGoOn }: { slip: Slipped; reps: number; onStop: () => void; onGoOn: () => void }) {
+  const { t } = useLanguage();
+  const number = (value: number) => (slip.why === "slower" ? t("eyeSeconds", { n: (value / 1000).toFixed(1) }) : `${Math.round(value)}°`);
+  return (
+    <div role="status" data-testid="slip" className="absolute inset-x-2.5 bottom-2.5 rounded-[22px] bg-white p-3 text-center leading-tight">
+      <p className="text-[1.25rem] font-extrabold text-clay">{t("slipTitle")}</p>
+      <p className="mt-1 font-bold">
+        {t(`slip_${slip.why}`)}: <span className="whitespace-nowrap tabular-nums">{t("slipFromTo", { from: number(slip.from), to: number(slip.to) })}</span>
+      </p>
+      <div className="mt-2.5 flex gap-2">
+        <button type="button" onClick={onGoOn} className="press min-h-13 min-w-0 flex-1 rounded-[16px] border border-line bg-sand px-2 font-bold">
+          {t("carryOn")}
+        </button>
+        <button type="button" onClick={onStop} data-testid="stop-set" className="press min-h-13 min-w-0 flex-1 rounded-[16px] bg-green px-2 font-extrabold text-white">
+          {t("slipStop", { n: reps })} ({slip.left})
+        </button>
+      </div>
     </div>
   );
 }

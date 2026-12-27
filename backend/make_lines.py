@@ -22,6 +22,7 @@ from difflib import SequenceMatcher
 from pathlib import Path
 
 from .coach import ELBOW_STEMS, EXERCISES, FAULTS, HOW_TO, Moment, commentary_prompt, style
+from .eye import EYE
 from .languages import DRONA, LANGUAGES, calling, written_in
 from .sarvam import Sarvam, SarvamError
 
@@ -84,6 +85,7 @@ def wanted() -> dict[str, int]:
         **{f"demo-{exercise}": 1 for exercise in (*EXERCISES, "own")},
         **{f"fix-{check}": 1 for check in FAULTS},
         **{f"fault-{check}": 2 if check in COMMON else 1 for check in FAULTS},
+        **{f"eye-{line}": 1 for line in EYE["en-IN"]},
         **{key: count for key, (count, _) in MOMENTS.items()},
     }
 
@@ -97,6 +99,8 @@ def tips(language: str, screens: Path) -> dict[str, str]:
 
 def composed(key: str, count: int, language: str, advice: dict[str, str]) -> list[str]:
     kind, _, check = key.partition("-")
+    if kind == "eye":
+        return [EYE[language][check]]
     first, second, again = OPENERS[language]
     return [f"{advice[check]} {again}"] if kind == "fix" else [f"{opener} {advice[check]}" for opener in (first, second)[:count]]
 
@@ -184,7 +188,7 @@ async def main(out: Path, raw: Path, screens: Path) -> None:
             print("MISSING", language, key, len(kept), "of", count, flush=True)
 
     async def say(key: str, language: str, line: dict) -> None:
-        voice = DRONA if key.startswith(("demo", "fix")) else calling(language, key in LOUD)
+        voice = DRONA if key.startswith(("demo", "fix", "eye")) else calling(language, key in LOUD)
         name = f"{key}-{hashlib.sha256(f'{line["text"]}{voice}'.encode()).hexdigest()[:8]}"
         line["file"] = f"{name}.m4a"
         clip = raw / language / f"{name}.wav"
@@ -218,7 +222,7 @@ async def main(out: Path, raw: Path, screens: Path) -> None:
         for key, lines in bank.items():
             bank[key] = [line for line in lines if not problem(key, language, line["text"])]
         for key, count in wanted().items():
-            if key.startswith(("fix", "fault")):
+            if key.startswith(("fix", "fault", "eye")):
                 bank[key] = [{"text": text} for text in composed(key, count, language, advice)]
         await asyncio.gather(*(write(key, count, language, bank) for key, count in wanted().items()))
         save = lambda: path.write_text(json.dumps(bank, ensure_ascii=False, indent=1) + "\n")

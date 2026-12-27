@@ -95,6 +95,7 @@ export function useTracker({
         if (now >= from) peak ??= nextPeak();
         const body = sampleBody(exercise as BuiltIn, sampleEffort(exercise as BuiltIn, peak ?? 0, Math.max(0, now - from) / 1000));
         if (canvas.current) drawBody(canvas.current, SAMPLE_PICTURE, toPicture(exercise as BuiltIn, body), exercise, (side) => mainAngle(exercise, body, side), true);
+        reportBody(body);
         const rep = counter.update(body, visibleSides(exercise, body)!, now);
         if (rep) reportRep(rep);
       };

@@ -22,9 +22,9 @@ def sent(monkeypatch):
     return []
 
 
-def make_client(sent, heard="शाबाश", rude=0.1):
+def make_client(sent, heard="शाबाश", rude=0.1, written="What a match!"):
     replies = {
-        "/v2/chat/completions": {"choices": [{"message": {"content": "What a match!"}}]},
+        "/v2/chat/completions": {"choices": [{"message": {"content": written}}]},
         "/speech-to-text": {"transcript": heard, "language_code": "hi-IN", "language_probability": 0.99},
         "/translate": {"translated_text": "சபாஷ்"},
         "/v2/systemone": {"answers": {"answer": {"noul": rude}}},
@@ -130,6 +130,22 @@ def test_abuse_and_contact_details_are_not_passed_on(sent, heard, rude):
         fan.send_json({"do": "cheer", "tap": "clap"})
         assert get(player, "cheer") == {"who": "grandmother", "tap": "clap"}
         assert client.post("/api/cheer", content=b"clip", headers=headers).json() == {"detail": "wait"}
+
+
+@pytest.mark.parametrize(
+    "written, said",
+    [
+        ("சபாஷ் கண்ணா!", "சபாஷ் கண்ணா!"),
+        ("Here is the translation", "சபாஷ்"),  # not in Tamil, so Mayura does it
+        ("சபாஷ் www.example.com", "சபாஷ்"),
+        ("சபாஷ் " * 30, "சபாஷ்"),
+    ],
+)
+def test_a_cheer_is_put_into_the_players_language(sent, written, said):
+    with make_client(sent, written=written) as client, client.websocket_connect("/api/duel") as player, client.websocket_connect("/api/duel") as fan:
+        code = show(player)["watch"]
+        client.post("/api/cheer", content=b"clip", headers={**CLIP, "x-room": code, "x-fan": watch(fan, code)})
+        assert get(player, "cheer")["text"] == said
 
 
 def test_silence_is_not_counted(sent):

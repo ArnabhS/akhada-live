@@ -3,9 +3,9 @@
 [Back to the README](../README.md)
 
 Camera video is handled on the device and is never uploaded or saved. About your movement, the backend
-receives only numbers and fixed names, such as "squats, rep 7, knees". A live duel also sends joint positions, as described below.
+receives only numbers and fixed names, such as "squats, rep 7, knees". A live duel, and a match you let friends watch, also send joint positions, as described below.
 
-The microphone is on only while Drona listens, for at most 10 seconds, or while you record a diary note, for at most 30, or the name of an exercise, for at most 6. The clip goes through our backend to Sarvam, which turns it
+The microphone is on only while Drona listens, for at most 10 seconds, or while you record a diary note, for at most 30, or the name of an exercise, for at most 6. A friend who watches uses their own microphone, for at most 5. The clip goes through our backend to Sarvam, which turns it
 into text. We never save the clip. The text stays in the backend's memory for a while, so a follow-up question makes sense, and is
 never written to a database.
 
@@ -24,6 +24,11 @@ In a live duel, your phone sends the exercise, each rep's number, and whether it
 12 joints and your head are, about 12 times a second, in whole centimetres from the middle of your hips. Video is never sent, and
 nothing about your face or room. Our backend passes the positions on and does not keep them. Your friend sees a drawn figure, your
 clean reps and a ready-made name. Rooms are kept in the backend's memory only, and are gone soon after the duel.
+
+"Let friends watch" is off until you turn it on for a match. Then anyone who has the link sees the same drawn figure, the exercise, your reps, run and
+round, and hears the commentary. Positions are sent only while someone is watching. They never see video, what you say to Drona, or his answers. "Stop" ends it at once.
+A viewer picks who they are from a list, such as "Dadi", so no name is typed. A spoken cheer, at most 5 seconds, goes through our backend to Sarvam to be written
+down, checked for abuse, translated and spoken. We never save the clip. Its words stay in the backend's memory for a while, like any other line, and are never written to a database.
 
 Matches, best runs, settings, diary notes, your workout and your own exercises are kept in the browser. Each time you save a note, its text goes once through our backend to
 Sarvam, which picks the change to offer. If you spoke the note, the words before tidying go with it. We do not save either.

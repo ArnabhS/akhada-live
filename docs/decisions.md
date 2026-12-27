@@ -39,6 +39,14 @@
 - **In a duel you see your friend as a figure, not on video.** Video would show a face and a room to anyone with the link. Joint
   positions are about 120 bytes each, and look smooth because the figure is drawn 0.15 seconds late, moving from one position to the next. A late position is
   dropped, never queued, so reps always go first. The two apps agree first that both can do this, so an older one is not disturbed.
+- **Viewers pick who they are, and type nothing.** "Dadi" or "Coach" from a list needs no check, reads well aloud and keeps names private.
+- **The watch link is not the player's own key.** Someone who has the link can watch and cheer, but cannot play or stop the match.
+- **Sarvam-105B translates cheers, with Mayura as the backup.** In three short tests Mayura turned "Shabash beta, one more!" into "OK, you can do one more thing".
+  Sarvam-105B kept the meaning and was faster. If neither works, the cheer is said as it was spoken.
+- **Spoken cheers are limited:** 3 for each viewer, 6 in a match and one every 10 seconds, because each uses several Sarvam calls. Taps are free. If the commentator or Drona
+  is busy for 15 seconds, a cheer is only shown.
+- **Viewers hear the recorded lines in their own language,** at no cost. Special lines are written once for each language in use, for at most 3 languages.
+- **Watching a duel is not built.** Both players would have to agree to it.
 - **Push-ups are shown one above the other,** because a lying body does not fit in half the width of a phone.
 - **A ghost race runs on the phone.** Only the facts for the commentary are sent. Your best run in a live duel becomes your
   ghost too.

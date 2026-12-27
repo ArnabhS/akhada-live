@@ -23,7 +23,7 @@ from .drill import MODEL as DRILL_MODEL
 from .drill import Mistake, Mistakes, drill_question, plan_drill
 from .drona import FORMAT, Ask, decide, drona_prompt, pain_question, reply_language
 from .duel import Duels, Times
-from .languages import DRONA, LANGUAGES, LanguageCode, Voice, assumes_gender, calling
+from .languages import DRONA, LANGUAGES, LanguageCode, Voice, assumes_gender, calling, written_in
 from .limits import Limits
 from .names import BLOCKED, RUDE, BadName, Names, skeleton
 from .sarvam import Sarvam, SarvamError
@@ -31,7 +31,7 @@ from .pain import Sore
 from .plan import FORMAT as PLAN_FORMAT
 from .plan import MAX_ASKED, ROWS, known, matched, read_rows
 from .plan import SYSTEM as PLAN_SYSTEM
-from .stadium import CONTACT, cheer_question, name_of_fan
+from .stadium import CONTACT, cheer_prompt, cheer_question, may_be_said, name_of_fan
 from .tournament import Join, Player, Refused, Score, Tournament, Viewer
 
 MAX_KEPT_LINES = 500
@@ -236,6 +236,14 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
         text = words.strip()[:300]
         return {"id": keep(heard, (text, spoken)) if text else "", "text": text}
 
+    async def cheer_in(language: str, text: str, source: str) -> str:
+        """The cheer in the player's language. Mayura is the backup, and then the words as they were said."""
+        said = await in_time(client.chat(*cheer_prompt(text, language)))
+        if said and written_in(said, language) and may_be_said(said, text):
+            return said
+        said = await in_time(client.translate(text, source, language))
+        return said if said and may_be_said(said, text) else text
+
     @app.post("/api/cheer")
     async def cheer(request: Request) -> dict[str, str]:
         """A spoken cheer from someone watching. The clip is passed on and never stored."""
@@ -262,7 +270,7 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
         source = spoken if spoken in LANGUAGES else viewer.language
 
         async def put(language: str) -> dict:
-            said = text if language == source else await in_time(client.translate(text, source, language)) or text
+            said = text if language == source else await cheer_in(language, text, source)
             line = f"{name_of_fan(viewer.who, language)}: {said}"[:400]
             return {"text": said, "id": keep(lines, (line, language, calling(language)))}
 

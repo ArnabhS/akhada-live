@@ -192,42 +192,17 @@ A board of real players at `/tournament`, alongside the bot rival ladder. Code: 
 - Cheating: the backend rejects impossible points, matches sent too fast, repeats and more than 40 matches a day. Call it a casual board.
 - Any new kind of stored data must be added to `docs/privacy.md`, and to the short Privacy section of the README if it matters to players.
 
-## Stadium: friends watch and cheer (to do, not built)
+## Stadium: friends watch and cheer (built, except watching a duel)
 
-A crowd for a workout. Friends and family open a watch link, see the player as a moving figure, hear the match in their own language, and cheer by voice. This is the main thing that sets the app apart, so build it before Drona's eye.
+Code: `backend/stadium.py` (the crowd, a part of the rooms in `duel.py`), `/api/cheer` in `backend/main.py`, `frontend/src/match/use-show.ts` (player), `use-watch.ts` (viewer), `stadium.ts`, `room-socket.ts` (the connection, shared with duels), `frontend/src/components/let-watch.tsx`, `cheers.tsx`, `frontend/src/app/watch/`.
 
-**What it does**
-- The player turns it on before a match or a duel ("Let friends watch"). Off by default. It makes a watch link to share, with a clear "Watching: 3" and a stop button on the player's screen.
-- `/watch/[room]`: no account. The viewer picks a language, sees a drawn figure (two in a duel), the clean reps, the combo and the clock, and hears the commentary in that language.
-- **Cheer:** hold to talk, up to 5 seconds. Saaras writes it down, Prism checks it for abuse, Mayura (or Sarvam-105B) puts it in the player's language, and Bulbul says it in the commentator's voice, for example "Dadi says: shabash!". Tap buttons (clap, "One more!", "Shabash!") work without a microphone and make no Sarvam calls.
-- The player hears at most one cheer every 10 seconds, between reps, never over Drona or a pain question. The rest show as text.
-
-**How to build it**
-- Extend the duel room (`backend/duel.py`, `/api/duel`): viewers are a new kind of seat that can only watch and cheer. Do not write a second room system. At most 20 viewers a room.
-- Send joint positions, not video: about 12 points, rounded, 10 times a second, and only while someone is watching. Built for duels: reuse `Pose`, `PoseTrack`, `drawFigure` and `_pass_on` in `duel.py`. Reuse the figure drawing in `frontend/src/tracking/draw.ts` and `frontend/src/components/posed-figure.tsx`. The sample figure (`sample.ts`) can stand in for the player when testing.
-- Raise `MAX_MESSAGE` only for the player's position messages. Rate-limit cheers for each viewer and each room.
-- Viewers hear prepared lines from `frontend/public/lines/` in their language; a live line is made once for each language in use, not once for each viewer.
-- A viewer types a short name, checked by Prism like tournament names. Nothing is stored: positions, cheers and audio are gone when the match ends.
-- **Privacy:** only duels send body positions so far. This shows them to more people, so say so on the "Let friends watch" screen and update `docs/privacy.md` and the README before it ships. Never send the camera picture.
-
-**What we found out (27 December 2026)**
-- We searched the READMEs of 215 public hackathon entries by keyword. None seems to describe friends watching a workout live and cheering, so steps 1 to 4 matter most.
-- A voice cheer costs about ₹0.22: Saaras for 5 seconds ₹0.04, Mayura ₹0.08, Bulbul ₹0.10, Prism almost nothing. One every 10 seconds would be about ₹4 for a 3-minute match, so speak at most 6 in a match and take at most 3 from each viewer. After that, offer only tap cheers.
-- Tap cheers can also be spoken for free in a match: record "One more!" and "Shabash!" once in each language with `backend/make_lines.py` (about ₹1 in all).
-- For a prepared line, send viewers its key (`clean`, `half`, `fault-depth`), not its text. Each viewer's browser plays that line in its own language from `frontend/public/lines/`, with no Sarvam call. The text of a line differs between languages, so pick any variant.
-- A solo match has no room today: its commentary comes from `/api/commentary`, not the duel socket. It needs a room with one player and no race clock. `Room` and `_changed` in `duel.py` assume two players.
-- `MAX_MESSAGE` is 500 characters. Twelve points with whole-number x and y from 0 to 999 fit in about 100, so it may not need raising.
-- Rooms are in memory on one free Render service: a deploy or restart ends them. Viewers must reconnect by themselves, as duels do.
-- Voice cheers need `/api/hear`'s limits, not a new open route, or a shared link could spend the credits.
-
-**Build order** (each step works on its own)
-1. Watch link with a live figure, reps and clock.
-2. Commentary in each viewer's language.
-3. Tap cheers.
-4. Voice cheers.
-5. Watching a duel.
-
-**Done when** two phones in different languages can watch one match, a spoken cheer reaches the player in their language in about 4 seconds, and losing a viewer never disturbs the match.
+- The player turns on "Let friends watch" before a match, also in the sample match. Off by default. The link is `/watch?room=…`, because the frontend is plain files. Its code can only watch and cheer.
+- A viewer picks a language and who they are from a list ("Dadi", "Coach"). Nobody types a name. The words in `NAMES` in `stadium.py` and `who_…` in the language files must match.
+- Viewers get joint positions, the state of the match and the key of each prepared line, which their browser plays in their own language. Live lines are written once for each language, for at most 3 languages.
+- Drona's answers and anything about pain are never sent to viewers. Only lines from `say()` in `use-commentator.ts` are.
+- **Tap cheers** are free. **Voice cheers** (about ₹0.20 each): Saaras, a word list and Prism, Sarvam-105B to translate (Mayura as the backup), then Bulbul. 3 for each viewer, 6 in a match, one every 10 seconds. The player hears one only when nobody else is talking.
+- **Never send the camera picture.** Any change to what viewers see must be added to `docs/privacy.md`.
+- **To do, only when the user asks:** watching a duel, where both players must agree; and recording the tap cheers with `backend/make_lines.py` (about ₹1, ask first).
 
 ## Drona's eye: a trainer's view of every rep (to do, not built)
 
@@ -282,7 +257,7 @@ Check what already exists before starting an item.
 2. Commentary engine with the cached phrase bank and live lines; Drona coach interventions; voice talk-back.
 3. (Built: dynamic exercises, ready-made workouts, sample mode and the workout diary.)
 4. (Built: live two-player rooms, ghost mode and the tournament.)
-5. (Built: Drona's drill.) **Next:** Stadium (friends watch and cheer), then Drona's eye. Each has its own section above.
+5. (Built: Drona's drill and Stadium.) **Next:** Drona's eye. It has its own section above.
 6. Third umpire with Prism; streaks and records; polish; demo video; README update; product feedback notes for Sarvam.
 
 ## How the project is judged
@@ -298,7 +273,7 @@ From the [hackathon page](https://www.sarvam.ai/year-end-hackathon), 27 December
 - Commit small and often with clear messages. The leaderboard rewards commits on every day of the hackathon, so make at least one meaningful commit each day the user works.
 - Never commit secrets. Check `git status` before each commit.
 - Keep `README.md` current whenever a Sarvam product or a language is added. Keep it short: pictures, video and how to try it first. Full detail goes in `docs/` (`features.md`, `decisions.md`, `privacy.md`, `backend.md`).
-- Privacy: camera video is processed on the device and is never uploaded or stored. Only short text summaries, the user's voice clips and, in a duel, joint positions go to the server. Say this in the interface next to the camera.
+- Privacy: camera video is processed on the device and is never uploaded or stored. Only short text summaries, the user's voice clips and, in a duel or when friends watch, joint positions go to the server. Say this in the interface next to the camera.
 - No personal data: no accounts and no real names in Phase 1.
 - Safety: if the user reports pain, dizziness or injury, stop the exercise, suggest rest, and suggest seeing a doctor if it continues. Do not give medical advice or diagnose.
 - Commentary can tease but must not insult the user's body, weight or appearance.

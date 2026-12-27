@@ -147,6 +147,7 @@ wake. The first commentary line after a sleep can be late.
 ## Privacy
 
 - Camera video is handled on the device. It is never uploaded or saved.
+- In a live duel, joint positions go to your friend so they can see you move as a drawn figure. They are never saved.
 - Voice clips and plan photos go through our backend to Sarvam. We never save them. Sarvam keeps plan photos for about 8 days.
 - Matches, notes and your own exercises stay in your browser.
 - The tournament is optional. It stores a nickname and scores, and leaving deletes them.

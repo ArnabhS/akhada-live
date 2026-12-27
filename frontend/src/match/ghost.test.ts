@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ghostFor, ghostNow, parseRuns, withRun } from "./ghost.ts";
+import { ghostFor, ghostNow, parseRuns, withRun, ghostRep } from "./ghost.ts";
 
 test("the first race is against the bot rival, then against your own best run", () => {
   const first = ghostFor({}, "squats");
@@ -23,4 +23,14 @@ test("only a better run is kept, one for each exercise", () => {
 test("damaged runs are skipped", () => {
   assert.deepEqual(parseRuns('{"squats":[1,2],"pushups":["x"],"armRaises":[99],"plank":[1],"jumpingJacks":[]}'), { squats: [1, 2] });
   for (const wrong of [null, "", "null", "[]", "7", "{"]) assert.deepEqual(parseRuns(wrong), {});
+});
+
+test("the ghost ends each rep just when it scores, and waits in between", () => {
+  const run = [1, 2, 10];
+  assert.equal(ghostRep(run, 0), 0);
+  assert.equal(ghostRep(run, 0.5), 0.5);
+  assert.ok(ghostRep(run, 1.99) > 0.98);
+  assert.equal(ghostRep(run, 5), 0);
+  assert.ok(ghostRep(run, 8.75) === 0.5);
+  assert.equal(ghostRep(run, 30), 0);
 });

@@ -5,7 +5,8 @@ import type { Moment } from "@/lib/api";
 import { readSetting, subscribeToSettings, writeSetting } from "@/lib/storage";
 import type { Check, BuiltIn } from "@/tracking/exercises";
 import { DUEL_SECONDS, type Phase } from "./duel";
-import { ghostFor, ghostNow, parseRuns, withRun, type Ghost, type Run, type Runs } from "./ghost";
+import { sampleRep } from "@/tracking/sample";
+import { ghostFor, ghostNow, ghostRep, parseRuns, withRun, type Ghost, type Run, type Runs } from "./ghost";
 import type { DuelLink } from "./use-duel";
 
 const STORAGE_KEY = "akhada.ghosts";
@@ -126,6 +127,8 @@ export function useGhost({
       enter("ready");
     },
     leave: () => {},
+    pose: () => {},
+    figure: () => exercise && { body: sampleRep(exercise, phase === "live" ? ghostRep(run, DUEL_SECONDS - (endsAt - Date.now()) / 1000) : 0), fresh: true },
     rep: (n, isClean, fault) => {
       if (phaseRef.current !== "live" && phaseRef.current !== "counting") return;
       if (isClean) setClean((cleanRef.current += 1));

@@ -31,7 +31,7 @@ server {
     }
 
     # Voice clips, and photos of a workout plan. Passed straight on, so none is ever written to disk here.
-    location ~ ^/api/(hear|diary|plan)$ {
+    location ~ ^/api/(hear|diary|plan|cheer)$ {
       proxy_request_buffering off;
       client_max_body_size 4m;
       proxy_pass ${BACKEND_URL};

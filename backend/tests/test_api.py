@@ -645,6 +645,13 @@ def test_a_line_that_calls_the_player_a_man_is_written_again(sent):
     assert "भाई" not in stubborn.post("/api/commentary", json=REP).json()["text"]
 
 
+def test_a_second_try_counts_towards_the_limit(sent, monkeypatch):
+    monkeypatch.setenv("CALLS_PER_MINUTE", "1")
+    client = make_client(sent, {"/v2/chat/completions": {"choices": [{"message": {"content": "Come on, boys!"}}]}})
+    assert "boys" not in client.post("/api/commentary", json={**REP, "language": "en-IN"}).json()["text"]
+    assert len(sent) == 1
+
+
 def test_only_words_about_a_person_count_as_gendered():
     assert assumes_gender("Let's get ready, BOYS", "ta-IN") and assumes_gender("चलो भाई", "hi-IN")
     for text, language in [("Oh what a match, everyone cheers the champion!", "en-IN"), ("और वे तैयार हैं!", "hi-IN"), ("కళ్ళు అన్నారు", "te-IN")]:

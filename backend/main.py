@@ -5,6 +5,7 @@ import os
 import secrets
 import time
 from collections import OrderedDict
+from collections.abc import Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -22,19 +23,21 @@ from .drill import MODEL as DRILL_MODEL
 from .drill import Mistake, Mistakes, drill_question, plan_drill
 from .drona import FORMAT, Ask, decide, drona_prompt, pain_question, reply_language
 from .duel import Duels, Times
-from .languages import DRONA, LanguageCode, Voice, assumes_gender, calling
+from .languages import DRONA, LANGUAGES, LanguageCode, Voice, assumes_gender, calling
 from .limits import Limits
-from .names import BadName, Names
+from .names import BLOCKED, RUDE, BadName, Names, skeleton
 from .sarvam import Sarvam, SarvamError
 from .pain import Sore
 from .plan import FORMAT as PLAN_FORMAT
 from .plan import MAX_ASKED, ROWS, known, matched, read_rows
 from .plan import SYSTEM as PLAN_SYSTEM
+from .stadium import CONTACT, cheer_question, name_of_fan
 from .tournament import Join, Player, Refused, Score, Tournament, Viewer
 
 MAX_KEPT_LINES = 500
 MAX_KEPT_VOICES = 20
 MAX_CLIP_BYTES = 1_000_000  # the app stops recording after 10 seconds
+MAX_CHEER_BYTES = 400_000  # and a cheer after 5
 MAX_NOTE_BYTES = 2_000_000  # and a diary note after 30
 MAX_PHOTO_BYTES = 4_000_000  # the app shrinks photos to well under this
 SAMPLE_PLAN = Path(__file__).with_name("sample-plan.jpg")  # for the status page
@@ -76,15 +79,19 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
     # The backup lines are fixed, so each needs translating only once per language.
     translated_lines: dict[tuple[str, str], str] = {}
 
-    async def write_line(moment: Moment) -> str:
-        """Sarvam-105B writes the line. If it cannot, Mayura translates a plain one."""
+    async def write_line(moment: Moment, spend: Callable[[int], None]) -> str:
+        """Sarvam-105B writes the line. If it cannot, Mayura translates a plain one. The first try is already counted."""
         try:
             async with asyncio.timeout(CHAT_SECONDS):
-                for _ in range(2):
+                for attempt in range(2):
+                    if attempt:
+                        spend(1)
                     line = await client.chat(*commentary_prompt(moment))
                     if not names_wrong_joint(moment, line) and not assumes_gender(line, moment.language):
                         return line
             failure = SarvamError(502, "Sarvam wrote a line we cannot use.")
+        except HTTPException:
+            failure = SarvamError(429, "No calls left for another try.")
         except (SarvamError, TimeoutError) as error:
             failure = error if isinstance(error, SarvamError) else SarvamError(504, "Sarvam took too long to answer.")
         if fixed := fixed_backup(moment):
@@ -103,20 +110,28 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
             translated_lines[key] = translated
         return translated_lines[key]
 
-    async def call_duel(language: LanguageCode, system: str, facts: str, loud: bool) -> dict | None:
+    async def call_duel(language: LanguageCode, system: str, facts: str, loud: bool, spend: Callable[[int], None]) -> dict | None:
         """One line of a duel. The score is on the screen, so a late or failed line is simply left out."""
         try:
             async with asyncio.timeout(CHAT_SECONDS):
                 text = (await client.chat(system, facts))[:400]
                 if assumes_gender(text, language):
+                    spend(1)
                     text = (await client.chat(system, facts))[:400]
-        except (SarvamError, TimeoutError):
+        except (SarvamError, TimeoutError, HTTPException):
             return None
         if assumes_gender(text, language):
             return None
         return {"id": keep(lines, (text, language, calling(language, loud))), "text": text}
 
-    duels = Duels(cup.names.suggest, call_duel, duel_times)
+    async def write_for_viewers(moment: Moment, spend: Callable[[int], None]) -> dict | None:
+        try:
+            text = (await write_line(moment, spend))[:400]
+        except SarvamError:
+            return None
+        return {"id": keep(lines, (text, moment.language, calling(moment.language, moment.on_fire))), "text": text}
+
+    duels = Duels(cup.names.suggest, call_duel, duel_times, write_for_viewers, lambda line_id: lines[line_id][:2] if line_id in lines else None)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -166,7 +181,7 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
     @app.post("/api/commentary")
     async def commentary(moment: Moment, request: Request) -> dict[str, str]:
         limits.spend(request)
-        text = await write_line(moment)
+        text = await write_line(moment, lambda calls: limits.spend(request, calls))
         voice = DRONA if moment.demo else calling(moment.language, moment.on_fire)
         line_id = keep(lines, (text[:400], moment.language, voice))
         return {"id": line_id, "text": text}
@@ -220,6 +235,41 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
         words, spoken = await client.transcribe(clip, "unknown", kind)
         text = words.strip()[:300]
         return {"id": keep(heard, (text, spoken)) if text else "", "text": text}
+
+    @app.post("/api/cheer")
+    async def cheer(request: Request) -> dict[str, str]:
+        """A spoken cheer from someone watching. The clip is passed on and never stored."""
+        found = duels.fan(request.headers.get("x-room", ""), request.headers.get("x-fan", ""))
+        if not found:
+            raise HTTPException(404, "gone")
+        room, viewer = found
+        if reason := room.crowd.take_voice(viewer):
+            raise HTTPException(409, reason)
+        try:
+            kind, clip = await read_body(request, MAX_CHEER_BYTES, calls=4)
+            words, spoken = await client.transcribe(clip, "unknown", kind)
+            text = " ".join(words.split())[:120]
+            if not text:
+                room.crowd.give_back(viewer)
+                return {"text": ""}
+            # If Prism cannot be asked, the cheer is not passed on.
+            rude = BLOCKED.search(skeleton(text)) or CONTACT.search(text) or await client.probability(**cheer_question(text)) >= RUDE
+        except (HTTPException, SarvamError):
+            room.crowd.give_back(viewer)
+            raise
+        if rude:
+            raise HTTPException(422, "rude")
+        source = spoken if spoken in LANGUAGES else viewer.language
+
+        async def put(language: str) -> dict:
+            said = text if language == source else await in_time(client.translate(text, source, language)) or text
+            line = f"{name_of_fan(viewer.who, language)}: {said}"[:400]
+            return {"text": said, "id": keep(lines, (line, language, calling(language)))}
+
+        languages = list({seat.language for seat in room.seats})
+        ready = dict(zip(languages, await asyncio.gather(*map(put, languages))))
+        await duels.cheer(room, {"who": viewer.who, "text": text}, ready)
+        return {"text": text}
 
     @app.post("/api/drona")
     async def drona(ask: Ask, request: Request) -> dict[str, str | int]:

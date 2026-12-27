@@ -31,7 +31,7 @@ from .pain import Sore
 from .plan import FORMAT as PLAN_FORMAT
 from .plan import MAX_ASKED, ROWS, known, matched, read_rows
 from .plan import SYSTEM as PLAN_SYSTEM
-from .stadium import CONTACT, cheer_prompt, cheer_question, may_be_said, name_of_fan, without_tags
+from .stadium import CONTACT, cheer_prompt, cheer_question, may_be_said, name_of_fan, trimmed
 from .tournament import Join, Player, Refused, Score, Tournament, Viewer
 
 MAX_KEPT_LINES = 500
@@ -246,7 +246,7 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
             rude = await in_time(client.probability(**cheer_question(said)))
             return rude is not None and rude < RUDE
 
-        said = without_tags(await in_time(client.chat(*cheer_prompt(text, language))) or "")
+        said = trimmed(await in_time(client.chat(*cheer_prompt(text, language))) or "", text)
         if said and written_in(said, language) and await passes(said):
             return said
         said = await in_time(client.translate(text, source, language))

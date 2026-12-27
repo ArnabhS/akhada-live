@@ -139,6 +139,7 @@ def test_abuse_and_contact_details_are_not_passed_on(sent, heard, rude):
     [
         ("சபாஷ் கண்ணா!", "சபாஷ் கண்ணா!"),
         ("<cheer>சபாஷ் கண்ணா!</cheer>", "சபாஷ் கண்ணா!"),
+        ("சபாஷ் கண்ணா! இன்னும் ஒன்னு பண்ணு. நல்லா பண்ணிட்டு இருக்க. உன்னால முடியும்.", "சபாஷ் கண்ணா! இன்னும் ஒன்னு பண்ணு."),
         ("Here is the translation", "சபாஷ்"),  # not in Tamil, so Mayura does it
         ("சபாஷ் www.example.com", "சபாஷ்"),
         ("சபாஷ் " * 30, "சபாஷ்"),

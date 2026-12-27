@@ -5,8 +5,11 @@ import { fontVariables } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  // For the picture shown when someone shares the link.
+  metadataBase: new URL("https://akhada-live.onrender.com"),
   title: "Akhada Live",
   description: "Your home workout, called live like a cricket match, in your language.",
+  twitter: { card: "summary_large_image" },
   appleWebApp: { title: "Akhada Live" },
 };
 

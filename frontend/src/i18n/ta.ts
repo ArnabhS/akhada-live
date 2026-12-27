@@ -7,6 +7,7 @@ export const ta: Messages = {
   duel: "தங்கல்",
   language: "மொழி",
   streak: "தொடர்ந்து {n} நாள்",
+  homeIntro: "கேமரா உங்கள் ரெப்களை எண்ணும். கிரிக்கெட் போல நேரடி வர்ணனையை உங்கள் மொழியில் கேளுங்கள்.",
   roundsAndMinutes: "{rounds} சுற்றுகள், சுமார் {minutes} நிமிடம்",
   recordToBeat: "முறியடிக்க வேண்டிய சாதனை",
   cleanReps: "{n} சரியான ரெப்",

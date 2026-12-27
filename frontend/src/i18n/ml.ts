@@ -7,6 +7,7 @@ export const ml: Messages = {
   duel: "ദംഗൽ",
   language: "ഭാഷ",
   streak: "തുടർച്ചയായി {n} ദിവസം",
+  homeIntro: "ക്യാമറ നിങ്ങളുടെ റെപ്പ് എണ്ണുന്നു. ക്രിക്കറ്റിലെ പോലെ, നിങ്ങളുടെ ഭാഷയിൽ തത്സമയ കമന്ററി കേൾക്കൂ.",
   roundsAndMinutes: "{rounds} റൗണ്ട്, ഏകദേശം {minutes} മിനിറ്റ്",
   recordToBeat: "തകർക്കേണ്ട റെക്കോർഡ്",
   cleanReps: "{n} ശരിയായ റെപ്പ്",

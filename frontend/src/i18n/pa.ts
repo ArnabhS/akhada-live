@@ -7,6 +7,7 @@ export const pa: Messages = {
   duel: "ਦੰਗਲ",
   language: "ਭਾਸ਼ਾ",
   streak: "ਲਗਾਤਾਰ {n} ਦਿਨ",
+  homeIntro: "ਕੈਮਰਾ ਤੁਹਾਡੇ ਰੈਪ ਗਿਣਦਾ ਹੈ। ਕ੍ਰਿਕਟ ਵਾਂਗ ਲਾਈਵ ਕਮੈਂਟਰੀ, ਤੁਹਾਡੀ ਭਾਸ਼ਾ ਵਿੱਚ ਸੁਣੋ।",
   roundsAndMinutes: "{rounds} ਰਾਊਂਡ, ਲਗਭਗ {minutes} ਮਿੰਟ",
   recordToBeat: "ਤੋੜਨ ਵਾਲਾ ਰਿਕਾਰਡ",
   cleanReps: "{n} ਸਹੀ ਰੈਪ",

@@ -47,6 +47,8 @@ export default function TodayPage() {
       <TopBar />
       <div className="rise pt-1.5">
         <h1 className="headline">{t("todaysMatch")}</h1>
+        {/* Someone new needs to know what this is. After a match they do. */}
+        {matches.length === 0 && <p className="mt-1.5 leading-snug font-bold text-balance" data-testid="home-intro">{t("homeIntro")}</p>}
         <p className="mt-1 text-muted">{t("roundsAndMinutes", { rounds: rounds.length, minutes })}</p>
       </div>
 
@@ -62,7 +64,7 @@ export default function TodayPage() {
           <p className="score text-[4rem] text-green">{current.target}</p>
           <p className="text-sm text-muted">{t(isTimed(current.exercise) ? "seconds" : "reps")}</p>
         </div>
-        <Athlete key={current.exercise} exercise={current.exercise} className="h-[clamp(12rem,30dvh,17.5rem)] w-full" />
+        <Athlete key={current.exercise} exercise={current.exercise} className={`${matches.length === 0 ? "h-[clamp(6.5rem,calc(50dvh-14rem),15rem)]" : "h-[clamp(12rem,30dvh,17.5rem)]"} w-full`} />
         <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("todaysMatch")}>
           {kinds.map(({ exercise }, index) => (
             <button
@@ -90,11 +92,11 @@ export default function TodayPage() {
         </svg>
         {t("startMatch")}
       </Link>
-      <Link href="/match?sample=1" data-testid="sample-link" className="mt-1.5 flex min-h-11 items-center justify-center text-center leading-tight font-bold text-green underline underline-offset-4">
+      <Link href="/match?sample=1" data-testid="sample-link" className="press mt-2.5 flex min-h-13 items-center justify-center rounded-[18px] border-2 border-green px-4 py-2 text-center text-[1.05rem] leading-tight font-extrabold text-green">
         {t("sampleWatch")}
       </Link>
 
-      <Link href="/plan" data-testid="plan-link" className="press mt-1.5 flex min-h-14 items-center gap-3 rounded-[18px] border border-line px-4 py-2 leading-tight">
+      <Link href="/plan" data-testid="plan-link" className="press mt-2.5 flex min-h-14 items-center gap-3 rounded-[18px] border border-line px-4 py-2 leading-tight">
         <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden className="shrink-0 fill-none stroke-green" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M6 3h9l4 4v14H6zM9.5 11h6M9.5 15h6M9.5 7H12" />
         </svg>

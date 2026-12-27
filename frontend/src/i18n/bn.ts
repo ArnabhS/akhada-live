@@ -7,6 +7,7 @@ export const bn: Messages = {
   duel: "দঙ্গল",
   language: "ভাষা",
   streak: "টানা {n} দিন",
+  homeIntro: "ক্যামেরা আপনার রেপ গোনে। ধারাভাষ্যকার আপনার ভাষায়, ক্রিকেটের মতো সরাসরি ধারাভাষ্য দেন।",
   roundsAndMinutes: "{rounds} রাউন্ড, প্রায় {minutes} মিনিট",
   recordToBeat: "যে রেকর্ড ভাঙতে হবে",
   cleanReps: "{n}টি সঠিক রেপ",

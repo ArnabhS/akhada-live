@@ -5,6 +5,7 @@ export const en = {
   duel: "Duel",
   language: "Language",
   streak: "{n} day streak",
+  homeIntro: "The camera counts your reps. A commentator calls them live, like cricket, in your language.",
   roundsAndMinutes: "Rounds: {rounds}, about {minutes} min",
   recordToBeat: "Record to beat",
   cleanReps: "{n} clean reps",

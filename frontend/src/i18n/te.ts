@@ -7,6 +7,7 @@ export const te: Messages = {
   duel: "దంగల్",
   language: "భాష",
   streak: "వరుసగా {n} రోజులు",
+  homeIntro: "కెమెరా మీ రెప్స్ లెక్కిస్తుంది. క్రికెట్‌లా లైవ్ కామెంటరీని మీ భాషలో వినండి.",
   roundsAndMinutes: "{rounds} రౌండ్లు, సుమారు {minutes} నిమిషాలు",
   recordToBeat: "బద్దలు కొట్టాల్సిన రికార్డు",
   cleanReps: "{n} సరైన రెప్స్",

@@ -7,6 +7,7 @@ export const hi: Messages = {
   duel: "दंगल",
   language: "भाषा",
   streak: "लगातार {n} दिन",
+  homeIntro: "कैमरा आपके रेप गिनता है। कमेंटेटर उन्हें क्रिकेट की तरह, आपकी भाषा में लाइव सुनाता है।",
   roundsAndMinutes: "{rounds} राउंड, लगभग {minutes} मिनट",
   recordToBeat: "तोड़ने वाला रिकॉर्ड",
   cleanReps: "{n} सही रेप",

@@ -7,6 +7,7 @@ export const od: Messages = {
   duel: "ଦଙ୍ଗଲ",
   language: "ଭାଷା",
   streak: "ଲଗାତାର {n} ଦିନ",
+  homeIntro: "କ୍ୟାମେରା ଆପଣଙ୍କ ରେପ୍ ଗଣେ। କ୍ରିକେଟ୍ ଭଳି ସିଧାସଳଖ କମେଣ୍ଟ୍ରି, ଆପଣଙ୍କ ଭାଷାରେ ଶୁଣନ୍ତୁ।",
   roundsAndMinutes: "{rounds} ରାଉଣ୍ଡ, ପ୍ରାୟ {minutes} ମିନିଟ୍",
   recordToBeat: "ଭାଙ୍ଗିବାକୁ ଥିବା ରେକର୍ଡ",
   cleanReps: "{n}ଟି ସଠିକ୍ ରେପ୍",

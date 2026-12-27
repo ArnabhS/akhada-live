@@ -7,6 +7,7 @@ export const gu: Messages = {
   duel: "દંગલ",
   language: "ભાષા",
   streak: "સતત {n} દિવસ",
+  homeIntro: "કેમેરા તમારા રેપ ગણે છે. કોમેન્ટેટર તમારી ભાષામાં, ક્રિકેટની જેમ લાઇવ કોમેન્ટ્રી આપે છે.",
   roundsAndMinutes: "{rounds} રાઉન્ડ, લગભગ {minutes} મિનિટ",
   recordToBeat: "તોડવાનો રેકોર્ડ",
   cleanReps: "{n} સાચા રેપ",

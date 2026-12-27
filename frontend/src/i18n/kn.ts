@@ -7,6 +7,7 @@ export const kn: Messages = {
   duel: "ದಂಗಲ್",
   language: "ಭಾಷೆ",
   streak: "ಸತತ {n} ದಿನ",
+  homeIntro: "ಕ್ಯಾಮೆರಾ ನಿಮ್ಮ ರೆಪ್ ಎಣಿಸುತ್ತದೆ. ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ, ಕ್ರಿಕೆಟ್‌ನಂತೆ ನೇರ ಕಾಮೆಂಟರಿ ಕೇಳಿ.",
   roundsAndMinutes: "{rounds} ಸುತ್ತು, ಸುಮಾರು {minutes} ನಿಮಿಷ",
   recordToBeat: "ಮುರಿಯಬೇಕಾದ ದಾಖಲೆ",
   cleanReps: "{n} ಸರಿಯಾದ ರೆಪ್",

@@ -166,7 +166,7 @@ export default function TournamentPage() {
 function BackLink() {
   const { t } = useLanguage();
   return (
-    <Link href="/" className="mt-auto flex min-h-11 shrink-0 items-center justify-center text-green">
+    <Link href="/today" className="mt-auto flex min-h-11 shrink-0 items-center justify-center text-green">
       {t("backToToday")}
     </Link>
   );

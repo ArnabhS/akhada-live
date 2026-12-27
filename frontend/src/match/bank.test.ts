@@ -3,6 +3,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { LIBRARY, type Exercise } from "../tracking/exercises.ts";
 import { neededFor, preparedFor } from "./bank.ts";
+import { HERO_LINES } from "./hero-lines.ts";
 
 const rep = { kind: "rep", exercise: "squats", rep: 2, target: 8, clean: 2, faults: [], combo: 2 } as const;
 const at = (change: object) => preparedFor({ ...rep, ...change } as unknown as Parameters<typeof preparedFor>[0]);
@@ -46,5 +47,12 @@ test("every language has every line, with its voice", () => {
         assert.ok(existsSync(new URL(`${name.replace(".json", "")}/${file}`, FOLDER)), `${name} ${file}`);
       }
     }
+  }
+});
+
+test("the lines on the first page are still in the bank", () => {
+  for (const [language, { text, file }] of Object.entries(HERO_LINES)) {
+    const bank = JSON.parse(readFileSync(new URL(`${language}.json`, FOLDER), "utf8"));
+    assert.ok(bank.clean.some((line: { text: string; file: string }) => line.text === text && line.file === file), language);
   }
 });

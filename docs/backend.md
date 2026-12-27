@@ -1,0 +1,19 @@
+# Backend routes
+
+[Back to the README](../README.md)
+
+| Backend route | Does |
+| --- | --- |
+| `POST /api/commentary` | One line for a workout moment |
+| `GET /api/speech/{id}` | Audio for a line written above |
+| `POST /api/umpire` | A decision on a close rep |
+| `POST /api/diary` | A tidy diary note from a voice clip |
+| `POST /api/diary/advice` | The one change to offer for the next match |
+| `WS /api/duel` | A live duel: the room, both scores and the commentary lines |
+| `POST /api/plan` | The exercises on a photo of a workout plan |
+| `POST /api/exercise` | How to count an exercise the player names: one fixed choice, never text |
+| `POST /api/tournament` | The board, with the player's own place |
+| `POST /api/tournament/name` | A ready-made name |
+| `POST /api/tournament/join`, `/leave` | Joins or changes the name; deletes the name and scores |
+| `POST /api/tournament/score` | Adds a finished match |
+| `POST /api/status` | Tests each Sarvam product, and reuses a full pass for 5 minutes |

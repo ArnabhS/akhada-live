@@ -523,7 +523,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
             {backIcon}
           </button>
         ) : (
-          <Link href={rival ? "/ladder" : "/"} aria-label={t(rival ? "rivalLadder" : "backToToday")} className={backStyle}>
+          <Link href={rival ? "/ladder" : "/today"} aria-label={t(rival ? "rivalLadder" : "backToToday")} className={backStyle}>
             {backIcon}
           </Link>
         )}

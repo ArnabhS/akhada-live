@@ -94,7 +94,7 @@ export default function LadderPage() {
       <Later title={t("dailyChallenge")} body={t("dailySquats")} className="border-2 border-dashed border-line" />
       <Later title={t("nextUnlock", { rank: t("rank_pehelwan") })} body={t("announcerVoice")} className="border-2 border-dashed border-line" />
 
-      <Link href="/" className="mt-auto flex min-h-11 items-center justify-center text-green">
+      <Link href="/today" className="mt-auto flex min-h-11 items-center justify-center text-green">
         {t("backToToday")}
       </Link>
     </div>

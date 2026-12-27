@@ -49,7 +49,7 @@ Facts confirmed from docs.sarvam.ai on 25 December 2026:
 - Dictate: `POST /v2/dictate`, optional `model` (`dictate-v1`; the app does not pin a dated one), for clips up to 30 seconds. Saaras plus an editing step, so it returns tidy text and the raw transcript. English and 22 Indian languages, ₹0.50 per minute of audio.
 - Text to speech (Bulbul): `POST /text-to-speech`
 - Document AI: `POST /doc-ai/v1/job/extract` (multipart `file` and a JSON `schema`), then `GET /doc-ai/v1/job/{id}/status` and `/results`. Model `sarvam-vision-v1`. ₹1 a page.
-- Token Factory is the `/v2` API that serves Sarvam-105B and Prism.
+- Token Factory, as the hackathon page defines it, means open-weight models (GLM, Gemma, DeepSeek, Kimi, Qwen) on one OpenAI-compatible API. The app does not use one yet, so do not list it as used.
 - Translate (Mayura / Sarvam Translate): `POST /translate`
 - There are official Python and JavaScript SDKs, and a docs MCP server at `https://docs.sarvam.ai/_mcp/server`
 
@@ -82,7 +82,9 @@ The look is the Mitti theme in `design/`. Read `design/DESIGN.md` before any int
 
 Mobile-first, single column, max width about 480px and centered on desktop. A top bar on every screen has the app name, the language picker and a streak chip. Bottom navigation: Today, Match, Scores, Duel.
 
-1. **Today:** today's match (exercises, rounds, estimated minutes), the streak, the record to beat, and a large "Start match" button.
+0. **Hero (`/`, built):** the only full-width page: what the app is, "Try now" (opens Today), the sample match and the demo video. A figure does squats while a commentary line changes language; "Hear it" plays its recorded voice. The lines are in `frontend/src/match/hero-lines.ts`, copied from the bank, and a test checks that they still match.
+
+1. **Today (`/today`):** today's match (exercises, rounds, estimated minutes), the streak, the record to beat, and a large "Start match" button.
 2. **Match (the main screen):**
     - Match strip: round, exercise name, timer.
     - Camera view with a joint overlay and a large rep counter.
@@ -184,7 +186,7 @@ A board of real players at `/tournament`, alongside the bot rival ladder. Code: 
 - Joining is opt-in from the scorecard; later matches then count by themselves. Send only the device id, name, points, reps and exercise. Never video. Leaving deletes everything.
 - Storage: MongoDB (Atlas on the live site through `MONGODB_URI`, a local container in Docker Compose). Without it the page says it is not open and matches still work. Keep it that way.
 - Cheating: the backend rejects impossible points, matches sent too fast, repeats and more than 40 matches a day. Call it a casual board.
-- Any new kind of stored data must be added to the Privacy section of the README.
+- Any new kind of stored data must be added to `docs/privacy.md`, and to the short Privacy section of the README if it matters to players.
 
 ## How the real thing will work (for later phases)
 
@@ -214,10 +216,10 @@ Check what already exists before starting an item.
 
 - Commit small and often with clear messages. The leaderboard rewards commits on every day of the hackathon, so make at least one meaningful commit each day the user works.
 - Never commit secrets. Check `git status` before each commit.
-- Keep `README.md` current whenever a Sarvam product or a language is added.
+- Keep `README.md` current whenever a Sarvam product or a language is added. Keep it short: pictures, video and how to try it first. Full detail goes in `docs/` (`features.md`, `decisions.md`, `privacy.md`, `backend.md`).
 - Privacy: camera video is processed on the device and is never uploaded or stored. Only short text summaries and the user's voice clips go to the server. Say this in the interface next to the camera.
 - No personal data: no accounts and no real names in Phase 1.
 - Safety: if the user reports pain, dizziness or injury, stop the exercise, suggest rest, and suggest seeing a doctor if it continues. Do not give medical advice or diagnose.
 - Commentary can tease but must not insult the user's body, weight or appearance.
 - When something in the Sarvam docs conflicts with this file, follow the docs and tell the user what changed.
-- When a decision is unclear, pick the simpler option, note it in the README under "Decisions", and continue.
+- When a decision is unclear, pick the simpler option, note it in `docs/decisions.md`, and continue.

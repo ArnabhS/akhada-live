@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useLanguage } from "./language-provider";
 
 const TABS = [
-  { href: "/", key: "today" },
+  { href: "/today", key: "today" },
   { href: "/match", key: "match" },
   { href: "/scores", key: "scores" },
   { href: "/duel", key: "duel" },

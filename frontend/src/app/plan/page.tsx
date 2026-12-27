@@ -77,7 +77,7 @@ export default function PlanPage() {
 
   function use(items: PlanItem[] | null) {
     savePlan(items);
-    router.push("/");
+    router.push("/today");
   }
 
   const reviewing = view.step === "review";
@@ -302,7 +302,7 @@ export default function PlanPage() {
           </>
         )}
         {(!editing || reviewing) && <p className="text-center text-[0.82rem] leading-snug text-muted">{t("planPrivacy")}</p>}
-        <Link href="/" className="grid min-h-11 place-items-center font-bold text-green underline underline-offset-4">
+        <Link href="/today" className="grid min-h-11 place-items-center font-bold text-green underline underline-offset-4">
           {t("backToToday")}
         </Link>
       </div>

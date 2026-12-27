@@ -49,7 +49,7 @@ Facts confirmed from docs.sarvam.ai on 25 December 2026:
 - Dictate: `POST /v2/dictate`, optional `model` (`dictate-v1`; the app does not pin a dated one), for clips up to 30 seconds. Saaras plus an editing step, so it returns tidy text and the raw transcript. English and 22 Indian languages, ₹0.50 per minute of audio.
 - Text to speech (Bulbul): `POST /text-to-speech`
 - Document AI: `POST /doc-ai/v1/job/extract` (multipart `file` and a JSON `schema`), then `GET /doc-ai/v1/job/{id}/status` and `/results`. Model `sarvam-vision-v1`. ₹1 a page.
-- Token Factory: the `/v2` API. Sarvam's docs say it covers Sarvam-105B, Prism and the open-weight models; the hackathon page describes it as the open-weight ones only (GLM, Gemma, DeepSeek, Kimi, Qwen). List it as used once the app calls an open-weight model. `GET /v2/models` lists models and prices, with no key.
+- Token Factory: the `/v2` API. Sarvam's docs say it covers Sarvam-105B, Prism and the open-weight models; the hackathon page describes it as the open-weight ones only (GLM, Gemma, DeepSeek, Kimi, Qwen). The app calls one for Drona's drill. `GET /v2/models` lists models and prices, with no key.
     - Best fit for us: `deepseekv4.1-flash-1214`, same endpoint and key as `sarvam-105b`, strict JSON, `reasoning_effort: "none"`. ₹14 in and ₹55 out per million tokens until the end of 2026. The GLM models cannot turn thinking off.
     - 50 requests a minute on pay as you go.
 - Prices, read on 27 December 2026, without GST: Sarvam-105B ₹10 in and ₹25 out per million tokens, Prism ₹4 in, Bulbul v4 Flash and Mayura ₹2 per 1,000 characters each, Saaras ₹0.49 a minute. **Credits are tight: give the user a cost in rupees and wait for a yes before any bulk run.**
@@ -123,7 +123,7 @@ Code: `backend/duel.py`, `frontend/src/match/use-duel.ts`, `frontend/src/match/d
 
 ## Talking to Drona by voice (built)
 
-Code: `backend/drona.py`, `frontend/src/components/drona-panel.tsx`, `frontend/src/match/changes.ts`. The fault step-in is built too (`stepIn` in the match page). Not built: adding a drill for the most common fault to the next match (see "Drona's drill").
+Code: `backend/drona.py`, `frontend/src/components/drona-panel.tsx`, `frontend/src/match/changes.ts`. The fault step-in is built too (`stepIn` in the match page).
 
 - Drona answers in the language the player spoke, not the one on screen. If Saaras is unsure, or it was only one or two English words, he uses the one on screen (`reply_language`).
 - Push to talk. Saaras transcribes (mixed language is fine), Sarvam-105B returns a structured action, and Bulbul speaks the reply. All calls go through the backend service.
@@ -248,15 +248,16 @@ The camera already measures every joint, but the player only hears "clean" or "n
 
 **Build order:** set stopper, one pattern after a round, progress on Scores, first check.
 
-## Drona's drill (to do, not built)
+## Drona's drill (built)
 
-Drona works on the player's most common mistake in the next match. Small, and our real use of an open-weight Token Factory model.
+Code: `backend/drill.py`, `frontend/src/match/drill.ts`, `use-drill.ts`, `frontend/src/components/drill-offer.tsx`. Our real use of an open-weight Token Factory model.
 
-- After a match, the backend sends DeepSeek only numbers and fixed names: the faults of the last 3 matches, clean percentage, and the change from the diary note. Never the note's words, a name or video.
-- It returns fixed choices only, checked like the diary's: which mistake to work on, which library exercise helps, and small, medium or large. Anything else is refused, and code then picks the most frequent fault.
-- Pain wins: code removes any exercise that uses a sore part before the choice is offered.
-- Show it on Scores and before the next match: "Drona's drill: 5 slow squats, for depth." The player can skip it. Drona says the matching prepared `fix-` line, so there is no new voice to pay for.
-- Cost: about ₹0.01 to ₹0.02 a match.
+- After a match, `/api/drill` sends DeepSeek only numbers and fixed names: how often each mistake was made in the last 3 matches. Never a note's words, a name or video.
+- It picks a mistake, one of the exercises listed for it in `HELPS`, and short, medium or long. Anything else is refused, and code takes the most frequent mistake in its own exercise.
+- Offered on Scores and Today, and shown after the sample match. The player says yes or no, and can undo it. It is only for the match right after.
+- Pain wins: no drill if pain came up in the match (`hurt`) or in the diary note. "Easier", "harder" and "swap" from the diary apply to the drill too, in code.
+- When the drill is the exercise with the mistake, Drona says the prepared `fix-` line in its demo. No new voice was recorded.
+- A new form check needs an entry in `HELPS`; a test checks this. About ₹0.01 a match.
 
 ## How the real thing will work (for later phases)
 
@@ -280,7 +281,7 @@ Check what already exists before starting an item.
 2. Commentary engine with the cached phrase bank and live lines; Drona coach interventions; voice talk-back.
 3. (Built: dynamic exercises, ready-made workouts, sample mode and the workout diary.)
 4. (Built: live two-player rooms, ghost mode and the tournament.)
-5. **Next:** Drona's drill (small), Stadium (friends watch and cheer), then Drona's eye. Each has its own section above.
+5. (Built: Drona's drill.) **Next:** Stadium (friends watch and cheer), then Drona's eye. Each has its own section above.
 6. Third umpire with Prism; streaks and records; polish; demo video; README update; product feedback notes for Sarvam.
 
 ## How the project is judged

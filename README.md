@@ -27,7 +27,7 @@ steps in when your form slips, and someone to beat. It speaks your language, and
 1. **No camera needed:** open the [sample match](https://akhada-live.onrender.com/match?sample=1), tap "Start the sample" and turn the
    sound on. A drawn player does the moves; the counting, umpire, corrections and commentary are the real ones. It takes about 75 seconds.
 2. **Change the language** during the match, from the row under the commentary.
-3. **Then play yourself:** open the [app](https://akhada-live.onrender.com), tap "Start match", allow the camera and stand where your
+3. **Then play yourself:** open the [app](https://akhada-live.onrender.com), tap "Try now" and then "Start match", allow the camera and stand where your
    whole body shows. There is nothing to install and no account.
 4. **Say something to Drona:** tap "Ask Drona" and try "my knee hurts" in any of the languages.
 
@@ -39,11 +39,11 @@ The site runs on free hosting. If nobody has used it for a while, the first live
 | --- | --- | --- | --- |
 | <img src="docs/images/match-hindi.jpg" width="200" alt="Rep 3 of 8 squats with Hindi commentary, form checks and a third umpire verdict"> | <img src="docs/images/drona-steps-in.jpg" width="200" alt="Same mistake twice. Drona shows the right squat over the wrong one"> | <img src="docs/images/combo.jpg" width="200" alt="Jumping jacks with points counting double after five clean reps"> | <img src="docs/images/scorecard.jpg" width="200" alt="Scorecard: 85 percent clean form, 17 clean reps, and a note from Drona"> |
 
-| Today | Race a friend | Ready-made workouts |
-| --- | --- | --- |
-| <img src="docs/images/home.jpg" width="200" alt="Home screen with today's exercises, Start match and the sample match"> | <img src="docs/images/duel.jpg" width="200" alt="Dangal screen: pick an exercise and invite a friend with a link"> | <img src="docs/images/workouts.jpg" width="200" alt="List of ready-made workouts such as Akhada classics and Desk break"> |
+| First page | Today | Race a friend | Ready-made workouts |
+| --- | --- | --- | --- |
+| <img src="docs/images/hero.jpg" width="200" alt="First page: a figure doing squats, a live commentary line, and a Try now button"> | <img src="docs/images/home.jpg" width="200" alt="Home screen with today's exercises, Start match and the sample match"> | <img src="docs/images/duel.jpg" width="200" alt="Dangal screen: pick an exercise and invite a friend with a link"> | <img src="docs/images/workouts.jpg" width="200" alt="List of ready-made workouts such as Akhada classics and Desk break"> |
 
-These screens are from the sample match, so a drawn player stands in for the camera picture.
+The match screens are from the sample match, so a drawn player stands in for the camera picture.
 
 ## What makes it different
 

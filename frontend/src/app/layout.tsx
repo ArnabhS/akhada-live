@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { BottomNav } from "@/components/bottom-nav";
+import { AppFrame } from "@/components/app-frame";
 import { LanguageProvider } from "@/components/language-provider";
 import { fontVariables } from "./fonts";
 import "./globals.css";
@@ -20,10 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en-IN" className={`${fontVariables} antialiased`}>
       <body>
         <LanguageProvider>
-          <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col sm:border-x sm:border-line">
-            <main className="flex flex-1 flex-col overflow-x-clip px-4 pb-4">{children}</main>
-            <BottomNav />
-          </div>
+          <AppFrame>{children}</AppFrame>
         </LanguageProvider>
       </body>
     </html>

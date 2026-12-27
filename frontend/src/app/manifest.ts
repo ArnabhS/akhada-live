@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Akhada Live",
     short_name: "Akhada Live",
     description: "Your home workout, called live like a cricket match, in your language.",
-    start_url: "/",
+    start_url: "/today",
     display: "standalone",
     background_color: "#f6e7d3",
     theme_color: "#f6e7d3",

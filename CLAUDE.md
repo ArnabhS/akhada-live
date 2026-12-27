@@ -82,7 +82,9 @@ The look is the Mitti theme in `design/`. Read `design/DESIGN.md` before any int
 
 Mobile-first, single column, max width about 480px and centered on desktop. A top bar on every screen has the app name, the language picker and a streak chip. Bottom navigation: Today, Match, Scores, Duel.
 
-1. **Today:** today's match (exercises, rounds, estimated minutes), the streak, the record to beat, and a large "Start match" button.
+0. **Hero (`/`, built):** the only full-width page: what the app is, "Try now" (opens Today), the sample match and the demo video. A figure does squats while a commentary line changes language; "Hear it" plays its recorded voice. The lines are in `frontend/src/match/hero-lines.ts`, copied from the bank, and a test checks that they still match.
+
+1. **Today (`/today`):** today's match (exercises, rounds, estimated minutes), the streak, the record to beat, and a large "Start match" button.
 2. **Match (the main screen):**
     - Match strip: round, exercise name, timer.
     - Camera view with a joint overlay and a large rep counter.

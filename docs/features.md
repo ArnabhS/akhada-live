@@ -2,6 +2,8 @@
 
 [Back to the README](../README.md)
 
+- **A first page that shows the idea.** A figure does squats, the count goes up, and the commentary changes language as you watch.
+  "Hear it" plays the real recorded voice.
 - **Rep counting and form checks** from the camera. The usual match goes squats, jumping jacks, shoulder circles, then push-ups. For push-ups, put the phone low, at your side.
 - **A demo before every exercise.** The figure shows the move while Drona, the coach, explains it.
   Then you practise with it: Continue unlocks once a rep has the right form, and a wrong rep tells

@@ -48,6 +48,12 @@ The site runs on free hosting. If nobody has used it for a while, the first live
 | --- | --- | --- | --- |
 | <img src="docs/images/hero.jpg" width="200" alt="First page: a figure doing squats, a live commentary line, and a Try now button"> | <img src="docs/images/home.jpg" width="200" alt="Home screen with today's exercises, Start match and the sample match"> | <img src="docs/images/duel.jpg" width="200" alt="Dangal screen: pick an exercise and invite a friend with a link"> | <img src="docs/images/workouts.jpg" width="200" alt="List of ready-made workouts such as Akhada classics and Desk break"> |
 
+**The show around the match.** A rival calls before it, and the press waits after it. Both are in Hindi here.
+
+| Your rival is calling | Your words in the headline |
+| --- | --- |
+| <img src="docs/images/rival-call.jpg" width="200" alt="An incoming call from Chhotu Chela on the Today screen, with a note about the AI voice and buttons to decline or accept"> | <img src="docs/images/press-headline.jpg" width="200" alt="After the press conference: the player's own line as a newspaper headline, with buttons to put it on the share card, see another line or drop it"> |
+
 The match screens are from the sample match, so a drawn player stands in for the camera picture.
 
 **Friends watch and cheer.** The player is on the left. On the right, a grandmother watches the same match in Hindi.

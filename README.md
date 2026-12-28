@@ -187,21 +187,6 @@ wake. The first commentary line after a sleep can be late.
 
 [The full details](docs/privacy.md).
 
-## What is not proven yet
-
-- **People:** push-ups were tested on three open-source clips, and the newer exercises only with drawn figures. None has been tested on many body types or rooms.
-- **The reporter:** one real interview, in English on a laptop, worked from start to end. The other languages were tried only with a pretend reporter, and sound on real phones still needs testing.
-- **The rivals' calls:** they work with the real voice in English on a laptop. The other languages were tried only with a pretend agent, and phones still need testing. All three rivals share one voice.
-- **Languages:** the interface text was machine-written, and fluent speakers have not checked it or the prepared lines yet.
-- **Cheating:** the phone counts the reps, so the tournament is a casual board.
-
-[Decisions, and why](docs/decisions.md) covers what we tried, what failed and what we chose.
-
-## Coming soon
-
-- **More game.** A gada (mace) meter that fills with clean reps and starts a power round, a daily
-  challenge, and new commentator voices to unlock.
-
 ## Design
 
 The look is the Mitti (akhada clay) theme. The screens it follows and its colours are in `design/`.

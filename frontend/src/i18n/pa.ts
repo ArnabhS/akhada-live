@@ -333,6 +333,7 @@ export const pa: Messages = {
   duelReady: "ਤੁਸੀਂ ਤਿਆਰ ਹੋ। {name} ਦੀ ਉਡੀਕ ਹੈ।",
   getSet: "ਤਿਆਰ ਹੋ ਜਾਓ",
   checkingLast: "ਆਖ਼ਰੀ ਰੈਪ ਜਾਂਚੇ ਜਾ ਰਹੇ ਹਨ",
+  repNotCounted: "ਗਿਣਿਆ ਨਹੀਂ ਗਿਆ",
   duelDraw: "ਮੁਕਾਬਲਾ ਬਰਾਬਰ ਰਿਹਾ!",
   rematch: "ਫਿਰ ਮੁਕਾਬਲਾ",
   rematchWait: "{name} ਦੀ ਉਡੀਕ ਹੈ",

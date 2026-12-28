@@ -427,11 +427,22 @@ def _rival_facts(moment: Moment) -> str:
     return f" In the whole match the player is {lead} the bot rival {name}: {score}. You may mention the race."
 
 
+SQUAT_CAMERA = 3  # degrees a squat may be short before the umpire is told to refuse it
+
+
 def umpire_question(call: CloseCall) -> dict[str, str]:
+    if call.check == "depth":
+        short = max(0, call.measured - call.standard)
+        return {
+            "state": f"Exercise: {name_of(call.exercise)}. A smaller knee angle is a deeper squat. A clean squat bends the knee to "
+            f"{call.standard} degrees or less. This one bent to {call.measured} degrees, so it was {short} degrees too shallow. "
+            f"The camera can be wrong by up to {SQUAT_CAMERA} degrees. Every other form check passed.",
+            "question": f"Was this squat too shallow by {SQUAT_CAMERA} degrees or less?",
+            "yes": f"It was {SQUAT_CAMERA} degrees or less too shallow, which the camera cannot tell from a clean squat",
+            "no": f"It was more than {SQUAT_CAMERA} degrees too shallow, so it is clearly short of the standard and does not count",
+        }
     degrees = f"{call.measured} degrees. A clean rep reaches {call.standard} degrees or more."
     standard = {
-        "depth": f"The knee bent to {call.measured} degrees at the lowest point. A clean squat bends to "
-        f"{call.standard} degrees or less; a smaller number is deeper.",
         "hands": f"The arms rose to {degrees}",
         "chest": f"The elbow bent to {call.measured} degrees at the lowest point. A clean push-up bends to "
         f"{call.standard} degrees or less; a smaller number is deeper.",

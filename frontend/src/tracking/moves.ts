@@ -31,6 +31,8 @@ export type CountedMove = {
   checks: readonly Check[];
   /** The most the body may lean, and the fault if it leans more. */
   lean?: { check: "back" | "tall"; most: number };
+  /** The most the thigh may be above level at the lowest point. More is the `range` fault, without asking the umpire. */
+  thigh?: number;
   /** Only count while the body is lying down, so that standing arm bends are not push-ups. */
   lying?: boolean;
   /** The usual number of reps. */
@@ -40,9 +42,18 @@ export type CountedMove = {
 export type TimedMove = { timed: true; view: View; amount: number };
 export type Move = CountedMove | TimedMove;
 
+const CLOSE = 12;
+/**
+ * The limits for a squat, in degrees. Change them here: the sample player and the tests follow.
+ * `knee`: a clean squat bends the knee to this angle or less.
+ * `thigh`: at the lowest point, the thigh may be this far above level at most.
+ * `close`: a knee that misses by up to this much goes to the umpire.
+ */
+export const SQUAT = { knee: 95, thigh: 25, close: 6 };
+
 const counted = (move: Omit<CountedMove, "timed" | "close" | "follow"> & { close?: number; follow?: "most" }): CountedMove => ({
   timed: false,
-  close: 12,
+  close: CLOSE,
   follow: "average",
   ...move,
 });
@@ -50,7 +61,7 @@ const counted = (move: Omit<CountedMove, "timed" | "close" | "follow"> & { close
 export const MOVES = {
   squats: counted({
     signal: "kneeBend", view: "any", parts: ["shoulder", "hip", "knee", "ankle"], sides: "one",
-    rest: 25, leave: 45, reach: 55, full: 80, range: "depth", checks: ["depth", "back", "knees"], lean: { check: "back", most: 50 }, amount: 8,
+    rest: 25, leave: 45, reach: 55, full: 180 - SQUAT.knee, close: SQUAT.close, thigh: SQUAT.thigh, range: "depth", checks: ["depth", "back", "knees"], lean: { check: "back", most: 50 }, amount: 8,
   }),
   jumpingJacks: counted({
     signal: "armLift", view: "front", parts: ["shoulder", "wrist", "hip", "ankle"], sides: "both",
@@ -117,7 +128,9 @@ export type Own = { id: OwnExercise; name: string; signal: Signal | "timed"; ful
 const base = (signal: Signal): CountedMove => {
   const move: Move = MOVES[EXAMPLE[signal]];
   if (move.timed) throw new Error(signal);
-  return { ...move, view: "any", follow: signal === "kneeBend" ? "most" : move.follow, range: "fullRange", checks: ["fullRange"], lean: undefined };
+  const own = { ...move, view: "any" as const, range: "fullRange" as const, checks: ["fullRange"] as const, lean: undefined };
+  // A knee bend of the player's own is not a squat, so the limits for squats do not apply.
+  return signal === "kneeBend" ? { ...own, follow: "most", close: CLOSE, thigh: undefined } : own;
 };
 
 /** Counts every rep that is clearly a rep, however far it goes. Used while the player teaches one. */

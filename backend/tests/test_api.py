@@ -16,7 +16,7 @@ from backend.main import create_app
 from backend.sarvam import Sarvam
 
 REP = {"language": "hi-IN", "kind": "rep", "exercise": "squats", "rep": 7, "target": 12, "clean": 6, "faults": ["knees"]}
-CALL = {"exercise": "squats", "rep": 6, "check": "depth", "measured": 104, "standard": 100}
+CALL = {"exercise": "squats", "rep": 6, "check": "depth", "measured": 98, "standard": 95}
 
 
 @pytest.fixture
@@ -248,12 +248,20 @@ def test_the_first_error_is_shown_when_both_fail(sent):
     assert reply.status_code == 502 and "402" in reply.json()["detail"]
 
 
+def test_the_umpire_is_told_how_short_a_squat_was(sent):
+    client = make_client(sent)
+    assert client.post("/api/umpire", json={**CALL, "measured": 101}).status_code == 200
+    asked = sent[-1].content.decode()
+    assert "6 degrees too shallow" in asked and "more than 3 degrees too shallow" in asked
+    assert "8 degrees" not in asked
+
+
 def test_push_ups_are_called_and_judged(sent):
     client = make_client(sent)
     line = {**REP, "exercise": "pushups", "faults": ["hips"]}
     assert client.post("/api/commentary", json=line).status_code == 200
     assert "push-ups" in sent[-1].content.decode() and "straight from shoulders to knees" in sent[-1].content.decode()
-    call = {**CALL, "exercise": "pushups", "check": "chest", "measured": 106}
+    call = {**CALL, "exercise": "pushups", "check": "chest", "measured": 106, "standard": 100}
     assert client.post("/api/umpire", json=call).status_code == 200
     assert "elbow bent to 106 degrees" in sent[-1].content.decode()
 

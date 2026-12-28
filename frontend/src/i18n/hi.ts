@@ -333,6 +333,7 @@ export const hi: Messages = {
   duelReady: "आप तैयार हैं। {name} का इंतज़ार है।",
   getSet: "तैयार हो जाइए",
   checkingLast: "आखिरी रेप जाँचे जा रहे हैं",
+  repNotCounted: "गिना नहीं गया",
   duelDraw: "मुकाबला बराबर रहा!",
   rematch: "फिर से मुकाबला",
   rematchWait: "{name} का इंतज़ार है",

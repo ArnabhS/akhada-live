@@ -331,6 +331,7 @@ export const en = {
   duelReady: "You are ready. Waiting for {name}.",
   getSet: "Get set",
   checkingLast: "Checking the last reps",
+  repNotCounted: "Not counted",
   duelDraw: "It is a draw!",
   rematch: "Rematch",
   rematchWait: "Waiting for {name}",

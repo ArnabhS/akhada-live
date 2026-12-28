@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { EXTRA, LIBRARY, TIMED } from "./exercises.ts";
-import { EXAMPLE, moveOf, parseOwn, SIGNALS, taught, teachingMove, type CountedMove } from "./moves.ts";
+import { EXAMPLE, moveOf, MOVES, parseOwn, SIGNALS, taught, teachingMove, type CountedMove } from "./moves.ts";
 import { poseOf, toLandmarks, type Pose, type Posed } from "./poses.ts";
 import { RepCounter, visibleSides, type Counted, type Rep } from "./rep-counter.ts";
 
@@ -77,6 +77,12 @@ test("every movement has a figure, and holds are never counted", () => {
   assert.throws(() => new RepCounter("plank"));
   // Deleted by the player, but still in a plan.
   assert.equal(moveOf("own:gone12").timed, true);
+});
+
+test("a knee bend of the player's own is not held to the limits of a squat", () => {
+  const own = teachingMove("kneeBend");
+  assert.equal(own.thigh, undefined);
+  assert.equal(own.close, MOVES.lunges.close);
 });
 
 test("damaged exercises are skipped", () => {

@@ -7,8 +7,18 @@
   per day, and on Render the backend refuses calls that did not come through the frontend.
 - **`reasoning_effort: "none"` for chat.** The docs say `null`, but on `/v2` that left thinking on
   and returned an empty line.
-- **A miss of up to 12 degrees goes to the umpire,** because the camera itself is not exact. If the
-  umpire cannot be reached, the rep is not counted as clean.
+- **A narrow miss goes to the umpire,** because the camera itself is not exact: up to 12 degrees in most exercises, 6 in
+  squats. If the umpire cannot be reached, the rep is not counted as clean.
+- **Squats are judged more strictly since 28 December 2026.** In a real duel, a tired player's squats at a knee angle of 106 to 108
+  degrees nearly all scored. The limit was 100, and the umpire was told the camera could be 8 degrees wrong, so he let
+  them through. Now a clean squat bends the knee to 95 degrees or less, and the thigh may be at most 25 degrees above level
+  at the lowest point, which no umpire can overrule. The umpire is asked only about a miss of up to 6 degrees, and is told to
+  refuse more than 3. In two filmed sets of good squats, seen at an angle, the thighs went 4 to 12 degrees below level, so
+  they still count. The limits are starting values, to be tuned on real people, above all from the front. They are in `SQUAT` in
+  `frontend/src/tracking/moves.ts`.
+- **The umpire lets at most two close calls through** for each player in a match or a race. After that a close miss is a miss, in
+  every exercise, so nobody can score all day on narrow misses. The phone keeps this count, so reloading the page in the
+  middle of a duel starts it again. Best runs saved before the change stay as ghosts, even if some of their squats were shallow.
 - **Common lines are prepared, special ones are live.** 97 lines in each language, written by Sarvam-105B and spoken by Bulbul,
   ship with the web page (`frontend/public/lines/`). They cost nothing per match and work while the free backend is asleep. If one is
   missing, that line is written live. They hold no numbers, since the same line fits any point of a match.

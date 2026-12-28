@@ -472,7 +472,7 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
             return [spoken, heard[0], noted[0]]
 
         sample = Moment(language="hi-IN", kind="rep", exercise="squats", rep=7, target=12, clean=6, faults=["knees"])
-        close_call = CloseCall(exercise="squats", rep=6, check="depth", measured=104, standard=100)
+        close_call = CloseCall(exercise="squats", rep=6, check="depth", measured=98, standard=95)
         async def read_sample() -> str:
             return ", ".join(row.name for row in read_rows(await client.extract(SAMPLE_PLAN.read_bytes(), "image/jpeg", ROWS)))
 

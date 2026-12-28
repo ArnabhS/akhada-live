@@ -333,6 +333,7 @@ export const od: Messages = {
   duelReady: "ଆପଣ ପ୍ରସ୍ତୁତ। {name} ଙ୍କୁ ଅପେକ୍ଷା।",
   getSet: "ପ୍ରସ୍ତୁତ ହୁଅନ୍ତୁ",
   checkingLast: "ଶେଷ ରେପ୍ ଯାଞ୍ଚ ହେଉଛି",
+  repNotCounted: "ଗଣାଗଲା ନାହିଁ",
   duelDraw: "ଲଢ଼େଇ ସମାନ ରହିଲା!",
   rematch: "ପୁଣି ଲଢ଼େଇ",
   rematchWait: "{name} ଙ୍କୁ ଅପେକ୍ଷା",

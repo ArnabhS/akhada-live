@@ -231,6 +231,7 @@ Code: `backend/drill.py`, `frontend/src/match/drill.ts`, `use-drill.ts`, `fronte
 
 - **Body tracking:** MediaPipe Pose Landmarker in the browser gives joint positions per frame. Video never leaves the device.
 - **Rep counting:** a small state machine per exercise driven by joint angles (for squats: knee angle goes below a depth threshold, then back up).
+- **Squat limits (built):** `SQUAT` in `frontend/src/tracking/moves.ts` is the only place for them: knee 95 degrees or less, thigh at most 25 above level, and up to 6 short goes to the umpire. The sample player follows it. They are starting values, to be tuned on a real camera. A knee bend of the player's own does not use them.
 - **Form checks:** two or three rule-based checks per exercise. Built: squats, jumping jacks, arm raises, push-ups. Started with three exercises that work on both a propped-up phone and a laptop webcam: squats, jumping jacks and overhead arm raises.
 - **Commentary engine:** the tracker emits events (rep done, bad rep, slowing down, new record, round over). Each event maps to a commentary line.
     - Pre-generate a bank of lines and audio per event type and per language, and cache them, so common moments play instantly.
@@ -238,7 +239,7 @@ Code: `backend/drill.py`, `frontend/src/match/drill.ts`, `use-drill.ts`, `fronte
     - Never queue more than one line; drop stale lines so commentary does not lag behind the body.
     - Built: the bank is `frontend/public/lines/`, made by `backend/make_lines.py` and played by `frontend/src/match/bank.ts`, which decides what is prepared and what is live. Form tips in it are the on-screen `advice_` strings, never written by the model. A new exercise or form check needs its lines too: run the generator again and read the new demo. Prepared lines hold no numbers.
 - **Talking back:** Saaras transcribes the user, Sarvam-105B decides the change (swap exercise, shorten the round, rest), and the commentator says it.
-- **Third umpire:** for a borderline rep, send a text summary of the joint angles to Sarvam Prism for a valid or not-valid decision with a probability, and show it.
+- **Third umpire:** for a borderline rep, send a text summary of the joint angles to Sarvam Prism for a valid or not-valid decision with a probability, and show it. He lets at most 2 close calls through for each player in a match or race (`frontend/src/match/umpire.ts`); after that a close miss is not clean. For squats he is told to refuse a miss of more than 3 degrees (`SQUAT_CAMERA` in `backend/coach.py`).
 - **Sample mode (built):** a drawn figure whose joint positions run through the same pipeline, at `/match?sample=1`, so an evaluator can try everything without a camera. Code: `frontend/src/tracking/sample.ts`. Never save its reps.
 
 ## Later work (build only when the user asks)

@@ -333,6 +333,7 @@ export const kn: Messages = {
   duelReady: "ನೀವು ಸಿದ್ಧ. {name} ಗಾಗಿ ಕಾಯುತ್ತಿದ್ದೇವೆ.",
   getSet: "ಸಿದ್ಧರಾಗಿ",
   checkingLast: "ಕೊನೆಯ ರೆಪ್ ಪರಿಶೀಲಿಸುತ್ತಿದ್ದೇವೆ",
+  repNotCounted: "ಎಣಿಸಿಲ್ಲ",
   duelDraw: "ಸ್ಪರ್ಧೆ ಸಮ!",
   rematch: "ಮತ್ತೆ ಸ್ಪರ್ಧೆ",
   rematchWait: "{name} ಗಾಗಿ ಕಾಯುತ್ತಿದ್ದೇವೆ",

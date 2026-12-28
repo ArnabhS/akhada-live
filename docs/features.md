@@ -11,7 +11,7 @@
 - **Commentary with no wait,** in 10 Indian languages and English. The common calls, such as a clean rep, a mistake, double points
   or one rep to go, were written and recorded beforehand, so they play at once. Sarvam still writes and speaks the special ones as
   they happen: the race with a rival, a run of ten clean reps, and the end of the match.
-- **Third umpire** for reps too close to call.
+- **Third umpire** for reps too close to call. He lets at most two through in a match, so shallow reps do not add up.
 - **Talk to Drona, the coach.** Tap "Ask Drona" and speak in your own language, or mix two: "I'm tired", "fewer reps",
   "another exercise", "how low should I go?". Drona shows what was heard and what will change, answers aloud, and then does
   it. You can answer back. Every important choice also has a button.

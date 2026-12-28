@@ -333,6 +333,7 @@ export const te: Messages = {
   duelReady: "మీరు సిద్ధం. {name} కోసం ఎదురుచూస్తున్నాం.",
   getSet: "సిద్ధంగా ఉండండి",
   checkingLast: "చివరి రెప్స్ పరిశీలిస్తున్నాం",
+  repNotCounted: "లెక్కించలేదు",
   duelDraw: "పోటీ సమం!",
   rematch: "మళ్ళీ పోటీ",
   rematchWait: "{name} కోసం ఎదురుచూస్తున్నాం",

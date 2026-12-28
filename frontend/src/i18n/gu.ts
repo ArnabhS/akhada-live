@@ -333,6 +333,7 @@ export const gu: Messages = {
   duelReady: "તમે તૈયાર છો. {name} ની રાહ જોવાય છે.",
   getSet: "તૈયાર થાઓ",
   checkingLast: "છેલ્લા રેપ તપાસાય છે",
+  repNotCounted: "ગણાયો નહીં",
   duelDraw: "મુકાબલો બરાબર રહ્યો!",
   rematch: "ફરી મુકાબલો",
   rematchWait: "{name} ની રાહ જોવાય છે",

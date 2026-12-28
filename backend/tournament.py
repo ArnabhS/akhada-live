@@ -124,11 +124,12 @@ class Tournament:
     async def leave(self, player: Player) -> None:
         db = await self.db()
         me = self._id(player.device)
+        # The player first: a paper or quote being saved right now checks for them afterwards.
+        await db.players.delete_one({"_id": me})
         # A morning paper that names them goes too.
         await db.papers.delete_many({"players": me})
         await db.quotes.delete_many({"player": me})
         await db.scores.delete_many({"player": me})
-        await db.players.delete_one({"_id": me})
 
     async def add(self, score: Score) -> None:
         db, player, now = await self.db(), self._id(score.device), self.now()

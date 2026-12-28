@@ -135,12 +135,30 @@ def test_only_so_many_texts_a_day(paper, monkeypatch):
 @pytest.mark.parametrize("line", [
     "Find me on t.me/champion", "T . me / champion is me", "champion.com is mine", "Ｗｗｗ．champion．com", "Call 98.76.54.32.10", "Call 9_8_7_6_5_4_3_2",
     "I am fu\u200bck", "f\u200duck the floor", "won \u202eenalp", "\u2066hi there",
+    "fu\u034fck", "fu\ufe01ck", "fu\u3164ck", "f\u0443ck the floor", "fu\u094dck", "\U0001f175\U0001f184ck",
 ])
 def test_quotes_cannot_hide_links_numbers_or_rude_words(paper, line):
     assert paper().said(A, line).status_code == 422
 
 
-@pytest.mark.parametrize("line", ["My legs went on strike... but I won!", "मैंने 10 रेप किए। क्\u200dया बात है!", "ഞാൻ ജയിച്ചു. ഇനി ചായ!"])
+@pytest.mark.parametrize("line", ["My legs went on strike... but I won!", "मैंने 10 रेप किए। क्\u200dया बात है!", "ഞാൻ ജയിച്ചു. ഇനി ചായ!", "I won ❤️ 💪", "Plankमें मज़ा आया"])
 def test_ordinary_quotes_are_kept(paper, line):
     app = paper()
     assert app.said(A, line).status_code == 200
+
+
+def test_a_player_who_leaves_during_the_check_is_not_printed(paper):
+    app = paper()
+    app.clock.wait(days=1)
+    editor = app.app.state.paper
+    real = editor._client.probability
+
+    async def slow(**question):
+        from backend.tournament import Player
+        await editor._cup.leave(Player(device=A))
+        return await real(**question)
+
+    editor._client.probability = slow
+    assert app.submit().status_code == 409 and app.read() == {}
+    join(app, A, "Toofani Tiger")
+    assert app.said(A, "The floor moved, not me.").status_code == 409

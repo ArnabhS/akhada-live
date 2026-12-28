@@ -33,6 +33,9 @@ NICKNAME = re.compile(r"\b[A-Z][a-z]+ [A-Z][a-z]+ \d+\b")
 
 JOINERS = "\u200c\u200d"  # Indian scripts need these two; every other hidden character is refused
 LINK = re.compile(r"[a-z0-9-]+\s?\.\s?[a-z]{2,}\s?/|\b[a-z0-9-]+\.[a-z]{2,}\b", re.IGNORECASE)
+# A letter, mark or digit that is neither plain English nor Indian: look-alikes, invisible fillers and marks that split a word.
+INDIAN = "\u0900-\u0d7f"
+MARK_ON_ENGLISH = re.compile(f"[A-Za-z][{JOINERS}]*[{INDIAN}]")
 PHONE = re.compile(r"\d(?:[\W_]*\d){6,}")
 
 
@@ -54,12 +57,22 @@ def numbers(text: str) -> set[int]:
 
 def tidy(text: str) -> str:
     """One plain form of the text, so look-alike and full-width letters cannot slip past the checks."""
-    return " ".join(unicodedata.normalize("NFKC", text).split())
+    plain = unicodedata.normalize("NFKC", text).replace("\ufe0f", "")  # that one only colours an emoji
+    return " ".join(plain.split())
+
+
+def foreign(letter: str) -> bool:
+    kind = unicodedata.category(letter)
+    if kind[0] == "C":
+        return letter not in JOINERS
+    if "\U0001f100" <= letter <= "\U0001f1ff":  # letters in boxes and circles
+        return True
+    return kind[0] in "LMN" and not (letter.isascii() or "\u0900" <= letter <= "\u0d7f")
 
 
 def unprintable(text: str) -> bool:
     """Links, contact details, rude words and hidden characters. For stories and quotes, after `tidy`."""
-    if any(unicodedata.category(letter) in ("Cc", "Cf", "Co", "Cn") and letter not in JOINERS for letter in text):
+    if any(map(foreign, text)) or any(unicodedata.category(found[0][-1])[0] == "M" for found in MARK_ON_ENGLISH.finditer(text)):
         return True
     bare = re.sub(f"[{JOINERS}]", "", text)
     return any(pattern.search(bare) for pattern in (CONTACT, LINK)) or bool(BLOCKED.search(skeleton(bare)))
@@ -108,6 +121,10 @@ class Paper:
 
     async def facts(self) -> dict:
         """All the agent may write about: yesterday, and the tournament so far."""
+        return (await self._board())[0]
+
+    async def _board(self) -> tuple[dict, dict[str, str]]:
+        """The facts, and which player each name in them belongs to. The ids never leave the server."""
         before = self._cup.now() - timedelta(days=1)
         cup, day, ends = cup_of(before)
         db = await self._cup.db()
@@ -119,7 +136,8 @@ class Paper:
 
         yesterday, so_far = await self._cup.ranking(cup=cup, day=day), await self._cup.ranking(cup=cup)
         number = CUP_DAYS - (ends.date() - before.astimezone(INDIA).date()).days + 1
-        return {
+        who = {row["name"]: row["_id"] for row in [*yesterday[:TOP], *so_far[:TOP]]}
+        facts = {
             "date_of_the_news": day,
             "day_of_the_tournament": number,
             "days_in_a_tournament": CUP_DAYS,
@@ -132,6 +150,11 @@ class Paper:
             "tournament_so_far": shown(so_far),
             "players_in_the_tournament": len(so_far),
         }
+        return facts, who
+
+    async def _all_still_in(self, players: list[str]) -> bool:
+        """Asked after saving, as somebody may have left while Prism was reading."""
+        return await (await self._cup.db()).players.count_documents({"_id": {"$in": players}}) == len(players)
 
     @staticmethod
     def allowed(facts: dict) -> dict:
@@ -152,7 +175,8 @@ class Paper:
         sent = await db.papers_sent.find_one_and_update({"_id": today}, {"$inc": {"count": 1}}, upsert=True, return_document=True)
         if sent["count"] > A_DAY:
             raise HTTPException(429, "That is enough for today.")
-        allowed = self.allowed(await self.facts())
+        facts, who = await self._board()
+        allowed = self.allowed(facts)
         if why := problem(story, allowed):
             raise HTTPException(422, why)
         text = f"{story.headline}\n{story.story}"
@@ -162,13 +186,18 @@ class Paper:
             raise HTTPException(503, "The text could not be checked. Send it again in a moment.") from None
         if rude >= RUDE:
             raise HTTPException(422, "This may read as mocking someone. Tease about reps and excuses only.")
+        entry = {"_id": f"{today}:{story.language}"}
+        # By id, so that a player who changes their name and then leaves is still found.
+        players = sorted({who[name] for name in allowed["names"] if name in text})
         await db.papers.replace_one(
-            {"_id": f"{today}:{story.language}"},
+            entry,
             {"day": today, "language": story.language, "headline": story.headline.strip(), "story": story.story.strip(),
-             # By id, so that a player who changes their name and then leaves is still found.
-             "players": [player["_id"] async for player in db.players.find({"name": {"$in": [name for name in allowed["names"] if name in text]}})]},
+             "players": players},
             upsert=True,
         )
+        if not await self._all_still_in(players):
+            await db.papers.delete_one(entry)
+            raise HTTPException(409, "A player in this text has just left. Get the facts again.")
 
     async def read(self, language: str) -> dict:
         """The latest paper in this language, or in English, with what players said the day before."""
@@ -208,3 +237,6 @@ class Paper:
             raise HTTPException(422, "This line cannot be printed.")
         paper = cup_of(now + timedelta(days=1))[1]
         await db.quotes.replace_one({"_id": f"{player}:{paper}"}, {"player": player, "paper": paper, "text": text, "at": now}, upsert=True)
+        if not await self._all_still_in([player]):
+            await db.quotes.delete_many({"player": player})
+            raise Refused("Join the tournament first.")

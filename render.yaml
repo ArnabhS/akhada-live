@@ -17,6 +17,17 @@ services:
         sync: false
       - key: MONGODB_URI # MongoDB Atlas, for the tournament; without it the board says it is not open
         sync: false
+      # The reporter on Sarvam Voice Agents. Without these four the press conference is in writing only.
+      - key: AGENT_API_KEY # from Voice Agents: Settings, API Key. It is not the same as SARVAM_API_KEY
+        sync: false
+      - key: AGENT_ORG_ID
+        sync: false
+      - key: AGENT_WORKSPACE_ID
+        sync: false
+      - key: AGENT_ID
+        sync: false
+      - key: PRESS_CALLS_PER_DAY # at most 7 rupees each; 0 turns the calls off
+        value: "10"
       - key: CALLS_PER_MINUTE
         value: "40"
       - key: CALLS_PER_DAY

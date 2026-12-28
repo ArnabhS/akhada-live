@@ -30,6 +30,15 @@ server {
       proxy_pass ${BACKEND_URL};
     }
 
+    # A call with the reporter: the player's voice one way, his the other.
+    location = /api/press/call {
+      proxy_set_header Upgrade $http_upgrade;
+      proxy_set_header Connection "upgrade";
+      proxy_set_header X-Proxy-Secret "${PROXY_SECRET}";
+      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      proxy_pass ${BACKEND_URL};
+    }
+
     # Voice clips, and photos of a workout plan. Passed straight on, so none is ever written to disk here.
     location ~ ^/api/(hear|diary|plan|cheer)$ {
       proxy_request_buffering off;

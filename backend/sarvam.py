@@ -1,4 +1,4 @@
-"""The only place that talks to api.sarvam.ai."""
+"""The only place that asks Sarvam for anything. A call with a voice agent then runs in press.py."""
 
 import asyncio
 import base64
@@ -11,6 +11,7 @@ import httpx
 from .languages import Voice, scripts_in
 
 BASE_URL = "https://api.sarvam.ai"
+AGENTS_URL = "https://apps.sarvam.ai/api/app-runtime"  # Voice Agents, which has its own address and its own key
 READ_SECONDS = 40  # a photo of one page took 5 to 9 seconds in tests
 
 
@@ -41,8 +42,19 @@ class Sarvam:
         key = os.environ.get("SARVAM_API_KEY", "").strip()
         if not key:
             raise SarvamError(503, "SARVAM_API_KEY is not set on the backend.")
+        return await self._ask(method, path, {"api-subscription-key": key}, **body)
+
+    async def call_address(self, key: str, org: str, workspace: str, app: str) -> str:
+        """The signed WebSocket address for one call with a voice agent. Asking for it starts no call."""
+        path = f"{AGENTS_URL}/orgs/{org}/workspaces/{workspace}/apps/{app}/url"
+        url = (await self._ask("GET", path, {"X-API-Key": key}, params={"interaction_type": "call"})).get("url")
+        if not isinstance(url, str) or not url:
+            raise SarvamError(502, "Sarvam sent no address for the call.")
+        return url
+
+    async def _ask(self, method: str, path: str, headers: dict[str, str], **body) -> dict:
         try:
-            response = await self._http.request(method, path, headers={"api-subscription-key": key}, **body)
+            response = await self._http.request(method, path, headers=headers, **body)
         except httpx.TimeoutException as error:
             raise SarvamError(504, "Sarvam took too long to answer.") from error
         except httpx.HTTPError as error:

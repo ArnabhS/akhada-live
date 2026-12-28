@@ -26,6 +26,15 @@ services:
         sync: false
       - key: AGENT_ID
         sync: false
+      # The rivals, one agent each. One without an id calls in writing.
+      - key: AGENT_CHHOTU_ID
+        sync: false
+      - key: AGENT_BIJLI_ID
+        sync: false
+      - key: AGENT_RUSTAM_ID
+        sync: false
+      - key: RIVAL_CALLS_PER_DAY # about 3.50 rupees each; 0 turns the calls off
+        value: "10"
       - key: PRESS_CALLS_PER_DAY # at most 7 rupees each; 0 turns the calls off
         value: "10"
       - key: CALLS_PER_MINUTE

@@ -15,6 +15,8 @@
 | `POST /api/cheer` | A spoken cheer: heard, checked, translated and passed to the player |
 | `GET /api/press` | Whether the reporter can take a call now |
 | `WS /api/press/call` | A call with the reporter: sound both ways, the words, and at the end up to three headlines |
+| `GET /api/rival` | Whether this rival can call by voice now |
+| `WS /api/rival/call` | A call with a rival: sound both ways and the words |
 | `POST /api/plan` | The exercises on a photo of a workout plan |
 | `POST /api/exercise` | How to count an exercise the player names: one fixed choice, never text |
 | `POST /api/tournament` | The board, with the player's own place |

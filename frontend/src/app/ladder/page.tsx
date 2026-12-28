@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useLanguage } from "@/components/language-provider";
 import { Medal, type Metal } from "@/components/medal";
 import { Poster } from "@/components/poster";
+import { RivalCall } from "@/components/rival-call";
 import { Face } from "@/components/wrestler";
 import { ladder, RANKS, rivalFinal, standing } from "@/match/rivals";
 import { useNextRounds } from "@/match/use-diary";
@@ -30,6 +31,7 @@ export default function LadderPage() {
 
   return (
     <div className="flex flex-1 flex-col gap-3.5">
+      <RivalCall why="tease" />
       <Poster title={t("rivalLadder")} className="bg-green pb-5">
         <div className="mt-3 flex items-center gap-4">
           <Medal metal={RANK_METAL[rankIndex]} stars={rankIndex + 1} className="stand h-28 w-28 shrink-0" />

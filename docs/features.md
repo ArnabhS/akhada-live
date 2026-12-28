@@ -68,6 +68,10 @@
   Sarvam-105B then picks your best line. You can use it, see another or drop it, and only a line you accept goes on your share card.
   Without a microphone, when the day's calls are used up or if the call fails, the same three questions come in writing with answers to tap.
   If something hurts, the call ends at once and the app tells you to rest. It is not offered after a match in which pain came up.
+- **Your rival calls.** Once a day, when you open Today or the ladder, the next rival calls inside the app. Accept, and an AI voice made with Sarvam Voice Agents teases you
+  for up to 45 seconds. You can answer back, you see every word, and the call ends with a button to fight that rival. Decline, and nothing happens. A rival you
+  have just beaten calls once with an excuse. Without a voice for that rival, or when the day's calls are used up, the call is in writing with answers to tap.
+  If something hurts, it ends at once and the app tells you to rest. Nobody calls after a match or a diary note in which pain came up.
 - **Share card.** A picture with the rival you beat, your clean reps, your headline from the press conference if you chose one, and the live link. It is made on
   the device from words and numbers only, never from the camera.
 - **Scorecard, streak and record** from your own matches, saved on your device. Targets rise

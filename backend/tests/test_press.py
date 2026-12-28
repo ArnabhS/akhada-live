@@ -10,9 +10,10 @@ from fastapi.testclient import TestClient
 from websockets.asyncio.server import serve
 from websockets.exceptions import ConnectionClosed
 
+from backend.calls import Talk, sound
 from backend.languages import LANGUAGES, assumes_gender, written_in
 from backend.main import create_app
-from backend.press import GREETINGS, Press, Start, Talk, facts, greeting, sound, word_for_word
+from backend.press import GREETINGS, Press, Start, facts, greeting, word_for_word
 from backend.sarvam import Sarvam
 
 START = {
@@ -216,7 +217,7 @@ def test_he_answers_only_once_he_gets_sound(call):
 
 
 def test_no_answer(call, monkeypatch):
-    monkeypatch.setattr("backend.press.CONNECT_SECONDS", 0.4)
+    monkeypatch.setattr("backend.calls.CONNECT_SECONDS", 0.4)
     client, reporter = call(waits)
 
     async def silent(line):
@@ -226,7 +227,7 @@ def test_no_answer(call, monkeypatch):
     reporter.answer = silent
     with client, client.websocket_connect("/api/press/call") as socket:
         socket.send_json(START)
-        assert until_end(socket)[0] == [{"end": "failed", "lines": []}]
+        assert until_end(socket)[0] == [{"end": "failed"}]
 
 
 async def says_nothing(line, reporter):

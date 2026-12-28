@@ -30,8 +30,8 @@ server {
       proxy_pass ${BACKEND_URL};
     }
 
-    # A call with the reporter: the player's voice one way, his the other.
-    location = /api/press/call {
+    # A call with the reporter or a rival: the player's voice one way, theirs the other.
+    location ~ ^/api/(press|rival)/call$ {
       proxy_set_header Upgrade $http_upgrade;
       proxy_set_header Connection "upgrade";
       proxy_set_header X-Proxy-Secret "${PROXY_SECRET}";

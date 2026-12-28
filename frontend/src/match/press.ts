@@ -36,7 +36,7 @@ export const pressQuestions = (mistake: boolean) =>
     { ask: "pressMessage", answers: ["pressD1", "pressD2", "pressD3"] },
   ] as const;
 
-export type Turn = { who: "you" | "reporter"; text: string };
+export type Turn = { who: "you" | "agent"; text: string };
 
 /** Puts a turn in its place. The server sends a turn again as it grows. */
 export function withTurn(turns: Turn[], at: number, turn: Turn): Turn[] {

@@ -103,6 +103,11 @@
   starts them again. At 0 everyone gets the questions in writing. The microphone is asked for before the call, so a call nobody can answer never starts.
 - **The headline is always the player's own words.** The model only points at a line. Code finds it in what the player said, and Prism checks it. A line it cannot check is not offered.
 - **Prism listens for pain during the interview.** The reporter's prompt tells him to stop, but a prompt is not a guarantee, so our server also ends the call. The advice shown then is written by hand.
+- **One agent plays all three rivals.** Our server tells it which character to be. In Voice Agents a voice belongs to an agent, so they share one voice. That is less to set up, and a rival
+  can still get an agent, and a voice, of their own. Without any agent they call in writing. All calls share one relay, `backend/calls.py`.
+- **A rival's call is a banner, not a full screen.** It covers the top of the page and moves nothing, so "Start match" stays where it is. It rings once a day, when Today or the
+  ladder is open. The excuse after a loss is one extra call for each win.
+- **A rival's call ends after 45 seconds,** inside one billed minute: about 3.50 rupees. The limits are 10 a day for the site and 2 for each address, apart from the reporter's.
 - **A diary note shapes only the next match.** After that, a new note is needed.
 - **Changes happen by themselves after 5 seconds,** because the player may be far from the phone. Ending the match and
   anything about pain wait for a tap.

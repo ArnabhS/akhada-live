@@ -7,6 +7,7 @@ import { DiaryOffer } from "@/components/diary-offer";
 import { DrillOffer } from "@/components/drill-offer";
 import { useLanguage } from "@/components/language-provider";
 import { Medal } from "@/components/medal";
+import { RivalCall } from "@/components/rival-call";
 import { TopBar } from "@/components/top-bar";
 import { Face } from "@/components/wrestler";
 import { recordClean } from "@/match/history";
@@ -46,6 +47,7 @@ export default function TodayPage() {
   return (
     <div className="flex flex-1 flex-col sm:px-1">
       <TopBar />
+      <RivalCall why="tease" />
       <div className="rise pt-1.5">
         <h1 className="headline">{t("todaysMatch")}</h1>
         <p className="mt-1 text-muted">{t("roundsAndMinutes", { rounds: rounds.length, minutes })}</p>

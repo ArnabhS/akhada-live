@@ -10,6 +10,7 @@ import { Logo } from "@/components/logo";
 import { NoteCard } from "@/components/note-card";
 import { ScoreCard } from "@/components/score-card";
 import { PressCard } from "@/components/press-card";
+import { RivalCall } from "@/components/rival-call";
 import { PageTitle } from "@/components/top-bar";
 import { webLanguage } from "@/lib/languages";
 import { isWon, topFault, totalClean, totalReps } from "@/match/history";
@@ -57,6 +58,8 @@ export default function ScoresPage() {
   return (
     <div className="flex flex-1 flex-col gap-3.5">
       <PageTitle title={last.rival ? t(won ? "beatRival" : "lostTo", { name: t(last.rival.id) }) : t(won ? "matchWon" : "lastMatch")} note={formatDate(last.at)} />
+
+      <RivalCall why="excuse" />
 
       <ScoreCard match={last} previous={previous} won={won} />
 

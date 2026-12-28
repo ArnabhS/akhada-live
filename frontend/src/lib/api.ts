@@ -162,10 +162,10 @@ export async function sendScore(device: string, score: Score): Promise<void> {
   await call("tournament/score", { device, ...score });
 }
 
-/** Whether the reporter can take a call now. If the server cannot say, the questions come in writing. */
-export async function canCallReporter(signal: AbortSignal): Promise<boolean> {
+/** Whether the reporter, or this rival, can talk by voice now. If the server cannot say, it goes on in writing. */
+export async function canCall(who: "press" | RivalId, signal: AbortSignal): Promise<boolean> {
   try {
-    return (await (await call("press", undefined, signal)).json()).live === true;
+    return (await (await call(who === "press" ? who : `rival?who=${who}`, undefined, signal)).json()).live === true;
   } catch {
     return false;
   }

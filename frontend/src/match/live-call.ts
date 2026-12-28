@@ -1,11 +1,12 @@
 import type { LanguageCode } from "@/lib/languages";
 import type { PressFacts, Turn } from "./press";
+import type { RingFacts } from "./ring";
 
 const RATE = 16_000;
-/** After this the questions come in writing instead. */
+/** After this the talk goes on in writing instead. */
 const PICK_UP_MS = 22_000;
-/** How long to wait for the headline after the call. */
-const HEADLINE_MS = 16_000;
+/** How long to wait for the last checks, and the headline, after the call. */
+const CLOSING_MS = 16_000;
 
 /** Runs beside the page: turns the microphone into 16-bit sound at 16,000 samples a second, in pieces of 40 ms. */
 const MIC = `
@@ -30,20 +31,20 @@ export type CallEnd = "done" | "failed" | "full" | "pain";
 type News = { on: true; seconds: number } | ({ turn: number } & Turn) | { hush: true } | { end: CallEnd; lines?: string[] };
 
 export type CallEvents = {
-  /** The reporter has picked up. */
+  /** They have picked up. */
   onStart: (seconds: number) => void;
   onTurn: (at: number, turn: Turn) => void;
   onSpeaking: (speaking: boolean) => void;
-  /** The talking is over, and the headline is being picked. */
+  /** The player has hung up, and the server is finishing. */
   onOver: () => void;
   onEnd: (why: CallEnd, lines: string[]) => void;
 };
 
 /**
- * One call with the reporter, through our own server. Make it straight from a tap, or the phone will not play sound.
+ * One call with the reporter or a rival, through our own server. Make it straight from a tap, or the phone will not play sound.
  * The microphone is asked for first, so a call that costs something never starts without one.
  */
-export class PressCall {
+export class LiveCall {
   private readonly context = new AudioContext();
   private readonly events: CallEvents;
   private stream?: MediaStream;
@@ -54,11 +55,16 @@ export class PressCall {
   /** When the sound received so far has been played, in the time of the audio context. */
   private playedAt = 0;
   private over = false;
-  /** Set once the server has ended the call, while his last words still play. */
+  /** Set once the server has ended the call, while the last words still play. */
   private wrapUp?: () => void;
   private closed = false;
 
-  constructor(language: LanguageCode, facts: PressFacts, events: CallEvents) {
+  constructor(
+    private readonly who: "press" | "rival",
+    language: LanguageCode,
+    facts: PressFacts | RingFacts,
+    events: CallEvents,
+  ) {
     this.events = events;
     void this.open({ do: "start", language, ...facts });
   }
@@ -84,7 +90,7 @@ export class PressCall {
       return this.finish("failed");
     }
 
-    const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/press/call`);
+    const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/${this.who}/call`);
     socket.binaryType = "arraybuffer";
     this.socket = socket;
     this.late = setTimeout(() => this.finish("failed"), PICK_UP_MS);
@@ -105,7 +111,7 @@ export class PressCall {
     else if ("end" in news) {
       this.over = true;
       this.stopMic();
-      // Let him finish his last words, except after pain.
+      // Let them finish their last words, except after pain.
       const left = news.end === "done" ? Math.max(0, this.playedAt - this.context.currentTime) * 1000 : 0;
       this.socket!.onclose = null;
       clearTimeout(this.late);
@@ -133,7 +139,7 @@ export class PressCall {
     this.quiet = setTimeout(() => this.events.onSpeaking(false), (this.playedAt - this.context.currentTime) * 1000 + 150);
   }
 
-  /** The player spoke over him, so he stops. */
+  /** The player spoke over them, so they stop. */
   private hush() {
     for (const source of this.playing) source.stop();
     this.playing.clear();
@@ -142,7 +148,7 @@ export class PressCall {
     this.events.onSpeaking(false);
   }
 
-  /** The player ends the interview. The headline still follows. */
+  /** The player ends the call. The end still comes from the server. */
   end() {
     if (this.wrapUp) return this.wrapUp();
     if (this.over || this.closed) return;
@@ -153,7 +159,7 @@ export class PressCall {
     if (this.socket?.readyState !== WebSocket.OPEN) return this.finish("failed");
     this.socket.send('{"do":"end"}');
     clearTimeout(this.late);
-    this.late = setTimeout(() => this.finish("done"), HEADLINE_MS);
+    this.late = setTimeout(() => this.finish("done"), CLOSING_MS);
   }
 
   private stopMic() {

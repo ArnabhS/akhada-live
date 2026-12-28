@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { canCallReporter } from "@/lib/api";
+import { canCall } from "@/lib/api";
 import { totalClean, type Match } from "@/match/history";
 import { pressFacts, pressQuestions, withTurn, type Turn } from "@/match/press";
-import { PressCall } from "@/match/press-call";
+import { LiveCall } from "@/match/live-call";
 import { useLanguage } from "./language-provider";
+import { Turns } from "./turns";
 
 type Change = { quote?: string; hurt?: true };
 
@@ -21,7 +22,7 @@ export function PressCard({ match, onChange, onOpen }: { match: Match; onChange?
   const [live, setLive] = useState(false);
   useEffect(() => {
     const request = new AbortController();
-    canCallReporter(request.signal).then((can) => !request.signal.aborted && setLive(can));
+    canCall("press", request.signal).then((can) => !request.signal.aborted && setLive(can));
     return () => request.abort();
   }, []);
 
@@ -92,8 +93,7 @@ function PressRoom({
 }) {
   const { language, t } = useLanguage();
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const callRef = useRef<PressCall | null>(null);
-  const lastRef = useRef<HTMLLIElement>(null);
+  const callRef = useRef<LiveCall | null>(null);
   const [view, setView] = useState<View>(live ? { step: "notice" } : { step: "writing", at: 0, failed: false });
   const [turns, setTurns] = useState<Turn[]>([]);
   const [speaking, setSpeaking] = useState(false);
@@ -110,13 +110,10 @@ function PressRoom({
     const timer = setInterval(() => setLeft((seconds) => Math.max(0, seconds - 1)), 1000);
     return () => clearInterval(timer);
   }, [talking]);
-  useEffect(() => {
-    lastRef.current?.scrollIntoView({ block: "end" });
-  }, [turns]);
 
   function talk() {
     setView({ step: "calling" });
-    callRef.current = new PressCall(language, pressFacts(match), {
+    callRef.current = new LiveCall("press", language, pressFacts(match), {
       onStart: (seconds) => {
         setLeft(seconds);
         setView({ step: "talking" });
@@ -150,7 +147,7 @@ function PressRoom({
 
   function answer(text: string) {
     if (view.step !== "writing") return;
-    const said: Turn[] = [...turns, { who: "reporter", text: asked }, { who: "you", text }];
+    const said: Turn[] = [...turns, { who: "agent", text: asked }, { who: "you", text }];
     setTurns(said);
     if (view.at + 1 < questions.length) setView({ ...view, at: view.at + 1 });
     // The last answer is a message to the rival, which makes the best headline.
@@ -160,7 +157,7 @@ function PressRoom({
   const headline = view.step === "headline" ? view.lines[view.at] : undefined;
   const status =
     view.step === "calling" ? t("pressCalling") : view.step === "picking" ? t("pressPicking") : talking ? t(speaking ? "pressSpeaking" : "pressYourTurn") : "";
-  const shown: Turn[] = question ? [...turns, { who: "reporter", text: view.step === "writing" && view.at === 0 ? `${t("pressHello")} ${asked}` : asked }] : turns;
+  const shown: Turn[] = question ? [...turns, { who: "agent", text: view.step === "writing" && view.at === 0 ? `${t("pressHello")} ${asked}` : asked }] : turns;
 
   return (
     <dialog
@@ -211,18 +208,7 @@ function PressRoom({
           {(view.step === "calling" || talking || view.step === "picking" || question) && (
             <>
               {view.step === "writing" && view.failed && <p className="rounded-[18px] bg-sand px-4 py-3 leading-snug font-bold">{t("pressNoCall")}</p>}
-              <ol className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto" aria-live="polite">
-                {shown.map(({ who, text }, i) => (
-                  <li
-                    key={i}
-                    ref={i === shown.length - 1 ? lastRef : undefined}
-                    className={`max-w-[88%] rounded-[22px] px-4 py-3 ${who === "you" ? "self-end rounded-br-md bg-sand" : "self-start rounded-bl-md bg-white"}`}
-                  >
-                    <p className="text-[0.82rem] font-bold text-muted">{t(who === "you" ? "you" : "pressReporter")}</p>
-                    <p className="text-[1.15rem] leading-snug font-bold">{text}</p>
-                  </li>
-                ))}
-              </ol>
+              <Turns turns={shown} agent={t("pressReporter")} />
               {status && (
                 <p role="status" className="text-center text-[1.2rem] leading-snug font-extrabold">
                   {status}

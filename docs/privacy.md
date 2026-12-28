@@ -26,6 +26,10 @@ stopped and went on. Never your name, a diary note or anything about pain. **Sar
 We keep neither the sound nor the words. What you say is checked for pain, and your best lines for abuse, and then it is gone from our backend's memory.
 Each call has a new random id. A headline is saved only if you accept it, in your browser, with that match. Answers you tap are never sent anywhere.
 
+A call from a rival works the same way, and only starts when you tap "Accept". Your voice goes through our backend to Sarvam Voice Agents for 45 seconds at most, and
+**Sarvam records it**. With it go the exercises of your next match, the reps to beat, and the result of your last match against that rival. We keep neither the sound nor
+the words. Your browser remembers only that the rival has called.
+
 In a live duel, your phone sends the exercise, each rep's number, and whether it was clean. So that your friend can see you move, it also sends where
 12 joints and your head are, about 12 times a second, in whole centimetres from the middle of your hips. Video is never sent, and
 nothing about your face or room. Our backend passes the positions on and does not keep them. Your friend sees a drawn figure, your

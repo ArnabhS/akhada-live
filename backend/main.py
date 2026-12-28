@@ -13,6 +13,7 @@ from fastapi import FastAPI, HTTPException, Request, Response, WebSocket
 from fastapi.responses import JSONResponse
 from pymongo.errors import PyMongoError
 
+from .calls import address, settings
 from .coach import CloseCall, Moment, backup_line, commentary_prompt, fixed_backup, names_wrong_joint, umpire_question
 from .diary import CONTEXT, MAX_NOTE, RULES, SYSTEM, Note, choose, note_question
 from .diary import FORMAT as DIARY_FORMAT
@@ -29,10 +30,14 @@ from .limits import Limits
 from .names import BLOCKED, RUDE, BadName, Names, skeleton
 from .sarvam import Sarvam, SarvamError
 from .pain import Sore
-from .press import Press, calls_a_day, settings
+from .press import AGENT as REPORTER
+from .press import Press
+from .press import calls_a_day as press_calls_a_day
 from .plan import FORMAT as PLAN_FORMAT
 from .plan import MAX_ASKED, ROWS, known, matched, read_rows
 from .plan import SYSTEM as PLAN_SYSTEM
+from .rivals import RivalId, Rivals
+from .rivals import calls_a_day as rival_calls_a_day
 from .stadium import CONTACT, cheer_prompt, cheer_question, may_be_said, name_of_fan, trimmed
 from .tournament import Join, Player, Refused, Score, Tournament, Viewer
 
@@ -45,10 +50,11 @@ MAX_PHOTO_BYTES = 4_000_000  # the app shrinks photos to well under this
 SAMPLE_PLAN = Path(__file__).with_name("sample-plan.jpg")  # for the status page
 STATUS_KEPT_SECONDS = 300
 PRESS_CALLS_EACH = 2  # a day, for one address
+RIVAL_CALLS_EACH = 2
 CHAT_SECONDS = 6  # a line later than this is stale; it normally takes under one second
 
 
-def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = None, duel_times: Times | None = None, press: Press | None = None) -> FastAPI:
+def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = None, duel_times: Times | None = None, press: Press | None = None, rivals: Rivals | None = None) -> FastAPI:
     client = sarvam or Sarvam()
     limits = Limits()
     cup = tournament or Tournament(Names(client))
@@ -60,7 +66,9 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
     join_limits = Limits(per_minute=30, per_day=2000, per_day_each=300)  # many players can share one Wi-Fi
     # A call with the reporter costs up to 7 rupees, so there are only a few a day.
     reporter = press or Press(client)
-    press_limits = Limits(per_minute=2, per_day=max(1, calls_a_day()), per_day_each=PRESS_CALLS_EACH)
+    press_limits = Limits(per_minute=2, per_day=max(1, press_calls_a_day()), per_day_each=PRESS_CALLS_EACH)
+    callers = rivals or Rivals(client)
+    rival_limits = Limits(per_minute=2, per_day=max(1, rival_calls_a_day()), per_day_each=RIVAL_CALLS_EACH)
     # Speech is only made for lines written here, so nobody can send their own text.
     lines: OrderedDict[str, tuple[str, str, Voice]] = OrderedDict()
 
@@ -449,6 +457,18 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
             return await socket.close()
         await reporter.serve(socket, lambda: press_limits.spend(socket))
 
+    @app.get("/api/rival")
+    async def rival_is_open(request: Request, who: RivalId) -> dict[str, bool]:
+        """Whether this rival can call by voice now. If not, they call in writing."""
+        return {"live": callers.is_open(who) and rival_limits.has_room(request)}
+
+    @app.websocket("/api/rival/call")
+    async def rival_call(socket: WebSocket) -> None:
+        given = socket.headers.get("x-proxy-secret", "").encode()
+        if expected and not secrets.compare_digest(given, expected):
+            return await socket.close()
+        await callers.serve(socket, lambda: rival_limits.spend(socket))
+
     @app.post("/api/status")
     async def status(request: Request) -> list[dict]:
         """Calls each Sarvam product once with a tiny input. A full pass is reused for a while."""
@@ -493,9 +513,11 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
         async def read_sample() -> str:
             return ", ".join(row.name for row in read_rows(await client.extract(SAMPLE_PLAN.read_bytes(), "image/jpeg", ROWS)))
 
-        async def reach_reporter() -> str:
-            await reporter.address()
+        async def reach(agent: str) -> str:
+            await address(client, agent)
             return "Ready. No call was started."
+
+        agents = {"press reporter": REPORTER, **callers.ready}
 
         habit = Mistake(exercise="squats", check="depth", missed=[3, 4], reps=[8, 10])
         chat, voices, translated, decided, read, opened, *agent = await asyncio.gather(
@@ -505,7 +527,7 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
             check("Prism", "sarvam-prism", client.probability(**umpire_question(close_call))),
             check("Document AI", "sarvam-vision-v1", read_sample()),
             check("Token Factory", DRILL_MODEL, ask_for_drill([habit])),
-            *([check("Voice Agents", "press reporter", reach_reporter())] if settings() else []),
+            *(check("Voice Agents", name, reach(agent)) for name, agent in agents.items() if settings(agent)),
         )
         results = [chat[0], *voices, translated[0], decided[0], read[0], opened[0], *(result for result, _ in agent)]
         if all(result["ok"] for result in results):

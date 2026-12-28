@@ -235,7 +235,7 @@ The app already sounds like a sports broadcast. Match Day adds what happens arou
 
 ### 1. Press conference (Sarvam Voice Agents) (built)
 
-Code: `backend/press.py` (the relay, limits and headline), `press.json` (the greeting, the same as `pressHello` and `pressHow` in the language files; a test checks it), `frontend/src/match/press.ts`, `press-call.ts` (microphone and sound), `frontend/src/components/press-card.tsx`. The call goes browser, our backend, Sarvam. Tests use a pretend reporter: a real call costs up to ₹7, so ask first. The agent's prompt lives in the Voice Agents dashboard.
+Code: `backend/calls.py` (the relay for every call), `backend/press.py` (facts, limits and headline), `press.json` (the greeting, the same as `pressHello` and `pressHow` in the language files; a test checks it), `frontend/src/match/press.ts`, `live-call.ts` (microphone and sound), `frontend/src/components/press-card.tsx`. The call goes browser, our backend, Sarvam. Tests use a pretend reporter: a real call costs up to ₹7, so ask first. The agent's prompt lives in the Voice Agents dashboard.
 
 - After a match, on Scores, a button: "Face the press". Optional, never automatic, and also after the sample match so that judges can try it.
 - A cheeky reporter asks three short questions about this match, one at a time, in the player's language, and picks up on what they said. At most 90 seconds, then he thanks them and ends the call. A clear "End" button at all times.
@@ -244,7 +244,9 @@ Code: `backend/press.py` (the relay, limits and headline), `press.json` (the gre
 - **The headline:** afterwards Sarvam-105B picks the player's best line. Code checks that it is word for word from what the player said, and Prism checks it for abuse. The player can accept it, pick another or drop it. Only an accepted line goes on the share card.
 - **Without a microphone, or if the agent fails:** the same three questions as text, with ready answers to tap.
 
-### 2. Your rival calls (Sarvam Voice Agents)
+### 2. Your rival calls (Sarvam Voice Agents) (built)
+
+Code: `backend/rivals.py`, `rivals.json` (the first words, the same as `rivalHello`, `…_taunt` and `…_beaten` in the language files; a test checks it), `frontend/src/match/ring.ts` (who calls and when), `use-ring.ts`, `frontend/src/components/rival-call.tsx`. One agent (`AGENT_RIVAL_ID`) plays all three, set up as in `docs/rival-agents.md`; the user chose this, so they share a voice. A rival with their own agent id uses that instead. Without any id they call in writing. A real call costs about ₹3.50, so ask first.
 
 - On Today or the ladder, an incoming call screen inside the app from the next rival (Chhotu Chela, Bijli Bai, Rustam): Accept or Decline. Declining costs nothing. At most once a day, never during a match, never a real phone call.
 - The rival teases in character for up to 45 seconds and the player can answer back. The call ends with "Start match" against that rival. After losing, the rival may call once with an excuse.
@@ -272,7 +274,7 @@ Code: `backend/press.py` (the relay, limits and headline), `press.json` (the gre
 - **Pain comes first.** The reporter and the rivals are told to stop joking and advise rest if the player mentions pain, dizziness or injury. Do not offer either call after a match in which pain came up. Never diagnose.
 - **Never tease** about body, weight, looks, gender, religion, caste, region or language. Tease about reps and excuses.
 - **Privacy:** say before the first call that the player's voice goes to Sarvam. Never save the audio or the full transcript. A quote is stored only after the player says yes. Check what Sarvam keeps and write it in `docs/privacy.md`.
-- Drona keeps his own voice. The reporter and each rival need different ones.
+- Drona keeps his own voice. The reporter and the rivals need different ones.
 - After each part, update the README's product table, `docs/features.md` and the status page.
 
 ### Ideas for later (do not build now)

@@ -23,3 +23,8 @@ export function useMatches(): Match[] {
 export function saveMatch(match: Match) {
   writeSetting(STORAGE_KEY, JSON.stringify([match, ...currentMatches()].slice(0, MAX_KEPT)));
 }
+
+/** Changes a saved match, such as the headline the player chose. */
+export function updateMatch(at: string, change: Partial<Pick<Match, "quote" | "hurt">>) {
+  writeSetting(STORAGE_KEY, JSON.stringify(currentMatches().map((match) => (match.at === at ? { ...match, ...change } : match))));
+}

@@ -9,13 +9,15 @@ import { Gada } from "@/components/gada";
 import { Logo } from "@/components/logo";
 import { NoteCard } from "@/components/note-card";
 import { ScoreCard } from "@/components/score-card";
+import { PressCard } from "@/components/press-card";
 import { PageTitle } from "@/components/top-bar";
 import { webLanguage } from "@/lib/languages";
 import { isWon, topFault, totalClean, totalReps } from "@/match/history";
 import { beatRival } from "@/match/rivals";
-import { useMatches } from "@/match/use-matches";
+import { updateMatch, useMatches } from "@/match/use-matches";
 import { useExerciseName } from "@/components/use-exercise-name";
 import { fitsBoard } from "@/match/tournament";
+import { useLatestNote } from "@/match/use-diary";
 import { useEntry } from "@/match/use-tournament";
 
 const SHOWN = 5;
@@ -27,6 +29,8 @@ export default function ScoresPage() {
   const matches = useMatches();
   const [last, previous] = matches;
   const entry = useEntry();
+  // Pain in the diary note counts like pain in the match: no reporter after it.
+  const sore = useLatestNote()?.advice?.change === "avoid";
 
   if (!last) {
     return (
@@ -55,6 +59,8 @@ export default function ScoresPage() {
       <PageTitle title={last.rival ? t(won ? "beatRival" : "lostTo", { name: t(last.rival.id) }) : t(won ? "matchWon" : "lastMatch")} note={formatDate(last.at)} />
 
       <ScoreCard match={last} previous={previous} won={won} />
+
+      {sore ? null : <PressCard key={last.at} match={last} onChange={(change) => updateMatch(last.at, change)} />}
 
       {recent.length > 1 && (
         <section className="rounded-[22px] border border-line px-4 py-3.5">

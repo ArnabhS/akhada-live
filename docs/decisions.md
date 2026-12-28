@@ -96,6 +96,13 @@
   answer differently for the same numbers.
 - **No drill after pain.** If pain came up in the match or in the diary note, Drona offers none. A mistake must also happen at least
   twice, because one can be the camera.
+- **Calls with the reporter run through our backend,** not from the browser straight to Sarvam. The key and the ids stay hidden, nobody can change what the reporter is told, and
+  our server hangs up after 90 seconds, whatever the browser does. All Sarvam calls still go through the backend. The price is a little extra delay.
+- **We use our own small sound code instead of the Voice Agents SDK.** The SDK is made for a browser that knows the ids, and installs packages meant for servers. Our relay speaks the same messages.
+- **A call costs 3.50 rupees for each minute begun,** so 7 at most. The limits are 10 a day for the site and 2 for each address. They are counted in memory, so a restart
+  starts them again. At 0 everyone gets the questions in writing. The microphone is asked for before the call, so a call nobody can answer never starts.
+- **The headline is always the player's own words.** The model only points at a line. Code finds it in what the player said, and Prism checks it. A line it cannot check is not offered.
+- **Prism listens for pain during the interview.** The reporter's prompt tells him to stop, but a prompt is not a guarantee, so our server also ends the call. The advice shown then is written by hand.
 - **A diary note shapes only the next match.** After that, a new note is needed.
 - **Changes happen by themselves after 5 seconds,** because the player may be far from the phone. Ending the match and
   anything about pain wait for a tap.

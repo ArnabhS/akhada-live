@@ -233,7 +233,9 @@ The app already sounds like a sports broadcast. Match Day adds what happens arou
 
 **First: test before building.** The user makes the reporter in the [Voice Agents dashboard](https://platform.sarvam.ai/samvaad) and talks to him in Hindi and one more language. If he is slow, dull or not covered by the credits, stop and tell the user.
 
-### 1. Press conference (Sarvam Voice Agents)
+### 1. Press conference (Sarvam Voice Agents) (built)
+
+Code: `backend/press.py` (the relay, limits and headline), `press.json` (the greeting, the same as `pressHello` and `pressHow` in the language files; a test checks it), `frontend/src/match/press.ts`, `press-call.ts` (microphone and sound), `frontend/src/components/press-card.tsx`. The call goes browser, our backend, Sarvam. Tests use a pretend reporter: a real call costs up to ₹7, so ask first. The agent's prompt lives in the Voice Agents dashboard.
 
 - After a match, on Scores, a button: "Face the press". Optional, never automatic, and also after the sample match so that judges can try it.
 - A cheeky reporter asks three short questions about this match, one at a time, in the player's language, and picks up on what they said. At most 90 seconds, then he thanks them and ends the call. A clear "End" button at all times.
@@ -264,7 +266,8 @@ The app already sounds like a sports broadcast. Match Day adds what happens arou
 ### Rules for all of Match Day
 
 - **Read the docs first:** [web SDK](https://docs.sarvam.ai/voice-agents/deploy/sdks/web.md), [variables](https://docs.sarvam.ai/voice-agents/build/variables-personalization.md), [pricing](https://docs.sarvam.ai/voice-agents/pricing.md). On 28 December the package was `@sarvam/voice-agents-sdk`. A dropped call cannot be continued, only started again.
-- **The key stays on the server.** Set the SDK's `baseUrl` to our backend and leave its `apiKey` empty. If the signed WebSocket then goes from the browser straight to Sarvam, that is an exception to "All Sarvam calls go through the backend service": note it in `docs/decisions.md` and `docs/privacy.md`.
+- **Voice Agents has its own key** (`AGENT_API_KEY`), its own address (`apps.sarvam.ai`) and the header `X-API-Key`. We do not use the SDK: our backend relays the call, so the ids stay hidden too.
+- **The key stays on the server.** With the SDK this would mean: set the SDK's `baseUrl` to our backend and leave its `apiKey` empty. If the signed WebSocket then goes from the browser straight to Sarvam, that is an exception to "All Sarvam calls go through the backend service": note it in `docs/decisions.md` and `docs/privacy.md`.
 - **Limit the cost:** about ₹3.50 a minute. Set a time limit in code as well as in the agent, a limit for each IP address, and a daily limit for the whole site. Over the limit, use the written version.
 - **Pain comes first.** The reporter and the rivals are told to stop joking and advise rest if the player mentions pain, dizziness or injury. Do not offer either call after a match in which pain came up. Never diagnose.
 - **Never tease** about body, weight, looks, gender, religion, caste, region or language. Tease about reps and excuses.

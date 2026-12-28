@@ -20,6 +20,12 @@ that it is your own exercise.
 After a match, your phone sends how often each form mistake was made in your last 3 matches, such as "squats, depth, 3 of 8 reps". Our
 backend passes these numbers to Sarvam to plan Drona's drill, and does not store them. The drill is kept in your browser.
 
+The press conference is a live call, and only starts when you tap "Talk to the reporter". Your voice then goes through our backend to Sarvam Voice Agents
+until the call ends, after 90 seconds at most. With it go the facts of that match: exercises, reps, longest run, most frequent mistake, rival, result, and whether you
+stopped and went on. Never your name, a diary note or anything about pain. **Sarvam records these calls and keeps them** for the period set in our account there.
+We keep neither the sound nor the words. What you say is checked for pain, and your best lines for abuse, and then it is gone from our backend's memory.
+Each call has a new random id. A headline is saved only if you accept it, in your browser, with that match. Answers you tap are never sent anywhere.
+
 In a live duel, your phone sends the exercise, each rep's number, and whether it was clean. So that your friend can see you move, it also sends where
 12 joints and your head are, about 12 times a second, in whole centimetres from the middle of your hips. Video is never sent, and
 nothing about your face or room. Our backend passes the positions on and does not keep them. Your friend sees a drawn figure, your

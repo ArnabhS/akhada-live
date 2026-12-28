@@ -63,7 +63,12 @@
 - **Five-day tournament.** Join from the scorecard with a ready-made wrestler name such as "Toofani Tiger 42",
   or type your own. See the top 10 and your place, for all five days and for today. The first one runs from 25 to
   29 December, India time. A new one starts every five days, and the last top 3 stay on show.
-- **Share card.** A picture with the rival you beat, your clean reps and the live link. It is made on
+- **Press conference.** After a match, or the sample match, tap "Face the press". A reporter, an AI voice made with Sarvam Voice Agents, asks three questions
+  about this match, one at a time, and reacts to what you say. It lasts at most 90 seconds, you see every word, and "End the interview" is always there.
+  Sarvam-105B then picks your best line. You can use it, see another or drop it, and only a line you accept goes on your share card.
+  Without a microphone, when the day's calls are used up or if the call fails, the same three questions come in writing with answers to tap.
+  If something hurts, the call ends at once and the app tells you to rest. It is not offered after a match in which pain came up.
+- **Share card.** A picture with the rival you beat, your clean reps, your headline from the press conference if you chose one, and the live link. It is made on
   the device from words and numbers only, never from the camera.
 - **Scorecard, streak and record** from your own matches, saved on your device. Targets rise
   when a round goes well.

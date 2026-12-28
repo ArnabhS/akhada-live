@@ -13,6 +13,8 @@
 | `WS /api/duel` | A live duel: the room, both scores and the commentary lines |
 | `WS /api/duel`, with `show` or `watch` | A match that friends watch: the figure, the score, the commentary in each language, and cheers |
 | `POST /api/cheer` | A spoken cheer: heard, checked, translated and passed to the player |
+| `GET /api/press` | Whether the reporter can take a call now |
+| `WS /api/press/call` | A call with the reporter: sound both ways, the words, and at the end up to three headlines |
 | `POST /api/plan` | The exercises on a photo of a workout plan |
 | `POST /api/exercise` | How to count an exercise the player names: one fixed choice, never text |
 | `POST /api/tournament` | The board, with the player's own place |

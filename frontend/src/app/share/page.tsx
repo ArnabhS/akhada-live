@@ -23,13 +23,14 @@ export default function SharePage() {
   const headline = won && last.rival ? t("iBeat", { name: t(last.rival.id) }) : t("myMatch");
   const reps = last ? totalClean(last) : 0;
   const challenge = t("canYou");
+  const quote = last?.quote;
 
   // The file is made ahead of the tap, because phones only open the share sheet straight after one.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     let stale = false;
-    drawCard(canvas, { headline, reps, challenge, link: SITE_HOST }, () => stale).then(
+    drawCard(canvas, { headline, reps, challenge, link: SITE_HOST, quote }, () => stale).then(
       () =>
         !stale &&
         canvas.toBlob((blob) => {
@@ -42,7 +43,7 @@ export default function SharePage() {
     return () => {
       stale = true;
     };
-  }, [headline, reps, challenge]);
+  }, [headline, reps, challenge, quote]);
 
   async function share() {
     if (!file) return;
@@ -73,7 +74,7 @@ export default function SharePage() {
           <canvas
             ref={canvasRef}
             role="img"
-            aria-label={`Akhada Live. ${headline}. ${reps} ${challenge} ${SITE_HOST}`}
+            aria-label={`Akhada Live. ${headline}. ${reps} ${challenge} ${quote ? `“${quote}” ` : ""}${SITE_HOST}`}
             className="rise aspect-[9/10] w-full rounded-[28px] bg-clay"
           />
           <p className="text-center text-muted">{t("noCameraImage")}</p>

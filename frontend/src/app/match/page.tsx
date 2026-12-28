@@ -11,6 +11,7 @@ import { Cheers } from "@/components/cheers";
 import { LetWatch } from "@/components/let-watch";
 import { DiaryOffer } from "@/components/diary-offer";
 import { SampleDrill } from "@/components/drill-offer";
+import { PressCard } from "@/components/press-card";
 import { CommentaryCard } from "@/components/commentary-card";
 import { EyeCard } from "@/components/eye-card";
 import { FormPicture } from "@/components/form-picture";
@@ -155,6 +156,8 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
 
   // Pain came up in this match, so Drona offers no drill after it.
   const [hurt, setHurt] = useState(false);
+  // They stopped for a while and went on. The reporter may ask about it.
+  const [comeback, setComeback] = useState(false);
 
   const ownRounds = useNextRounds();
   const note = useLatestNote();
@@ -328,6 +331,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
   /** Makes the change agreed with Drona. "nothing" goes back to how things were. */
   function handleChoice(choice: Choice, hurts: boolean) {
     if (hurts) setHurt(true);
+    if (paused && choice.action === "resume") setComeback(true);
     askingRef.current = false;
     setAsking(false);
     if (choice.action === "nothing") return;
@@ -351,7 +355,13 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
     if (restart && upNext === roundIndex) startRound(index, next);
   }
 
+  function togglePause() {
+    if (paused) setComeback(true);
+    setPaused(!paused);
+  }
+
   function endRest() {
+    if (midway) setComeback(true);
     if (!midway) startRound(roundIndex + 1, rounds);
     else if (doneIn(roundIndex) || fixing || !demoOn) resumeRound();
     else startRound(roundIndex, rounds);
@@ -560,6 +570,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
       points,
       bestCombo: best,
       hurt: hurt || undefined,
+      comeback: comeback || undefined,
       rival: rival ? { id: rival.id, clean: rivalFinal(rival, totalTarget) } : undefined,
     };
   }
@@ -625,6 +636,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
       <div className="flex flex-1 flex-col gap-3.5 pb-4">
         <PageTitle title={t("sampleOver")} note={t("sampleNotSaved")} />
         <ScoreCard match={match} won={false} />
+        <PressCard match={match} onOpen={commentator.stop} />
         <NoteCard title={t("dronaNote")}>{fault ? `${t(fault)}: ${t(`advice_${fault}`)}` : t("noFault")}</NoteCard>
         <EyeCard matches={[match]} />
         <SampleDrill mistakes={mistakesOf([match])} />
@@ -960,7 +972,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
           <AskDrona onClick={openDrona} />
           <button
             type="button"
-            onClick={broken ? () => location.reload() : () => setPaused(!paused)}
+            onClick={broken ? () => location.reload() : togglePause}
             className="press min-h-15 w-32 shrink-0 rounded-[20px] border border-line bg-sand px-2 text-[1.05rem] leading-tight font-bold"
           >
             {t(broken ? "tryAgain" : paused ? "resume" : "pause")}

@@ -12,7 +12,7 @@ languages and sends it back. It appears at the top of the tournament page. Witho
 ```bash
 docker compose exec -T backend python -m backend.make_editor setup    # makes the agent; its schedule stays paused
 docker compose exec -T backend python -m backend.make_editor run      # writes one paper now; this uses credits
-docker compose exec -T backend python -m backend.make_editor status   # how it went, and what it cost
+docker compose exec -T backend python -m backend.make_editor status   # how it went, and the tokens it used
 docker compose exec -T backend python -m backend.make_editor on       # every morning at 6, India time
 ```
 
@@ -26,6 +26,8 @@ docker compose exec -T backend python -m backend.make_editor on       # every mo
   the wrong script, a number that is not on the board, a ready-made player name that is not on the board, a leader who is not named, a word that
   guesses a player's gender, a link, or a rude word. Prism then checks it for abuse and mockery.
 - These checks cannot catch everything. A false sentence without a number or a ready-made name could still get through.
+- One run is one conversation of about 200,000 tokens, most of them read again from the cache: at most about 2.30 rupees at the price of Sarvam-105B.
+  Sarvam did not show the real cost of our first run. A run stops at 300,000 tokens.
 - At most 80 texts a day are accepted. A paper disappears after two days.
 
 ## Quotes

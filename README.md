@@ -68,6 +68,8 @@ The match screens are from the sample match, so a drawn player stands in for the
   word for word, becomes the headline on your share card, if you want it.
 - **Your rival rings you.** Before a match, the next rival calls inside the app to tease you, and you can answer back. Beat them, and they call once more
   with an excuse.
+- **You are in the paper.** Akhada Samachar sits on top of the tournament board, in 11 languages. An AI agent reads the real results of the day before and
+  writes it. Our code checks every number and ready-made nickname, and it prints your quote only if you say yes.
 - **Your family in the stands.** Send a link before a match. They see you as a moving figure, hear the match in their own language, and
   cheer by voice. Dadi's Hindi "Shabash, one more!" reaches you in yours. They need no account, and never see your video.
 
@@ -113,6 +115,7 @@ flowchart LR
 | Document AI | `sarvam-vision-v1` | Reads the exercises, sets and reps from a photo of the player's own workout plan |
 | Token Factory | `deepseekv4.1-flash-1214` | An open-weight model that plans Drona's drill: from the mistakes of the last 3 matches, it picks one to work on, an exercise that helps, and how long. It sees only numbers and fixed names |
 | Voice Agents | our own agent | The reporter at the press conference after a match: a live call of at most 90 seconds, in the player's language, about the reps they just did. A second agent plays the rivals, and calls for at most 45 seconds before a match. Our server relays the calls, so the key and the facts never leave it |
+| Managed Agents | `sarvam-105b` | The editor of Akhada Samachar, the tournament's paper. The agent fetches the results of the day before from our backend, writes a story in 11 languages and sends each one back. A text with a wrong number is refused with the reason, so it can correct it. We start it by hand for now; it also has a morning schedule. [How it works](docs/morning-paper.md) |
 | Mayura | `mayura:v1` | Backup commentator: if Sarvam-105B fails or takes over 6 seconds, Mayura puts a plain English line into the player's language, in all 10 Indian languages. It is also the backup for translating cheers |
 
 Languages: Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia

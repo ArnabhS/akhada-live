@@ -258,7 +258,7 @@ Code: `backend/rivals.py`, `rivals.json` (the first words, the same as `rivalHel
 - It costs about ₹40 for each minute and language. Work out the total and ask the user before running it. Use preset voices, not a clone.
 - Say on the page that the dub was made with Sarvam Content Studio. If the original changes, dub it again.
 
-### 4. Akhada Samachar (built, the agent has not run yet)
+### 4. Akhada Samachar (built, first run on 28 December, schedule still paused)
 
 Code: `backend/paper.py` (facts, checks, quotes), `backend/make_editor.py` (sets up the agent), `frontend/src/components/paper.tsx`, `ForThePaper` in `press-card.tsx`. Set up as in `docs/morning-paper.md`. It uses Managed Agents, because Sarvam lists Cowork's schedules under a paid plan; the routes would also work for Cowork. Never call it Cowork in the README or the submission unless a Cowork agent really writes it. A run costs credits, so ask first. The plan was:
 

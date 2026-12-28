@@ -29,6 +29,7 @@ import { nextRounds, topFault, type Match, type Round, type RoundResult } from "
 import { findRival, rivalFinal, rivalNow } from "@/match/rivals";
 import type { Cheer } from "@/match/stadium";
 import { useCheers } from "@/match/use-cheers";
+import { Umpire } from "@/match/umpire";
 import { useShow } from "@/match/use-show";
 import { useCommentator } from "@/match/use-commentator";
 import { useDemoSetting } from "@/match/use-demo-setting";
@@ -137,6 +138,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
   const [practice, setPractice] = useState<Check[] | null>(null);
   const [continueIn, setContinueIn] = useState(CONTINUE_SECONDS);
   const [ruling, setRuling] = useState<Ruling | null>(null);
+  const [umpire] = useState(() => new Umpire());
   const [loadFailed, setLoadFailed] = useState(false);
   const [asking, setAsking] = useState(false);
   // The umpire's ruling can arrive while the player is talking to Drona. It is shown, not called.
@@ -364,9 +366,12 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
     void commentator.say({ kind: "start", demo: true, exercise, target, rep: 0, clean: 0, faults, combo: 0 });
   }
 
-  function handleRep({ faults, closeCall, ...trace }: Rep) {
-    if (phase === "together") return handlePractice(faults);
+  function handleRep({ faults: found, closeCall: close, ...trace }: Rep) {
+    if (phase === "together") return handlePractice(found);
     if (reps.length >= round.target) return;
+    // Once the umpire has let enough close calls through, a close miss is a miss like any other.
+    const closeCall = umpire.isDone ? null : close;
+    const faults = close && !closeCall ? [close.check] : found;
     const index = roundIndex;
     const { exercise, target } = round;
     const rep = reps.length + 1;
@@ -405,7 +410,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
     if (closeCall) {
       // The commentator waits for the ruling before calling this rep.
       setRuling({ rep, state: "checking" });
-      const settle = (clean: boolean, result: Ruling) => {
+      const settle = (clean: boolean, result: Ruling | null) => {
         const found = clean ? [] : [closeCall.check];
         setScored((all) =>
           all.map((list, i) =>
@@ -415,8 +420,8 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
         setRuling(result);
         announce(clean, found);
       };
-      askUmpire({ ...closeCall, exercise, rep }).then(
-        ({ clean, percent }) => settle(clean, { rep, state: "decided", clean, percent }),
+      umpire.rule(() => askUmpire({ ...closeCall, exercise, rep })).then(
+        (verdict) => settle(!!verdict?.clean, verdict && { rep, state: "decided", ...verdict }),
         () => settle(false, { rep, state: "failed" }),
       );
     } else {

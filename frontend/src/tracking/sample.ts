@@ -1,4 +1,5 @@
 import type { BuiltIn } from "./exercises.ts";
+import { SQUAT } from "./moves.ts";
 import { POINTS, type Landmark } from "./rep-counter.ts";
 
 /**
@@ -8,14 +9,14 @@ import { POINTS, type Landmark } from "./rep-counter.ts";
 
 /** How far each move goes, in degrees: the bend of the knee or elbow, or the lift of the arms. */
 const MOVES: Record<BuiltIn, { rest: number; full: number; seconds: number }> = {
-  squats: { rest: 6, full: 92, seconds: 2.5 },
+  squats: { rest: 6, full: 180 - SQUAT.knee + 7, seconds: 2.5 },
   jumpingJacks: { rest: 12, full: 168, seconds: 1.5 },
   armRaises: { rest: 12, full: 172, seconds: 2.4 },
   pushups: { rest: 12, full: 96, seconds: 2.4 },
 };
 const PAUSE_SECONDS = 0.45;
 
-const CLOSE_CALL = 74; // a knee angle of 106, where a clean squat needs 100
+const CLOSE_CALL = 180 - SQUAT.knee - SQUAT.close / 2; // short by half of what the umpire may decide
 const SHALLOW = 62;
 const TIRED = 150;
 /** One clean rep, a close call for the umpire, then the same mistake twice so that Drona steps in. */
@@ -68,9 +69,10 @@ export function between(a: Point, b: Point, half: number): Point {
 export type Side = Record<keyof typeof POINTS, Point>;
 
 function squat(bend: number): { side: Side; head: Point } {
-  const depth = bend / 92;
+  const depth = bend / MOVES.squats.full;
   const ankle: Point = [0, -0.08];
-  const shin = bend * 0.38;
+  // The shins stay steep, so that the thighs come close to level.
+  const shin = bend * 0.17;
   const knee = from(ankle, shin, 0.42);
   const hip = from(knee, shin - bend, 0.43);
   const lean = 3 + 33 * depth;

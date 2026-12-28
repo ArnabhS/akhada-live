@@ -333,6 +333,7 @@ export const ml: Messages = {
   duelReady: "നിങ്ങൾ തയ്യാർ. {name} വരാൻ കാത്തിരിക്കുന്നു.",
   getSet: "തയ്യാറാകൂ",
   checkingLast: "അവസാന റെപ്പുകൾ പരിശോധിക്കുന്നു",
+  repNotCounted: "എണ്ണിയില്ല",
   duelDraw: "മത്സരം സമനില!",
   rematch: "വീണ്ടും മത്സരം",
   rematchWait: "{name} മറുപടിക്കായി കാത്തിരിക്കുന്നു",

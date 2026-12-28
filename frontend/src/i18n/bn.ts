@@ -333,6 +333,7 @@ export const bn: Messages = {
   duelReady: "আপনি তৈরি। {name}-এর অপেক্ষা।",
   getSet: "তৈরি হন",
   checkingLast: "শেষ রেপগুলো দেখা হচ্ছে",
+  repNotCounted: "গোনা হয়নি",
   duelDraw: "ড্র হয়েছে!",
   rematch: "আবার লড়াই",
   rematchWait: "{name}-এর অপেক্ষা",

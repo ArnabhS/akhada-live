@@ -12,6 +12,7 @@ import { FriendFigure } from "@/components/friend-figure";
 import { Face } from "@/components/wrestler";
 import { askUmpire } from "@/lib/api";
 import { barWidth, DUEL_SECONDS, result, toExercise, type Player } from "@/match/duel";
+import { Umpire } from "@/match/umpire";
 import { savedSeat, useDuel } from "@/match/use-duel";
 import { useCommentator } from "@/match/use-commentator";
 import { keepRun, useGhost, useRuns } from "@/match/use-ghost";
@@ -60,6 +61,7 @@ function Duel() {
   // This player's reps in this race, and the second each one landed. `clean` is null until the umpire has decided.
   const [reps, setReps] = useState<{ clean: boolean | null; at: number }[]>([]);
   const [fault, setFault] = useState<Check | null>(null);
+  const [umpire, setUmpire] = useState(() => new Umpire());
   const [now, setNow] = useState(0);
 
   const live = useDuel({
@@ -93,8 +95,11 @@ function Duel() {
     whole: room?.exercise === "pushups",
   });
 
-  function handleRep({ faults, closeCall }: Rep) {
+  function handleRep({ faults: found, closeCall: close }: Rep) {
     if (phase !== "live") return;
+    // Once the umpire has let enough close calls through, a close miss is a miss like any other.
+    const closeCall = umpire.isDone ? null : close;
+    const faults = close && !closeCall ? [close.check] : found;
     const n = reps.length + 1;
     const settle = (clean: boolean, found: Check | null) => {
       setReps((all) => all.map((rep, i) => (i === n - 1 ? { ...rep, clean } : rep)));
@@ -104,8 +109,8 @@ function Duel() {
     const at = Math.max(0, Math.min(DUEL_SECONDS, DUEL_SECONDS - (room!.endsAt - Date.now()) / 1000));
     setReps([...reps, { at, clean: closeCall ? null : faults.length === 0 }]);
     if (!closeCall) return settle(faults.length === 0, faults[0] ?? null);
-    askUmpire({ ...closeCall, exercise: room!.exercise, rep: n }).then(
-      ({ clean }) => settle(clean, clean ? null : closeCall.check),
+    umpire.rule(() => askUmpire({ ...closeCall, exercise: room!.exercise, rep: n })).then(
+      (verdict) => settle(!!verdict?.clean, verdict?.clean ? null : closeCall.check),
       () => settle(false, closeCall.check),
     );
   }
@@ -131,6 +136,7 @@ function Duel() {
     if (phase === "countdown" || phase === "ready") {
       setReps([]);
       setFault(null);
+      setUmpire(new Umpire());
     }
   }
 
@@ -300,6 +306,15 @@ function Duel() {
               />
               <canvas ref={canvasRef} aria-hidden className={`absolute inset-0 h-full w-full ${needsCamera || outcome ? "invisible" : ""}`} />
             </div>
+            {phase === "live" && fault && !needsCamera && (
+              <p
+                key={reps.filter(({ clean }) => clean === false).length}
+                data-testid="not-counted"
+                className="rep-landed absolute inset-x-1 bottom-2 mx-auto w-fit rounded-[14px] bg-clay px-1.5 py-1.5 text-center text-[0.88rem] leading-tight font-extrabold text-white"
+              >
+                {t("repNotCounted")}
+              </p>
+            )}
           </Half>
           <Half player={rival} clean={rival.clean} other={mine} lying={lying} racing={racing}>
             <FriendFigure exercise={room.exercise} figure={duel.figure} label={rival.name} />

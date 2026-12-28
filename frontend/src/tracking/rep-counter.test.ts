@@ -1,22 +1,23 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Exercise } from "./exercises.ts";
+import { SQUAT } from "./moves.ts";
 import { angle, POINTS, RepCounter, visibleSides, type Landmark, type Rep } from "./rep-counter.ts";
 
 const rad = (degrees: number) => (degrees * Math.PI) / 180;
 const point = (x: number, y: number, z = 0): Landmark => ({ x, y, z, visibility: 1 });
 
-type Shape = { knee?: number; lean?: number; kneesIn?: number; arms?: number; elbow?: number; stance?: number };
+type Shape = { knee?: number; shin?: number; lean?: number; kneesIn?: number; arms?: number; elbow?: number; stance?: number };
 
-/** Builds a front-facing body. Knees bend towards the camera, so depth is in z. */
-function body({ knee = 175, lean = 5, kneesIn = 1, arms = 10, elbow = 175, stance = 0.3 }: Shape): Landmark[] {
+/** Builds a front-facing body. Knees bend towards the camera, so depth is in z. `shin` is how far it leans from upright. */
+function body({ knee = 175, shin = (180 - knee) * 0.17, lean = 5, kneesIn = 1, arms = 10, elbow = 175, stance = 0.3 }: Shape): Landmark[] {
   const points = Array.from({ length: 33 }, () => point(0, 0));
   ([0, 1] as const).forEach((side) => {
     const s = side ? -1 : 1;
-    const half = rad((180 - knee) / 2);
+    const thigh = rad(180 - knee - shin);
     const ankle = point((s * stance) / 2, 0.8);
-    const kneeAt = point((s * stance * kneesIn) / 2, 0.8 - 0.4 * Math.cos(half), -0.4 * Math.sin(half));
-    const hip = point(s * 0.1, kneeAt.y - 0.4 * Math.cos(half), kneeAt.z + 0.4 * Math.sin(half));
+    const kneeAt = point((s * stance * kneesIn) / 2, 0.8 - 0.4 * Math.cos(rad(shin)), -0.4 * Math.sin(rad(shin)));
+    const hip = point(s * 0.1, kneeAt.y - 0.4 * Math.cos(thigh), kneeAt.z + 0.4 * Math.sin(thigh));
     const shoulder = point(s * 0.17, hip.y - 0.5 * Math.cos(rad(lean)), hip.z - 0.5 * Math.sin(rad(lean)));
     const lift = (degrees: number, from: Landmark, length: number) =>
       point(from.x + s * length * Math.sin(rad(degrees)), from.y + length * Math.cos(rad(degrees)), from.z);
@@ -30,7 +31,7 @@ function body({ knee = 175, lean = 5, kneesIn = 1, arms = 10, elbow = 175, stanc
 }
 
 /** Plays reps at 30 frames a second, easing between a rest and a peak shape. */
-function play(exercise: Exercise, rest: Shape, peak: Shape, times = 1, noise = 0): Verdict[] {
+function play(exercise: Exercise, rest: Shape, peak: Shape, times = 1, noise = 0, turn = (point: Landmark) => point): Verdict[] {
   const counter = new RepCounter(exercise);
   const reps: Verdict[] = [];
   const FRAMES = 60;
@@ -39,11 +40,11 @@ function play(exercise: Exercise, rest: Shape, peak: Shape, times = 1, noise = 0
     const shape = Object.fromEntries(
       Object.keys(peak).map((key) => {
         const k = key as keyof Shape;
-        const from = rest[k] ?? { knee: 175, lean: 5, kneesIn: 1, arms: 10, elbow: 175, stance: 0.3 }[k];
+        const from = rest[k] ?? { knee: 175, shin: 1, lean: 5, kneesIn: 1, arms: 10, elbow: 175, stance: 0.3 }[k];
         return [k, from + (peak[k]! - from) * t];
       }),
     );
-    const points = body(shape).map((p, i) => ({ ...p, y: p.y + noise * Math.sin(frame * 7 + i) }));
+    const points = body(shape).map(turn).map((p, i) => ({ ...p, y: p.y + noise * Math.sin(frame * 7 + i) }));
     const rep = counter.update(points, visibleSides(exercise, points)!, frame * 33);
     if (rep) reps.push({ faults: rep.faults, closeCall: rep.closeCall });
   }
@@ -70,12 +71,35 @@ test("names squat faults", () => {
 });
 
 test("sends a narrow miss to the umpire, unless another fault settles it", () => {
-  const [rep] = play("squats", {}, { knee: 105 });
+  const [rep] = play("squats", {}, { knee: SQUAT.knee + 3 });
   assert.deepEqual(rep.faults, []);
   assert.equal(rep.closeCall?.check, "depth");
-  assert.equal(rep.closeCall?.standard, 100);
-  assert.deepEqual(play("squats", {}, { knee: 105, lean: 70 }), [{ faults: ["back"], closeCall: null }]);
+  assert.equal(rep.closeCall?.standard, SQUAT.knee);
+  assert.deepEqual(play("squats", {}, { knee: SQUAT.knee + 3, lean: 70 }), [{ faults: ["back"], closeCall: null }]);
 });
+
+for (const [view, turn] of [
+  ["front", (p: Landmark) => p],
+  ["side", (p: Landmark) => ({ ...p, x: p.z, z: -p.x })],
+] as const) {
+  const squat = (peak: Shape) => play("squats", {}, peak, 1, 0, turn);
+  const SHALLOW = [{ faults: ["depth"], closeCall: null }];
+
+  test(`a shallow squat never counts, seen from the ${view}`, () => {
+    // The real case: 106 to 108 degrees, however level the thighs are.
+    for (const knee of [106, 107, 108]) for (const shin of [0, 15, 35]) assert.deepEqual(squat({ knee, shin }), SHALLOW, `${knee} ${shin}`);
+  });
+
+  test(`a squat with level thighs counts, seen from the ${view}`, () => {
+    assert.deepEqual(squat({ knee: 90, shin: 0 }), [CLEAN]);
+    assert.deepEqual(squat({ knee: 80, shin: 30 }), [CLEAN]);
+  });
+
+  test(`thighs far from level are a fault even if the knee bends enough, seen from the ${view}`, () => {
+    assert.deepEqual(squat({ knee: 88, shin: SQUAT.thigh + 6 }), SHALLOW);
+    assert.deepEqual(squat({ knee: SQUAT.knee + 3, shin: SQUAT.thigh }), SHALLOW, "no umpire");
+  });
+}
 
 test("small dips and standing still are not reps", () => {
   assert.deepEqual(play("squats", {}, { knee: 140 }, 3), []);

@@ -333,6 +333,7 @@ export const ta: Messages = {
   duelReady: "நீங்கள் தயார். {name} வரக் காத்திருக்கிறோம்.",
   getSet: "தயாராகுங்கள்",
   checkingLast: "கடைசி ரெப்கள் சரிபார்க்கப்படுகின்றன",
+  repNotCounted: "எண்ணவில்லை",
   duelDraw: "போட்டி சமன்!",
   rematch: "மீண்டும் மோது",
   rematchWait: "{name} பதிலுக்குக் காத்திருக்கிறோம்",

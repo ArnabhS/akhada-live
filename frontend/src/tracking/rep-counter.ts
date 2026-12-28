@@ -123,6 +123,8 @@ type Frame = {
   elbow: number;
   bodyLine: number;
   kneeBend: number;
+  /** How far the thigh is above level, in degrees: 90 when standing, 0 when level, less when the hip is below the knee. */
+  thigh: number;
 };
 
 function measure({ signal, follow }: CountedMove, points: Landmark[], sides: Side[]): Frame {
@@ -151,6 +153,11 @@ function measure({ signal, follow }: CountedMove, points: Landmark[], sides: Sid
     elbow: average((side) => angle(at("shoulder", side), at("elbow", side), at("wrist", side))),
     bodyLine: average((side) => angle(flat(at("shoulder", side)), flat(at("hip", side)), flat(at("knee", side)))),
     kneeBend: average((side) => effortOf("kneeBend", points, side)),
+    // Measured in all three directions, so it is the same from the front and from the side.
+    thigh: average((side) => {
+      const { x, y, z } = minus(at("knee", side), at("hip", side));
+      return (Math.atan2(y, Math.hypot(x, z)) * 180) / Math.PI;
+    }),
   };
 }
 
@@ -158,6 +165,7 @@ function measure({ signal, follow }: CountedMove, points: Landmark[], sides: Sid
 export class RepCounter {
   private smoothed: number | null = null;
   private smoothedSides: number[] = [];
+  private smoothedThigh = 90;
   private moving: { since: number; peakAt: number; peak: Frame; maxLean: number; maxStance: number; sides: number[]; facing: boolean } | null = null;
 
   private readonly move: CountedMove;
@@ -181,8 +189,11 @@ export class RepCounter {
       return null;
     }
     // Even out jitter between frames.
+    const first = this.smoothed === null;
     this.smoothed = this.smoothed === null ? frame.effort : (this.smoothed + frame.effort) / 2;
     const effort = this.smoothed;
+    this.smoothedThigh = first ? frame.thigh : (this.smoothedThigh + frame.thigh) / 2;
+    frame.thigh = this.smoothedThigh;
     this.smoothedSides = frame.efforts.map((side, i) => (frame.efforts.length === this.smoothedSides.length ? (this.smoothedSides[i] + side) / 2 : side));
     const both = frame.facing && this.smoothedSides.length === 2;
     const { rest, leave, reach } = this.move;
@@ -229,12 +240,12 @@ export class RepCounter {
   }
 
   private judge(peak: Frame, maxLean: number, maxStance: number): Pick<Rep, "faults" | "closeCall"> {
-    const { signal, full, close, range, checks, lean } = this.move;
+    const { signal, full, close, range, checks, lean, thigh } = this.move;
     const faults: Check[] = [];
     let closeCall: CloseCall | null = null;
 
     const missBy = full - peak.effort;
-    if (missBy > close) faults.push(range);
+    if (missBy > close || (thigh !== undefined && peak.thigh > thigh)) faults.push(range);
     else if (missBy > 0) closeCall = { check: range, measured: Math.round(shown(signal, peak.effort)), standard: Math.round(shown(signal, full)) };
 
     if (lean && maxLean > lean.most) faults.push(lean.check);

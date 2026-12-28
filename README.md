@@ -106,7 +106,7 @@ flowchart LR
 | Sarvam Dictate | `dictate-v1` | Turns what the player says after a match into a tidy diary note, in the language they spoke |
 | Document AI | `sarvam-vision-v1` | Reads the exercises, sets and reps from a photo of the player's own workout plan |
 | Token Factory | `deepseekv4.1-flash-1214` | An open-weight model that plans Drona's drill: from the mistakes of the last 3 matches, it picks one to work on, an exercise that helps, and how long. It sees only numbers and fixed names |
-| Voice Agents | our own agent | The reporter at the press conference after a match: a live call of at most 90 seconds, in the player's language, about the reps they just did. Each rival can be an agent too, and calls for at most 45 seconds before a match. Our server relays the calls, so the key and the facts never leave it |
+| Voice Agents | our own agent | The reporter at the press conference after a match: a live call of at most 90 seconds, in the player's language, about the reps they just did. A second agent plays the rivals, and calls for at most 45 seconds before a match. Our server relays the calls, so the key and the facts never leave it |
 | Mayura | `mayura:v1` | Backup commentator: if Sarvam-105B fails or takes over 6 seconds, Mayura puts a plain English line into the player's language, in all 10 Indian languages. It is also the backup for translating cheers |
 
 Languages: Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia
@@ -159,7 +159,7 @@ Choose New > Blueprint, pick this repo, and enter `SARVAM_API_KEY` when asked.
 
 The reporter needs four more values from Sarvam Voice Agents: `AGENT_API_KEY` (a separate key, made in its settings), `AGENT_ORG_ID`,
 `AGENT_WORKSPACE_ID` and `AGENT_ID`. `PRESS_CALLS_PER_DAY` limits the calls. Without them the press conference is in writing.
-The rivals who call before a match are one agent each: [how to set them up](docs/rival-agents.md). One without an agent calls in writing.
+One more agent, `AGENT_RIVAL_ID`, plays the rivals who call before a match: [how to set it up](docs/rival-agents.md). Without it they call in writing.
 
 The tournament needs a database, because Render's free disk is wiped on every restart. Create a free
 cluster on MongoDB Atlas, allow access from anywhere (Render's address can change), and set its connection

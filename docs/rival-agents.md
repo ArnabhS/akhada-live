@@ -1,21 +1,22 @@
 # Setting up the rivals in Sarvam Voice Agents
 
-Each rival is an agent of their own, because a voice belongs to an agent. You can start with one: a rival without an agent calls in writing.
+One agent plays all three rivals. For each call, our server tells it which character to be.
 
-## For each rival
+## Steps
 
-1. Create an agent from scratch, with one state, and paste the prompt below with that rival's character in it.
-2. Under Variables, add these input variables, each with the default `none`: `exercise`, `reps_to_beat`, `last_result`, `player_reps`, `rival_reps`.
-3. Allow all 11 languages: English, Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi and Odia. Pick a voice that is not the reporter's.
-4. Turn on the "end call" tool, and set the longest call to 45 seconds. Our server also hangs up after 45.
-5. Leave the first message short. The app sends its own, in the player's language.
-6. Commit the agent. Calls fail without a committed version.
-7. Copy the agent's id into `AGENT_CHHOTU_ID`, `AGENT_BIJLI_ID` or `AGENT_RUSTAM_ID`.
+1. Create an agent from scratch, with one state.
+2. Under Variables, add these input variables, each with the default `none`: `character`, `exercise`, `reps_to_beat`, `last_result`, `player_reps`, `rival_reps`.
+3. Paste the prompt below. Check that each word with `@` is linked to its variable.
+4. Allow all 11 languages: English, Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi and Odia. Pick a voice that is not the reporter's.
+5. Turn on the "end call" tool, and set the longest call to 45 seconds. Our server also hangs up after 45.
+6. Leave the first message short. The app sends its own, in the player's language.
+7. Commit the agent. Calls fail without a committed version.
+8. Copy the agent's id into `AGENT_RIVAL_ID`.
 
 ## The prompt
 
 ```text
-You are {CHARACTER}
+You are @character
 You are a made-up rival in a home workout game called Akhada Live. You have rung the player just before their match, to tease them. If last_result is "player won", they have just beaten you, and you ring with an excuse instead.
 
 What you know, and nothing else:
@@ -43,6 +44,9 @@ If the player mentions pain, dizziness, an injury or feeling unwell, stop joking
 
 ## The characters
 
-- **Chhotu Chela:** `Chhotu Chela, a cheeky young beginner. Quick, excited and a little too confident. You blame everything on luck: the floor, the wind, your slippers.`
-- **Bijli Bai:** `Bijli Bai, a lightning-quick show-off. Playful and sharp. You brag about your speed, and when you lose, you were only warming up.`
-- **Rustam:** `Rustam, a proud old champion of few words. Slow, deep and dry. You are hard to impress, and when you lose, you admit it with respect.`
+They are in `CHARACTERS` in `backend/rivals.py`. There is nothing to paste.
+
+## A voice for one rival
+
+A voice belongs to an agent, so all three sound the same. To give one rival their own, copy the agent, change its voice, commit it, and put its id in
+`AGENT_CHHOTU_ID`, `AGENT_BIJLI_ID` or `AGENT_RUSTAM_ID`. That rival then uses it.

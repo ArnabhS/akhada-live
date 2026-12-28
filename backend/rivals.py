@@ -1,4 +1,4 @@
-"""A rival calls before a match to tease, or after losing with an excuse. Each rival is an agent of their own, for their own voice."""
+"""A rival calls before a match to tease, or after losing with an excuse. One agent plays all three, unless a rival has an agent, and so a voice, of their own."""
 
 import json
 import os
@@ -16,6 +16,15 @@ from .sarvam import Sarvam
 
 RivalId = Literal["chhotu", "bijli", "rustam"]
 AGENTS: dict[str, str] = {"chhotu": "AGENT_CHHOTU_ID", "bijli": "AGENT_BIJLI_ID", "rustam": "AGENT_RUSTAM_ID"}
+SHARED = "AGENT_RIVAL_ID"
+CHARACTERS: dict[str, str] = {
+    "chhotu": "Chhotu Chela, a cheeky young beginner, a man. Quick, excited and a little too confident. "
+    "You blame everything on luck: the floor, the wind, your slippers.",
+    "bijli": "Bijli Bai, a lightning-quick show-off, a woman. Playful and sharp. "
+    "You brag about your speed, and when you lose, you were only warming up.",
+    "rustam": "Rustam, a proud old champion of few words, a man. Slow and dry. "
+    "You are hard to impress, and when you lose, you admit it with respect.",
+}
 # Under a minute, because Sarvam bills whole minutes: about 3.50 rupees a call.
 CALL_SECONDS = 45
 
@@ -40,6 +49,11 @@ class Ring(BaseModel):
     last: Score | None = None  # the last match between the two
 
 
+def agent_of(rival: str) -> str:
+    """The setting with the id of the agent who plays this rival."""
+    return AGENTS[rival] if os.environ.get(AGENTS[rival], "").strip() else SHARED
+
+
 def lost(ring: Ring) -> bool:
     return ring.last is not None and ring.last.player > ring.last.rival
 
@@ -51,6 +65,7 @@ def facts(ring: Ring) -> dict[str, str]:
     if last:
         result = "player won" if last.player > last.rival else "draw" if last.player == last.rival else "you won"
     return {
+        "character": CHARACTERS[ring.rival],
         "exercise": ", ".join(dict.fromkeys(name_of(exercise) for exercise in ring.exercises)),
         "reps_to_beat": str(ring.target),
         "last_result": result,
@@ -74,15 +89,17 @@ class Rivals:
         self._seconds = seconds
 
     def is_open(self, rival: str) -> bool:
-        return calls_a_day() > 0 and calls.settings(AGENTS[rival]) is not None
+        return calls_a_day() > 0 and calls.settings(agent_of(rival)) is not None
 
     @property
-    def ready(self) -> list[str]:
-        return [rival for rival in AGENTS if self.is_open(rival)]
+    def ready(self) -> dict[str, str]:
+        """The agents who can take a call, by name, for the status page. A shared one is there once."""
+        open_now = {rival: agent_of(rival) for rival in AGENTS if self.is_open(rival)}
+        return {"rivals" if agent == SHARED else f"rival {rival}": agent for rival, agent in open_now.items()}
 
     async def serve(self, socket: WebSocket, spend: Callable[[], None]) -> None:
         def read(text: str) -> calls.Brief:
             ring = Ring.model_validate_json(text)
-            return calls.Brief(AGENTS[ring.rival], ring.language, facts(ring), greeting(ring), self._seconds, self.is_open(ring.rival))
+            return calls.Brief(agent_of(ring.rival), ring.language, facts(ring), greeting(ring), self._seconds, self.is_open(ring.rival))
 
         await calls.serve(self._client, socket, read, lambda _: spend())

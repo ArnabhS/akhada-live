@@ -36,7 +36,7 @@ from .press import calls_a_day as press_calls_a_day
 from .plan import FORMAT as PLAN_FORMAT
 from .plan import MAX_ASKED, ROWS, known, matched, read_rows
 from .plan import SYSTEM as PLAN_SYSTEM
-from .rivals import AGENTS, RivalId, Rivals
+from .rivals import RivalId, Rivals
 from .rivals import calls_a_day as rival_calls_a_day
 from .stadium import CONTACT, cheer_prompt, cheer_question, may_be_said, name_of_fan, trimmed
 from .tournament import Join, Player, Refused, Score, Tournament, Viewer
@@ -517,7 +517,7 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
             await address(client, agent)
             return "Ready. No call was started."
 
-        agents = {"press reporter": REPORTER, **{f"rival {who}": AGENTS[who] for who in callers.ready}}
+        agents = {"press reporter": REPORTER, **callers.ready}
 
         habit = Mistake(exercise="squats", check="depth", missed=[3, 4], reps=[8, 10])
         chat, voices, translated, decided, read, opened, *agent = await asyncio.gather(

@@ -1,7 +1,7 @@
 import pytest
 
 from backend.languages import LANGUAGES, assumes_gender, written_in
-from backend.rivals import AGENTS, Ring, facts, greeting
+from backend.rivals import AGENTS, Ring, Rivals, facts, greeting
 from backend.tests.test_press import VOICE, call, interview, until_end, waits  # noqa: F401  `call` is a fixture
 
 RING = {"do": "start", "language": "hi-IN", "rival": "bijli", "exercises": ["squats", "own", "squats"], "target": 14, "last": {"player": 9, "rival": 14}}
@@ -26,12 +26,28 @@ def test_a_rival_calls(ring):
             messages, heard = until_end(socket)
     assert heard == VOICE and messages[-1] == {"end": "done"}
     begun = agent.got[0]
+    assert begun["agent_variables"].pop("character").startswith("Bijli Bai")
     assert begun["agent_variables"] == {
         "exercise": "squats, the player's own exercise", "reps_to_beat": "14", "last_result": "you won", "player_reps": "9", "rival_reps": "14",
     }
     assert "/apps/bijli_agent/url" in str(agent.asked.url)
     # No headline is picked from a rival's call.
     assert not hasattr(agent, "headline")
+
+
+def test_one_agent_plays_every_rival_without_their_own(ring, monkeypatch):
+    monkeypatch.setenv("AGENT_RIVAL_ID", "shared_agent")
+    client, agent = ring(interview)
+    with client:
+        for rival, name, app in (("rustam", "Rustam", "shared_agent"), ("bijli", "Bijli Bai", "bijli_agent")):
+            agent.got.clear()
+            assert client.get("/api/rival", params={"who": rival}).json() == {"live": True}
+            with client.websocket_connect("/api/rival/call") as socket:
+                socket.send_json({**RING, "rival": rival})
+                assert "on" in socket.receive_json()
+            assert f"/apps/{app}/url" in str(agent.asked.url)
+            assert agent.got[0]["agent_variables"]["character"].startswith(name)
+    assert Rivals(None).ready == {"rivals": "AGENT_RIVAL_ID", "rival bijli": "AGENT_BIJLI_ID"}
 
 
 def test_pain_ends_the_call(ring):

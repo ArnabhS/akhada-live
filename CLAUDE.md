@@ -246,7 +246,7 @@ Code: `backend/calls.py` (the relay for every call), `backend/press.py` (facts, 
 
 ### 2. Your rival calls (Sarvam Voice Agents) (built)
 
-Code: `backend/rivals.py`, `rivals.json` (the first words, the same as `rivalHello`, `…_taunt` and `…_beaten` in the language files; a test checks it), `frontend/src/match/ring.ts` (who calls and when), `use-ring.ts`, `frontend/src/components/rival-call.tsx`. One agent for each rival, set up as in `docs/rival-agents.md`. A rival without an agent id calls in writing. A real call costs about ₹3.50, so ask first.
+Code: `backend/rivals.py`, `rivals.json` (the first words, the same as `rivalHello`, `…_taunt` and `…_beaten` in the language files; a test checks it), `frontend/src/match/ring.ts` (who calls and when), `use-ring.ts`, `frontend/src/components/rival-call.tsx`. One agent (`AGENT_RIVAL_ID`) plays all three, set up as in `docs/rival-agents.md`; the user chose this, so they share a voice. A rival with their own agent id uses that instead. Without any id they call in writing. A real call costs about ₹3.50, so ask first.
 
 - On Today or the ladder, an incoming call screen inside the app from the next rival (Chhotu Chela, Bijli Bai, Rustam): Accept or Decline. Declining costs nothing. At most once a day, never during a match, never a real phone call.
 - The rival teases in character for up to 45 seconds and the player can answer back. The call ends with "Start match" against that rival. After losing, the rival may call once with an excuse.
@@ -274,7 +274,7 @@ Code: `backend/rivals.py`, `rivals.json` (the first words, the same as `rivalHel
 - **Pain comes first.** The reporter and the rivals are told to stop joking and advise rest if the player mentions pain, dizziness or injury. Do not offer either call after a match in which pain came up. Never diagnose.
 - **Never tease** about body, weight, looks, gender, religion, caste, region or language. Tease about reps and excuses.
 - **Privacy:** say before the first call that the player's voice goes to Sarvam. Never save the audio or the full transcript. A quote is stored only after the player says yes. Check what Sarvam keeps and write it in `docs/privacy.md`.
-- Drona keeps his own voice. The reporter and each rival need different ones.
+- Drona keeps his own voice. The reporter and the rivals need different ones.
 - After each part, update the README's product table, `docs/features.md` and the status page.
 
 ### Ideas for later (do not build now)

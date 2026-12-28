@@ -49,7 +49,7 @@ export default function LadderPage() {
             {RANKS.map(({ id, from }, index) => (
               <li key={id} aria-current={index === rankIndex || undefined} className="flex flex-col items-center gap-1 px-0.5 text-center">
                 <Medal metal={index <= rankIndex ? RANK_METAL[index] : "plain"} stars={index + 1} className="h-11 w-11" />
-                <span className={`text-[0.8rem] leading-tight ${index === rankIndex ? "font-extrabold" : "font-medium"}`}>{t(`rank_${id}`)}</span>
+                <span className={`text-[0.8rem] leading-tight [&:lang(ml)]:text-[0.7rem] [&:lang(ta)]:text-[0.7rem] ${index === rankIndex ? "font-extrabold" : "font-medium"}`}>{t(`rank_${id}`)}</span>
                 <span className="text-[0.8rem] leading-none tabular-nums">{from}</span>
               </li>
             ))}
@@ -93,9 +93,6 @@ export default function LadderPage() {
         ))}
       </ul>
 
-      <Later title={t("dailyChallenge")} body={t("dailySquats")} className="border-2 border-dashed border-line" />
-      <Later title={t("nextUnlock", { rank: t("rank_pehelwan") })} body={t("announcerVoice")} className="border-2 border-dashed border-line" />
-
       <Link href="/today" className="mt-auto flex min-h-11 items-center justify-center text-green">
         {t("backToToday")}
       </Link>
@@ -109,19 +106,5 @@ function Fighter({ name, label }: { name: string; label: string }) {
       <Face name={name} className="h-26 w-26 border-4 border-white" />
       <p className="flex min-h-10 items-center text-[1.05rem] leading-tight font-extrabold">{label}</p>
     </div>
-  );
-}
-
-/** Part of the design that is not built yet, and says so. */
-function Later({ title, body, className }: { title: string; body: string; className: string }) {
-  const { t } = useLanguage();
-  return (
-    <section className={`flex items-center gap-3 rounded-[22px] px-4 py-3 ${className}`}>
-      <div className="min-w-0 flex-1">
-        <h2 className="text-[0.9rem] leading-tight font-extrabold text-clay">{title}</h2>
-        <p className="text-lg leading-tight font-bold">{body}</p>
-      </div>
-      <p className="max-w-24 text-right text-sm leading-tight font-medium text-muted">{t("comingSoon")}</p>
-    </section>
   );
 }

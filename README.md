@@ -31,7 +31,9 @@ steps in when your form slips, and someone to beat. It speaks your language, and
    whole body shows. There is nothing to install and no account.
 4. **Watch it from the stands:** before the sample match, tap "Turn on" under "Let friends watch", then "Open the watch page". Put the two windows side by side,
    pick another language in the second one, start the match in the first, and cheer.
-5. **Say something to Drona:** tap "Ask Drona" and try "my knee hurts" in any of the languages.
+5. **Face the press:** at the end of the sample match, tap "Face the press" and talk to the reporter, or answer by tapping. Voice calls are
+   limited to a few a day, because each one costs credits; after that the same questions come in writing.
+6. **Say something to Drona:** tap "Ask Drona" and try "my knee hurts" in any of the languages.
 
 The site runs on free hosting. If nobody has used it for a while, the first live reply can take about a minute.
 
@@ -55,6 +57,8 @@ The match screens are from the sample match, so a drawn player stands in for the
 
 ## What makes it different
 
+- **Face the press.** After a match, a cheeky reporter calls you live, asks three questions about your reps and answers back. Your best line,
+  word for word, becomes the headline on your share card, if you want it.
 - **Your family in the stands.** Send a link before a match. They see you as a moving figure, hear the match in their own language, and
   cheer by voice. Dadi's Hindi "Shabash, one more!" reaches you in yours. They need no account, and never see your video.
 
@@ -99,6 +103,7 @@ flowchart LR
 | Sarvam Dictate | `dictate-v1` | Turns what the player says after a match into a tidy diary note, in the language they spoke |
 | Document AI | `sarvam-vision-v1` | Reads the exercises, sets and reps from a photo of the player's own workout plan |
 | Token Factory | `deepseekv4.1-flash-1214` | An open-weight model that plans Drona's drill: from the mistakes of the last 3 matches, it picks one to work on, an exercise that helps, and how long. It sees only numbers and fixed names |
+| Voice Agents | our own agent | The reporter at the press conference after a match: a live call of at most 90 seconds, in the player's language, about the reps they just did. Our server relays it, so the key and the facts never leave it |
 | Mayura | `mayura:v1` | Backup commentator: if Sarvam-105B fails or takes over 6 seconds, Mayura puts a plain English line into the player's language, in all 10 Indian languages. It is also the backup for translating cheers |
 
 Languages: Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia
@@ -149,6 +154,9 @@ To change the prepared commentary, edit a line in `frontend/public/lines/` or de
 Render cannot run a Docker Compose file, so `render.yaml` describes the same two services.
 Choose New > Blueprint, pick this repo, and enter `SARVAM_API_KEY` when asked.
 
+The reporter needs four more values from Sarvam Voice Agents: `AGENT_API_KEY` (a separate key, made in its settings), `AGENT_ORG_ID`,
+`AGENT_WORKSPACE_ID` and `AGENT_ID`. `PRESS_CALLS_PER_DAY` limits the calls. Without them the press conference is in writing.
+
 The tournament needs a database, because Render's free disk is wiped on every restart. Create a free
 cluster on MongoDB Atlas, allow access from anywhere (Render's address can change), and set its connection
 string as `MONGODB_URI` on the `akhada-live-api` service. Without it the tournament page says it is not
@@ -163,6 +171,7 @@ wake. The first commentary line after a sleep can be late.
 - In a live duel, joint positions go to your friend so they can see you move as a drawn figure. They are never saved.
 - If you let friends watch, anyone with that link sees your joint positions as a drawn figure, and your reps. It is off until you turn it on, and nothing is saved.
 - Voice clips and plan photos go through our backend to Sarvam. We never save them. Sarvam keeps plan photos for about 8 days.
+- A call with the reporter goes through our backend to Sarvam, which records it. We keep neither the sound nor the words. The app says so before the call.
 - Matches, notes and your own exercises stay in your browser.
 - The tournament is optional. It stores a nickname and scores, and leaving deletes them.
 
@@ -171,6 +180,7 @@ wake. The first commentary line after a sleep can be late.
 ## What is not proven yet
 
 - **People:** push-ups were tested on three open-source clips, and the newer exercises only with drawn figures. None has been tested on many body types or rooms.
+- **The reporter:** one real interview, in English on a laptop, worked from start to end. The other languages were tried only with a pretend reporter, and sound on real phones still needs testing.
 - **Languages:** the interface text was machine-written, and fluent speakers have not checked it or the prepared lines yet.
 - **Cheating:** the phone counts the reps, so the tournament is a casual board.
 

@@ -37,8 +37,15 @@ class Limits:
             return chain[-self.proxy_hops]
         return request.client.host if request.client else "unknown"
 
-    def spend(self, request: HTTPConnection, calls: int = 1) -> None:
-        now = time.time()
+    def has_room(self, request: HTTPConnection) -> bool:
+        """Whether one more call would be allowed now. Counts nothing."""
+        self._turn(time.time())
+        ip = self.client_ip(request)
+        used, today = self._by_ip.get(ip, 0), self._today_by_ip.get(ip, 0)
+        return used < self.per_minute and self._today < self.per_day and today < self.per_day_each
+
+    def _turn(self, now: float) -> None:
+        """Starts counting again when a new minute or day begins."""
         if (window := int(now // WINDOW_SECONDS)) != self._window:
             self._window = window
             self._by_ip.clear()
@@ -47,6 +54,9 @@ class Limits:
             self._today = 0
             self._today_by_ip.clear()
 
+    def spend(self, request: HTTPConnection, calls: int = 1) -> None:
+        now = time.time()
+        self._turn(now)
         ip = self.client_ip(request)
         if self._by_ip[ip] + calls > self.per_minute:
             wait = WINDOW_SECONDS - int(now % WINDOW_SECONDS)

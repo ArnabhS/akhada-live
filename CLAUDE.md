@@ -227,6 +227,62 @@ Code: `backend/drill.py`, `frontend/src/match/drill.ts`, `use-drill.ts`, `fronte
 - When the drill is the exercise with the mistake, Drona says the prepared `fix-` line in its demo. No new voice was recorded.
 - A new form check needs an entry in `HELPS`; a test checks this. About ₹0.01 a match.
 
+## Match Day: the show around the match (next to build, 28 December)
+
+The app already sounds like a sports broadcast. Match Day adds what happens around a big match: **your rival calls, you play, you face the press, and tomorrow's paper prints your quote.** It gives Voice Agents, Content Studio and Cowork a real job each. Build in this order, finish one part before starting the next, and commit each part separately. Nothing here may slow down or break a normal match.
+
+**First: test before building.** The user makes the reporter in the [Voice Agents dashboard](https://platform.sarvam.ai/samvaad) and talks to him in Hindi and one more language. If he is slow, dull or not covered by the credits, stop and tell the user.
+
+### 1. Press conference (Sarvam Voice Agents) (built)
+
+Code: `backend/press.py` (the relay, limits and headline), `press.json` (the greeting, the same as `pressHello` and `pressHow` in the language files; a test checks it), `frontend/src/match/press.ts`, `press-call.ts` (microphone and sound), `frontend/src/components/press-card.tsx`. The call goes browser, our backend, Sarvam. Tests use a pretend reporter: a real call costs up to ₹7, so ask first. The agent's prompt lives in the Voice Agents dashboard.
+
+- After a match, on Scores, a button: "Face the press". Optional, never automatic, and also after the sample match so that judges can try it.
+- A cheeky reporter asks three short questions about this match, one at a time, in the player's language, and picks up on what they said. At most 90 seconds, then he thanks them and ends the call. A clear "End" button at all times.
+- He knows only facts from the match, sent as `agent_variables`: exercise, clean reps, total reps, longest run, most frequent mistake, rival and result, whether the player stopped and started again. Never a diary note, a name, or anything about pain. He must not invent numbers.
+- Show the words live from `transcriptCallback`, so the player sees what was heard.
+- **The headline:** afterwards Sarvam-105B picks the player's best line. Code checks that it is word for word from what the player said, and Prism checks it for abuse. The player can accept it, pick another or drop it. Only an accepted line goes on the share card.
+- **Without a microphone, or if the agent fails:** the same three questions as text, with ready answers to tap.
+
+### 2. Your rival calls (Sarvam Voice Agents)
+
+- On Today or the ladder, an incoming call screen inside the app from the next rival (Chhotu Chela, Bijli Bai, Rustam): Accept or Decline. Declining costs nothing. At most once a day, never during a match, never a real phone call.
+- The rival teases in character for up to 45 seconds and the player can answer back. The call ends with "Start match" against that rival. After losing, the rival may call once with an excuse.
+- Reuse the code from the press conference with another agent or starting state. Do not write a second voice system.
+
+### 3. The demo in every language (Sarvam Content Studio)
+
+- Dub the demo video into the 10 languages with the [dubbing API](https://docs.sarvam.ai/creative/api/dubbing/overview.md), once, from a script in `backend/`. The home page plays the player's language, with subtitles, and English as the backup.
+- It costs about ₹40 for each minute and language. Work out the total and ask the user before running it. Use preset voices, not a clone.
+- Say on the page that the dub was made with Sarvam Content Studio. If the original changes, dub it again.
+
+### 4. Akhada Samachar (Sarvam Cowork), only if parts 1 to 3 are finished and tested
+
+- A scheduled Cowork agent reads yesterday's results from our backend each morning, writes a short, funny paper and sends it back. It shows at the top of `/tournament`.
+- The user sets up the agent in Cowork. We build two routes: one to read, one to publish, each needing a secret key from `.env`. Check the length, language and words (Prism) before showing anything.
+- Use only real results and nicknames from the board, and quotes the player chose to publish, with a separate yes for this. If nothing happened yesterday, say so. Never make up players, scores or quotes.
+- Cowork works on its own schedule. The app cannot call it, so never let a screen wait for it.
+
+### Rules for all of Match Day
+
+- **Read the docs first:** [web SDK](https://docs.sarvam.ai/voice-agents/deploy/sdks/web.md), [variables](https://docs.sarvam.ai/voice-agents/build/variables-personalization.md), [pricing](https://docs.sarvam.ai/voice-agents/pricing.md). On 28 December the package was `@sarvam/voice-agents-sdk`. A dropped call cannot be continued, only started again.
+- **Voice Agents has its own key** (`AGENT_API_KEY`), its own address (`apps.sarvam.ai`) and the header `X-API-Key`. We do not use the SDK: our backend relays the call, so the ids stay hidden too.
+- **The key stays on the server.** With the SDK this would mean: set the SDK's `baseUrl` to our backend and leave its `apiKey` empty. If the signed WebSocket then goes from the browser straight to Sarvam, that is an exception to "All Sarvam calls go through the backend service": note it in `docs/decisions.md` and `docs/privacy.md`.
+- **Limit the cost:** about ₹3.50 a minute. Set a time limit in code as well as in the agent, a limit for each IP address, and a daily limit for the whole site. Over the limit, use the written version.
+- **Pain comes first.** The reporter and the rivals are told to stop joking and advise rest if the player mentions pain, dizziness or injury. Do not offer either call after a match in which pain came up. Never diagnose.
+- **Never tease** about body, weight, looks, gender, religion, caste, region or language. Tease about reps and excuses.
+- **Privacy:** say before the first call that the player's voice goes to Sarvam. Never save the audio or the full transcript. A quote is stored only after the player says yes. Check what Sarvam keeps and write it in `docs/privacy.md`.
+- Drona keeps his own voice. The reporter and each rival need different ones.
+- After each part, update the README's product table, `docs/features.md` and the status page.
+
+### Ideas for later (do not build now)
+
+- **Corner talk:** between rounds, a 20-second talk with Drona. "Breathing okay? Want to go slower?"
+- **Akhada on a phone call:** a number anyone can ring from a basic phone for a gentle seated workout led by Drona. It needs a rented number and KYC, and careful safety rules, because nobody can see the caller.
+- **Highlights for the family:** a 20-second replay of the moving figure with the best commentary, dubbed into the viewer's language.
+- **Family voice:** a family member records a cheer, heard in their own voice in the player's language. Only with that person's clear consent.
+- **Office akhada:** a Cowork agent posts a team's results in Slack each evening.
+
 ## How the real thing will work (for later phases)
 
 - **Body tracking:** MediaPipe Pose Landmarker in the browser gives joint positions per frame. Video never leaves the device.
@@ -252,10 +308,11 @@ Check what already exists before starting an item.
 4. (Built: live two-player rooms, ghost mode and the tournament.)
 5. (Built: Drona's drill, Stadium and Drona's eye.) What is left of each is in its own section above.
 6. Third umpire with Prism; streaks and records; polish; demo video; README update; product feedback notes for Sarvam.
+7. Match Day: press conference, rival calls, dubbed demo and Akhada Samachar. See its own section above.
 
 ## How the project is judged
 
-From the [hackathon page](https://www.sarvam.ai/year-end-hackathon), 27 December 2026. Submissions close at 12 AM on 30 December, India time, so 29 December is the last full day. Keep it for fixes and the final submission.
+From the [hackathon page](https://www.sarvam.ai/year-end-hackathon), 27 December 2026. Submissions close at 12 AM on 30 December, India time, so 29 December is the last full day. Keep it for fixes and the final submission: no new features after noon on 29 December.
 
 - Judges review every submission in full: 90% of the result. The leaderboard is the other 10%.
 - The leaderboard's project score gives 0 to 10 for each of: does it work, Sarvam depth, usefulness, originality, polish.

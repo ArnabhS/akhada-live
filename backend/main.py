@@ -29,6 +29,7 @@ from .limits import Limits
 from .names import BLOCKED, RUDE, BadName, Names, skeleton
 from .sarvam import Sarvam, SarvamError
 from .pain import Sore
+from .press import Press, calls_a_day, settings
 from .plan import FORMAT as PLAN_FORMAT
 from .plan import MAX_ASKED, ROWS, known, matched, read_rows
 from .plan import SYSTEM as PLAN_SYSTEM
@@ -43,10 +44,11 @@ MAX_NOTE_BYTES = 2_000_000  # and a diary note after 30
 MAX_PHOTO_BYTES = 4_000_000  # the app shrinks photos to well under this
 SAMPLE_PLAN = Path(__file__).with_name("sample-plan.jpg")  # for the status page
 STATUS_KEPT_SECONDS = 300
+PRESS_CALLS_EACH = 2  # a day, for one address
 CHAT_SECONDS = 6  # a line later than this is stale; it normally takes under one second
 
 
-def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = None, duel_times: Times | None = None) -> FastAPI:
+def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = None, duel_times: Times | None = None, press: Press | None = None) -> FastAPI:
     client = sarvam or Sarvam()
     limits = Limits()
     cup = tournament or Tournament(Names(client))
@@ -56,6 +58,9 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
     duel_limits = Limits(per_minute=40, per_day=20_000, per_day_each=1000)
     plan_limits = Limits(per_minute=4, per_day=150, per_day_each=15)  # each photo costs about a rupee
     join_limits = Limits(per_minute=30, per_day=2000, per_day_each=300)  # many players can share one Wi-Fi
+    # A call with the reporter costs up to 7 rupees, so there are only a few a day.
+    reporter = press or Press(client)
+    press_limits = Limits(per_minute=2, per_day=max(1, calls_a_day()), per_day_each=PRESS_CALLS_EACH)
     # Speech is only made for lines written here, so nobody can send their own text.
     lines: OrderedDict[str, tuple[str, str, Voice]] = OrderedDict()
 
@@ -432,12 +437,24 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
 
         await duels.serve(socket, lambda calls: limits.spend(socket, calls), visit)
 
+    @app.get("/api/press")
+    async def press_is_open(request: Request) -> dict[str, bool]:
+        """Whether the reporter can take a call now. If not, the app asks in writing and never needs the microphone."""
+        return {"live": reporter.is_open and press_limits.has_room(request)}
+
+    @app.websocket("/api/press/call")
+    async def press_call(socket: WebSocket) -> None:
+        given = socket.headers.get("x-proxy-secret", "").encode()
+        if expected and not secrets.compare_digest(given, expected):
+            return await socket.close()
+        await reporter.serve(socket, lambda: press_limits.spend(socket))
+
     @app.post("/api/status")
     async def status(request: Request) -> list[dict]:
         """Calls each Sarvam product once with a tiny input. A full pass is reused for a while."""
         if time.monotonic() < last_status["until"]:
             return last_status["results"]
-        limits.spend(request, calls=9)
+        limits.spend(request, calls=10)
 
         async def check(product: str, model: str, call) -> tuple[dict, object]:
             started = time.perf_counter()
@@ -476,16 +493,21 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
         async def read_sample() -> str:
             return ", ".join(row.name for row in read_rows(await client.extract(SAMPLE_PLAN.read_bytes(), "image/jpeg", ROWS)))
 
+        async def reach_reporter() -> str:
+            await reporter.address()
+            return "Ready. No call was started."
+
         habit = Mistake(exercise="squats", check="depth", missed=[3, 4], reps=[8, 10])
-        chat, voices, translated, decided, read, opened = await asyncio.gather(
+        chat, voices, translated, decided, read, opened, *agent = await asyncio.gather(
             check("Sarvam-105B", "sarvam-105b", client.chat(*commentary_prompt(sample))),
             voice(),
             check("Mayura", "mayura:v1", client.translate("Start the match", "en-IN", "hi-IN")),
             check("Prism", "sarvam-prism", client.probability(**umpire_question(close_call))),
             check("Document AI", "sarvam-vision-v1", read_sample()),
             check("Token Factory", DRILL_MODEL, ask_for_drill([habit])),
+            *([check("Voice Agents", "press reporter", reach_reporter())] if settings() else []),
         )
-        results = [chat[0], *voices, translated[0], decided[0], read[0], opened[0]]
+        results = [chat[0], *voices, translated[0], decided[0], read[0], opened[0], *(result for result, _ in agent)]
         if all(result["ok"] for result in results):
             last_status.update(until=time.monotonic() + STATUS_KEPT_SECONDS, results=results)
         return results

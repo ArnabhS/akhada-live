@@ -13,12 +13,16 @@ export type RoundResult = Round & { reps: number; clean: number; faults: Partial
 /**
  * `at` is when the match ended, as an ISO time. `planned` is how many rounds it had.
  * `hurt` means the player spoke of pain, so no drill follows it.
+ * `comeback` means they stopped for a while and went on. `quote` is the headline they chose at the press conference.
  * Older matches have no points, and no `planned`: they all had three rounds.
  */
-export type Match = { at: string; rounds: RoundResult[]; planned?: number; points?: number; bestCombo?: number; rival?: { id: RivalId; clean: number }; hurt?: boolean };
+export type Match = { at: string; rounds: RoundResult[]; planned?: number; points?: number; bestCombo?: number; rival?: { id: RivalId; clean: number }; hurt?: boolean; comeback?: boolean; quote?: string };
 
 // Points and the ladder are worked out from these, so keep plenty.
 export const MAX_KEPT = 1000;
+
+/** Longer ones do not fit the share card. */
+export const MAX_QUOTE = 160;
 
 const RIVAL_IDS: RivalId[] = ["chhotu", "bijli", "rustam"];
 
@@ -55,9 +59,11 @@ export function parseMatches(saved: string | null): Match[] {
             isExercise(round?.exercise) &&
             [round.target, round.reps, round.clean].every(Number.isFinite),
         ),
-    ).map(({ rival, ...match }) =>
-      rival && RIVAL_IDS.includes(rival.id) && Number.isFinite(rival.clean) ? { ...match, rival } : match,
-    );
+    ).map(({ rival, quote, ...match }) => ({
+      ...match,
+      ...(rival && RIVAL_IDS.includes(rival.id) && Number.isFinite(rival.clean) ? { rival } : {}),
+      ...(typeof quote === "string" && quote && quote.length <= MAX_QUOTE ? { quote } : {}),
+    }));
   } catch {
     return [];
   }

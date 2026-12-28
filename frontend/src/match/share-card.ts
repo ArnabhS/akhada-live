@@ -1,4 +1,4 @@
-export type Card = { headline: string; reps: number; challenge: string; link: string };
+export type Card = { headline: string; reps: number; challenge: string; link: string; quote?: string };
 
 const WIDTH = 1080;
 const HEIGHT = 1200;
@@ -25,7 +25,7 @@ export async function drawCard(canvas: HTMLCanvasElement, card: Card, isStale: (
   const family = getComputedStyle(document.body).fontFamily;
   const font = (size: number) => `800 ${size}px ${family}`;
   // A canvas does not wait for web fonts, and each script has its own file.
-  await document.fonts.load(font(40), `${card.headline} ${card.reps} ${card.challenge} ${card.link}`).catch(() => []);
+  await document.fonts.load(font(40), `${card.headline} ${card.reps} ${card.challenge} ${card.link} ${card.quote ?? ""}“”`).catch(() => []);
   if (isStale()) return;
 
   canvas.width = WIDTH;
@@ -38,14 +38,14 @@ export async function drawCard(canvas: HTMLCanvasElement, card: Card, isStale: (
   context.textBaseline = "alphabetic";
 
   const center = WIDTH / 2;
-  const block = (text: string, middle: number, largest: number) => {
+  const block = (text: string, middle: number, largest: number, most = 2) => {
     let size = largest;
     let lines: string[];
     do {
       context.font = font(size);
       lines = wrap(text, (line) => context.measureText(line).width <= WIDTH - 2 * EDGE);
       size -= 4;
-    } while (size > 32 && (lines.length > 2 || lines.some((line) => context.measureText(line).width > WIDTH - 2 * EDGE)));
+    } while (size > 32 && (lines.length > most || lines.some((line) => context.measureText(line).width > WIDTH - 2 * EDGE)));
     const step = (size + 4) * 1.25;
     lines.forEach((line, i) => context.fillText(line, center, middle + (i - (lines.length - 1) / 2) * step + size * 0.35));
   };
@@ -53,10 +53,25 @@ export async function drawCard(canvas: HTMLCanvasElement, card: Card, isStale: (
   drawLogo(context, center - 48, 72, 96, color);
   context.fillStyle = "white";
   block("AKHADA LIVE", 226, 52);
-  block(card.headline, 372, 84);
-  context.font = font(420);
-  context.fillText(String(card.reps), center, 800);
-  block(card.challenge, 916, 62);
+  if (card.quote) {
+    // With a headline from the press conference, on a strip of newspaper.
+    block(card.headline, 336, 72);
+    context.font = font(280);
+    context.fillText(String(card.reps), center, 640);
+    block(card.challenge, 712, 50);
+    context.save();
+    context.translate(center, 880);
+    context.rotate(-0.02);
+    context.fillRect(-WIDTH / 2 + 48, -108, WIDTH - 96, 216);
+    context.restore();
+    context.fillStyle = color("ink");
+    block(`“${card.quote}”`, 880, 62, 3);
+  } else {
+    block(card.headline, 372, 84);
+    context.font = font(420);
+    context.fillText(String(card.reps), center, 800);
+    block(card.challenge, 916, 62);
+  }
 
   context.font = font(44);
   const width = context.measureText(card.link).width + 96;

@@ -120,6 +120,9 @@
 - **The tournament is a casual board.** The app counts the reps, so a determined cheat could still send a made-up
   score. The backend refuses impossible ones: points that do not fit the reps, matches sent too fast, the
   same match twice, and more than 40 matches a day.
+- **The morning paper is written on Managed Agents, not Cowork.** Sarvam lists scheduled tasks under a paid Cowork plan. Managed Agents has
+  schedules too, works with the key we already have, and can be set up from code. The two routes it uses would work for a Cowork agent as well.
+- **The paper is checked by code, not by trust in the prompt.** Its numbers and names must be on the board, and players' quotes never pass through the agent.
 - **Ready-made names come in batches of 20,** written by Sarvam-105B and checked by Prism, so a player never waits. A
   fixed word list covers for it. Typed names need Prism; if it cannot be reached, only ready-made ones work.
 - **A tournament name uses one script,** so nobody can copy a name with look-alike letters.

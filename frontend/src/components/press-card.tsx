@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { canCall } from "@/lib/api";
+import { canCall, sendQuote } from "@/lib/api";
 import { totalClean, type Match } from "@/match/history";
 import { pressFacts, pressQuestions, withTurn, type Turn } from "@/match/press";
 import { LiveCall } from "@/match/live-call";
+import { deviceId, useEntry } from "@/match/use-tournament";
 import { useLanguage } from "./language-provider";
 import { Turns } from "./turns";
 
-type Change = { quote?: string; hurt?: true };
+type Change = { quote?: string; hurt?: true; inPaper?: boolean };
 
 /**
  * After a match: a reporter with three questions, by voice or in writing. Never by itself, and never after pain.
@@ -39,10 +40,11 @@ export function PressCard({ match, onChange, onOpen }: { match: Match; onChange?
           <Clipping quote={quote} clean={totalClean(match)} />
           <div className="mt-2 flex items-center gap-3 pl-1 leading-tight">
             <p className="min-w-0 flex-1 text-sm text-muted">{t(onChange ? "pressOnCard" : "pressSample")}</p>
-            <button type="button" onClick={() => change({ quote: undefined })} className="press min-h-11 shrink-0 rounded-[14px] px-3 font-extrabold text-clay">
+            <button type="button" disabled={!!match.inPaper} onClick={() => change({ quote: undefined })} className="press min-h-11 shrink-0 rounded-[14px] px-3 font-extrabold text-clay disabled:opacity-40">
               {t("undo")}
             </button>
           </div>
+          {onChange && <ForThePaper quote={quote} given={!!match.inPaper} onChange={(inPaper) => change({ inPaper })} />}
         </section>
       ) : (
         <button
@@ -284,6 +286,39 @@ function PressRoom({
         </div>
       </div>
     </dialog>
+  );
+}
+
+/** A second question, apart from the share card: may the morning paper print this line? Only for players in the tournament. */
+function ForThePaper({ quote, given, onChange }: { quote: string; given: boolean; onChange: (given: boolean) => void }) {
+  const { t } = useLanguage();
+  const entry = useEntry();
+  const [state, setState] = useState<"ready" | "sending" | "failed">("ready");
+  const device = deviceId();
+  if (!entry || !device) return null;
+
+  async function send() {
+    setState("sending");
+    try {
+      await sendQuote(device!, given ? null : quote);
+      onChange(!given);
+      setState("ready");
+    } catch {
+      setState("failed");
+    }
+  }
+  return (
+    <div className="mt-2 rounded-[18px] border border-line px-4 py-3" data-testid="paper-ask">
+      <p className="leading-snug">{t(given ? "paperIn" : "paperAsk")}</p>
+      <button type="button" disabled={state === "sending"} onClick={send} className={`${plain} mt-2.5 disabled:opacity-60`}>
+        {t(given ? "paperBack" : "paperPrint")}
+      </button>
+      {state === "failed" && (
+        <p role="alert" className="mt-2 text-sm leading-snug font-bold text-clay">
+          {t("paperFailed")}
+        </p>
+      )}
+    </div>
   );
 }
 

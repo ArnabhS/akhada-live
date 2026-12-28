@@ -167,6 +167,8 @@ The reporter needs four more values from Sarvam Voice Agents: `AGENT_API_KEY` (a
 `AGENT_WORKSPACE_ID` and `AGENT_ID`. `PRESS_CALLS_PER_DAY` limits the calls. Without them the press conference is in writing.
 One more agent, `AGENT_RIVAL_ID`, plays the rivals who call before a match: [how to set it up](docs/rival-agents.md). Without it they call in writing.
 
+The morning paper on the tournament page needs `PAPER_KEY` and an agent: [how to set it up](docs/morning-paper.md). Without them there is no paper.
+
 The tournament needs a database, because Render's free disk is wiped on every restart. Create a free
 cluster on MongoDB Atlas, allow access from anywhere (Render's address can change), and set its connection
 string as `MONGODB_URI` on the `akhada-live-api` service. Without it the tournament page says it is not
@@ -186,21 +188,6 @@ wake. The first commentary line after a sleep can be late.
 - The tournament is optional. It stores a nickname and scores, and leaving deletes them.
 
 [The full details](docs/privacy.md).
-
-## What is not proven yet
-
-- **People:** push-ups were tested on three open-source clips, and the newer exercises only with drawn figures. None has been tested on many body types or rooms.
-- **The reporter:** one real interview, in English on a laptop, worked from start to end. The other languages were tried only with a pretend reporter, and sound on real phones still needs testing.
-- **The rivals' calls:** they work with the real voice in English on a laptop. The other languages were tried only with a pretend agent, and phones still need testing. All three rivals share one voice.
-- **Languages:** the interface text was machine-written, and fluent speakers have not checked it or the prepared lines yet.
-- **Cheating:** the phone counts the reps, so the tournament is a casual board.
-
-[Decisions, and why](docs/decisions.md) covers what we tried, what failed and what we chose.
-
-## Coming soon
-
-- **More game.** A gada (mace) meter that fills with clean reps and starts a power round, a daily
-  challenge, and new commentator voices to unlock.
 
 ## Design
 

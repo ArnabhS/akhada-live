@@ -23,4 +23,7 @@
 | `POST /api/tournament/name` | A ready-made name |
 | `POST /api/tournament/join`, `/leave` | Joins or changes the name; deletes the name and scores |
 | `POST /api/tournament/score` | Adds a finished match |
+| `GET /api/paper?language=` | The morning paper, or nothing while there is none |
+| `POST /api/paper/quote` | Gives a player's own line to the next paper, or takes it back |
+| `GET /api/paper/facts`, `POST /api/paper` | Only for the agent that writes the paper, with `X-Paper-Key`: yesterday's results, and one text in one language |
 | `POST /api/status` | Tests each Sarvam product, and reuses a full pass for 5 minutes |

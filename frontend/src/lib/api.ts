@@ -170,3 +170,20 @@ export async function canCall(who: "press" | RivalId, signal: AbortSignal): Prom
     return false;
   }
 }
+
+export type Paper = { day: string; language: LanguageCode; headline: string; story: string; quotes: { name: string; text: string }[] };
+
+/** The morning paper, or null while there is none. Never throws. */
+export async function getPaper(language: LanguageCode, signal: AbortSignal): Promise<Paper | null> {
+  try {
+    const paper = await (await call(`paper?language=${language}`, undefined, signal)).json();
+    return paper.headline ? paper : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Gives the player's line to tomorrow's paper, or takes it back with null. */
+export async function sendQuote(device: string, quote: string | null): Promise<void> {
+  await call("paper/quote", { device, quote });
+}

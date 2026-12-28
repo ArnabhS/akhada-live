@@ -124,9 +124,8 @@ class Tournament:
     async def leave(self, player: Player) -> None:
         db = await self.db()
         me = self._id(player.device)
-        if found := await db.players.find_one({"_id": me}):
-            # A morning paper that names them goes too.
-            await db.papers.delete_many({"names": found["name"]})
+        # A morning paper that names them goes too.
+        await db.papers.delete_many({"players": me})
         await db.quotes.delete_many({"player": me})
         await db.scores.delete_many({"player": me})
         await db.players.delete_one({"_id": me})

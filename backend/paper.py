@@ -8,6 +8,7 @@ import hashlib
 import os
 import re
 import secrets
+import unicodedata
 from collections import Counter
 from datetime import timedelta
 
@@ -30,6 +31,10 @@ A_DAY = 80  # texts the agent may send in a day; each one is checked by Prism
 # A ready-made nickname such as "Toofani Tiger 42". One that is not on the board was made up.
 NICKNAME = re.compile(r"\b[A-Z][a-z]+ [A-Z][a-z]+ \d+\b")
 
+JOINERS = "\u200c\u200d"  # Indian scripts need these two; every other hidden character is refused
+LINK = re.compile(r"[a-z0-9-]+\s?\.\s?[a-z]{2,}\s?/|\b[a-z0-9-]+\.[a-z]{2,}\b", re.IGNORECASE)
+PHONE = re.compile(r"\d(?:[\W_]*\d){6,}")
+
 
 class Story(BaseModel):
     language: LanguageCode
@@ -45,6 +50,29 @@ class Quote(BaseModel):
 def numbers(text: str) -> set[int]:
     """Every number written in digits, in any Indian script too."""
     return {int(found) for found in re.findall(r"\d+", text)}
+
+
+def tidy(text: str) -> str:
+    """One plain form of the text, so look-alike and full-width letters cannot slip past the checks."""
+    return " ".join(unicodedata.normalize("NFKC", text).split())
+
+
+def unprintable(text: str) -> bool:
+    """Links, contact details, rude words and hidden characters. For stories and quotes, after `tidy`."""
+    if any(unicodedata.category(letter) in ("Cc", "Cf", "Co", "Cn") and letter not in JOINERS for letter in text):
+        return True
+    bare = re.sub(f"[{JOINERS}]", "", text)
+    return any(pattern.search(bare) for pattern in (CONTACT, LINK)) or bool(BLOCKED.search(skeleton(bare)))
+
+
+def print_question(text: str) -> dict[str, str]:
+    """For Prism: abuse, as at the press conference, and ways to reach somebody."""
+    asked = quote_question(text)
+    return {
+        **asked,
+        "question": asked["question"] + " Or does it give a link, a social media name, a phone number or an address?",
+        "yes": asked["yes"] + " Or it tells people how to contact or find someone.",
+    }
 
 
 def problem(story: Story, facts: dict) -> str | None:
@@ -64,7 +92,7 @@ def problem(story: Story, facts: dict) -> str | None:
         rest = rest.replace(name, " ")
     if wrong := numbers(rest) - facts["numbers"]:
         return f"These numbers are not in the facts: {', '.join(map(str, sorted(wrong)))}. Use only numbers from the facts."
-    if BLOCKED.search(skeleton(text)) or CONTACT.search(text):
+    if unprintable(tidy(text)):
         return "Remove links, contact details and rude words."
     return None
 
@@ -129,7 +157,7 @@ class Paper:
             raise HTTPException(422, why)
         text = f"{story.headline}\n{story.story}"
         try:
-            rude = await self._client.probability(**quote_question(text))
+            rude = await self._client.probability(**print_question(text))
         except SarvamError:
             raise HTTPException(503, "The text could not be checked. Send it again in a moment.") from None
         if rude >= RUDE:
@@ -137,7 +165,8 @@ class Paper:
         await db.papers.replace_one(
             {"_id": f"{today}:{story.language}"},
             {"day": today, "language": story.language, "headline": story.headline.strip(), "story": story.story.strip(),
-             "names": [name for name in allowed["names"] if name in text]},
+             # By id, so that a player who changes their name and then leaves is still found.
+             "players": [player["_id"] async for player in db.players.find({"name": {"$in": [name for name in allowed["names"] if name in text]}})]},
             upsert=True,
         )
 
@@ -167,12 +196,12 @@ class Paper:
             return
         if not await db.players.find_one({"_id": player}):
             raise Refused("Join the tournament first.")
-        text = " ".join(quote.quote.split())
+        text = tidy(quote.quote)
         # The app has checked it already, but anything can be sent here.
-        if BLOCKED.search(skeleton(text)) or CONTACT.search(text):
+        if len(text) < 2 or unprintable(text) or PHONE.search(text):
             raise HTTPException(422, "This line cannot be printed.")
         try:
-            rude = await self._client.probability(**quote_question(text))
+            rude = await self._client.probability(**print_question(text))
         except SarvamError:
             raise HTTPException(503, "The line could not be checked. Try again in a moment.") from None
         if rude >= RUDE:

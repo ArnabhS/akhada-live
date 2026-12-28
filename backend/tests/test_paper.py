@@ -116,6 +116,10 @@ def test_leaving_takes_the_player_out_of_the_paper(paper):
     app.said(A, "The floor moved, not me.")
     app.clock.wait(days=1)
     app.submit()
+    assert "players" not in app.read()
+    # Also under a new name: the paper still has the old one.
+    app.clock.wait(minutes=1)
+    assert join(app, A, "Desi Rocket").status_code == 200
     app.post("/api/tournament/leave", json={"device": A})
     assert app.read() == {}
     assert "Toofani" not in app.get("/api/paper/facts", headers=KEY).text
@@ -126,3 +130,17 @@ def test_only_so_many_texts_a_day(paper, monkeypatch):
     app = paper()
     app.clock.wait(days=1)
     assert [app.submit().status_code for _ in range(3)] == [200, 200, 429]
+
+
+@pytest.mark.parametrize("line", [
+    "Find me on t.me/champion", "T . me / champion is me", "champion.com is mine", "Ｗｗｗ．champion．com", "Call 98.76.54.32.10", "Call 9_8_7_6_5_4_3_2",
+    "I am fu\u200bck", "f\u200duck the floor", "won \u202eenalp", "\u2066hi there",
+])
+def test_quotes_cannot_hide_links_numbers_or_rude_words(paper, line):
+    assert paper().said(A, line).status_code == 422
+
+
+@pytest.mark.parametrize("line", ["My legs went on strike... but I won!", "मैंने 10 रेप किए। क्\u200dया बात है!", "ഞാൻ ജയിച്ചു. ഇനി ചായ!"])
+def test_ordinary_quotes_are_kept(paper, line):
+    app = paper()
+    assert app.said(A, line).status_code == 200

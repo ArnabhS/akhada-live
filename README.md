@@ -167,6 +167,8 @@ The reporter needs four more values from Sarvam Voice Agents: `AGENT_API_KEY` (a
 `AGENT_WORKSPACE_ID` and `AGENT_ID`. `PRESS_CALLS_PER_DAY` limits the calls. Without them the press conference is in writing.
 One more agent, `AGENT_RIVAL_ID`, plays the rivals who call before a match: [how to set it up](docs/rival-agents.md). Without it they call in writing.
 
+The morning paper on the tournament page needs `PAPER_KEY` and an agent: [how to set it up](docs/morning-paper.md). Without them there is no paper.
+
 The tournament needs a database, because Render's free disk is wiped on every restart. Create a free
 cluster on MongoDB Atlas, allow access from anywhere (Render's address can change), and set its connection
 string as `MONGODB_URI` on the `akhada-live-api` service. Without it the tournament page says it is not

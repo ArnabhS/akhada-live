@@ -39,6 +39,8 @@ services:
         value: "10"
       - key: PRESS_CALLS_PER_DAY # at most 7 rupees each; 0 turns the calls off
         value: "10"
+      - key: PAPER_KEY # any long random text; the agent that writes the morning paper has the same one (docs/morning-paper.md)
+        sync: false
       - key: CALLS_PER_MINUTE
         value: "40"
       - key: CALLS_PER_DAY

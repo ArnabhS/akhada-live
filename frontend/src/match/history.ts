@@ -13,10 +13,11 @@ export type RoundResult = Round & { reps: number; clean: number; faults: Partial
 /**
  * `at` is when the match ended, as an ISO time. `planned` is how many rounds it had.
  * `hurt` means the player spoke of pain, so no drill follows it.
- * `comeback` means they stopped for a while and went on. `quote` is the headline they chose at the press conference.
+ * `comeback` means they stopped for a while and went on. `quote` is the headline they chose at the press conference,
+ * and `inPaper` means they gave it to the morning paper too.
  * Older matches have no points, and no `planned`: they all had three rounds.
  */
-export type Match = { at: string; rounds: RoundResult[]; planned?: number; points?: number; bestCombo?: number; rival?: { id: RivalId; clean: number }; hurt?: boolean; comeback?: boolean; quote?: string };
+export type Match = { at: string; rounds: RoundResult[]; planned?: number; points?: number; bestCombo?: number; rival?: { id: RivalId; clean: number }; hurt?: boolean; comeback?: boolean; quote?: string; inPaper?: boolean };
 
 // Points and the ladder are worked out from these, so keep plenty.
 export const MAX_KEPT = 1000;

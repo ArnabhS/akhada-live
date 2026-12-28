@@ -50,3 +50,7 @@ The tournament is optional, and nothing is sent to it until you join. Then we st
 a scrambled random id for your device, and for each match the points, clean reps, exercises and time. Your
 name and scores are public. Typed names are checked by Sarvam. Please do not use your real name.
 "Leave the tournament" deletes all of it.
+
+After a press conference, a player in the tournament can give their headline to the next morning paper. Only after that separate yes do we store the line with
+their tournament name, for everyone to read. They can take it back, and leaving the tournament deletes it, along with any paper that names them.
+The agent that writes the paper runs at Sarvam. It gets the names and scores on the public board, and never the quotes.

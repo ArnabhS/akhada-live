@@ -80,7 +80,7 @@ class Tournament:
         self.names = names
         self._uri = uri if uri is not None else os.environ.get("MONGODB_URI") or os.environ.get("LOCAL_MONGODB_URI") or ""
         self._database = database
-        self._now = now or (lambda: datetime.now(timezone.utc))
+        self.now = now or (lambda: datetime.now(timezone.utc))
         self._client: AsyncMongoClient | None = None
         self._ready = False
 
@@ -88,7 +88,7 @@ class Tournament:
     def is_set_up(self) -> bool:
         return bool(self._uri)
 
-    async def _db(self):
+    async def db(self):
         if not self._client:
             self._client = AsyncMongoClient(self._uri, serverSelectionTimeoutMS=4000, connectTimeoutMS=4000, socketTimeoutMS=8000, maxPoolSize=10)
         db = self._client[self._database]
@@ -110,11 +110,11 @@ class Tournament:
     async def join(self, join: Join, spend: Callable[[int], None]) -> str:
         """Joins, or changes the name. Raises BadName."""
         name = await self.names.check(join.name, spend)
-        db = await self._db()
+        db = await self.db()
         try:
             await db.players.update_one(
                 {"_id": self._id(join.device)},
-                {"$set": {"name": name, "key": skeleton(name)}, "$setOnInsert": {"joined": self._now()}},
+                {"$set": {"name": name, "key": skeleton(name)}, "$setOnInsert": {"joined": self.now()}},
                 upsert=True,
             )
         except DuplicateKeyError:
@@ -122,12 +122,17 @@ class Tournament:
         return name
 
     async def leave(self, player: Player) -> None:
-        db = await self._db()
-        await db.scores.delete_many({"player": self._id(player.device)})
-        await db.players.delete_one({"_id": self._id(player.device)})
+        db = await self.db()
+        me = self._id(player.device)
+        if found := await db.players.find_one({"_id": me}):
+            # A morning paper that names them goes too.
+            await db.papers.delete_many({"names": found["name"]})
+        await db.quotes.delete_many({"player": me})
+        await db.scores.delete_many({"player": me})
+        await db.players.delete_one({"_id": me})
 
     async def add(self, score: Score) -> None:
-        db, player, now = await self._db(), self._id(score.device), self._now()
+        db, player, now = await self.db(), self._id(score.device), self.now()
         if not await db.players.find_one({"_id": player}):
             raise Refused("Join the tournament first.")
         entry = f"{player}:{score.match}"
@@ -157,8 +162,8 @@ class Tournament:
         except DuplicateKeyError:
             pass  # the same match, sent twice at once
 
-    async def _ranking(self, **when: str) -> list[dict]:
-        db = await self._db()
+    async def ranking(self, **when: str) -> list[dict]:
+        db = await self.db()
         rows = await db.scores.aggregate([
             {"$match": when},
             {"$group": {"_id": "$player", "points": {"$sum": "$points"}, "clean": {"$sum": "$clean"}, "at": {"$max": "$at"}}},
@@ -172,7 +177,7 @@ class Tournament:
         return [{**row, "rank": rank} for rank, row in enumerate(await rows.to_list(), start=1)]
 
     async def board(self, viewer: Viewer) -> dict:
-        now = self._now()
+        now = self.now()
         cup, day, ends = cup_of(now)
         me = self._id(viewer.device) if viewer.device else None
 
@@ -184,12 +189,12 @@ class Tournament:
                 if row["rank"] <= count or row["_id"] == me
             ]
 
-        player = await (await self._db()).players.find_one({"_id": me}) if me else None
+        player = await (await self.db()).players.find_one({"_id": me}) if me else None
         return {
             "open": True,
             "secondsLeft": int((ends - now).total_seconds()),
             "name": player["name"] if player else None,
-            "all": shown(await self._ranking(cup=cup)),
-            "today": shown(await self._ranking(cup=cup, day=day)),
-            "champions": shown(await self._ranking(cup=cup_of(now - timedelta(days=CUP_DAYS))[0]), CHAMPIONS)[:CHAMPIONS],
+            "all": shown(await self.ranking(cup=cup)),
+            "today": shown(await self.ranking(cup=cup, day=day)),
+            "champions": shown(await self.ranking(cup=cup_of(now - timedelta(days=CUP_DAYS))[0]), CHAMPIONS)[:CHAMPIONS],
         }

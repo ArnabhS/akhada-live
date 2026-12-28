@@ -33,6 +33,7 @@ from .pain import Sore
 from .press import AGENT as REPORTER
 from .press import Press
 from .press import calls_a_day as press_calls_a_day
+from .paper import Paper, Quote, Story
 from .plan import FORMAT as PLAN_FORMAT
 from .plan import MAX_ASKED, ROWS, known, matched, read_rows
 from .plan import SYSTEM as PLAN_SYSTEM
@@ -58,6 +59,7 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
     client = sarvam or Sarvam()
     limits = Limits()
     cup = tournament or Tournament(Names(client))
+    paper = Paper(cup, client)
     # Looking at the board costs no Sarvam credits, so it has its own, wider limits.
     board_limits = Limits(per_minute=60, per_day=50_000, per_day_each=3000)
     # Opening, joining and coming back to a duel room.
@@ -156,6 +158,7 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
         await client.close()
 
     app = FastAPI(title="Akhada Live", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.paper = paper
 
     # On Render this service has its own public address. Without the value that
     # only our nginx knows, a direct call could fake its IP and dodge the limits.
@@ -430,6 +433,36 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
         must_be_open()
         board_limits.spend(request)
         await cup.add(score)
+        return {"ok": True}
+
+    @app.get("/api/paper")
+    async def read_paper(request: Request, language: LanguageCode) -> dict:
+        """The morning paper, or nothing while there is none."""
+        board_limits.spend(request)
+        return await paper.read(language) if cup.is_set_up else {}
+
+    def only_the_editor(request: Request) -> None:
+        board_limits.spend(request)
+        if not paper.may_edit(request.headers.get("x-paper-key", "")):
+            raise HTTPException(403, "Only the editor's agent can use this.")
+        must_be_open()
+
+    @app.get("/api/paper/facts")
+    async def paper_facts(request: Request) -> dict:
+        only_the_editor(request)
+        return await paper.facts()
+
+    @app.post("/api/paper")
+    async def print_paper(request: Request, story: Story) -> dict[str, bool]:
+        only_the_editor(request)
+        await paper.print(story)
+        return {"ok": True}
+
+    @app.post("/api/paper/quote")
+    async def send_quote(quote: Quote, request: Request) -> dict[str, bool]:
+        must_be_open()
+        (limits if quote.quote else board_limits).spend(request)
+        await paper.quote(quote)
         return {"ok": True}
 
     @app.websocket("/api/duel")

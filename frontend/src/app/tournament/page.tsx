@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Gada } from "@/components/gada";
 import { useLanguage } from "@/components/language-provider";
 import { Medal, placeMetal } from "@/components/medal";
+import { MorningPaper } from "@/components/paper";
 import { Poster } from "@/components/poster";
 import { Face, OnPodium } from "@/components/wrestler";
 import type { Messages } from "@/i18n/en";
@@ -74,6 +75,7 @@ export default function TournamentPage() {
   const rest = rows.filter(({ rank }) => rank > 3 && rank <= 10);
   return (
     <div className="flex flex-1 flex-col gap-3.5">
+      <MorningPaper />
       <Poster
         title={t("tournament")}
         note={

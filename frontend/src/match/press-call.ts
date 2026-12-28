@@ -3,7 +3,7 @@ import type { PressFacts, Turn } from "./press";
 
 const RATE = 16_000;
 /** After this the questions come in writing instead. */
-const PICK_UP_MS = 10_000;
+const PICK_UP_MS = 22_000;
 /** How long to wait for the headline after the call. */
 const HEADLINE_MS = 16_000;
 

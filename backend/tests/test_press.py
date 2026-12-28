@@ -31,7 +31,7 @@ class Reporter:
 
         async def main():
             self.loop, self.over = asyncio.get_running_loop(), asyncio.Event()
-            async with serve(self.answer, "127.0.0.1", 0) as server:
+            async with serve(lambda line: self.answer(line), "127.0.0.1", 0) as server:
                 self.port = server.sockets[0].getsockname()[1]
                 ready.set()
                 await self.over.wait()
@@ -193,6 +193,40 @@ def test_a_rude_line_is_not_offered(call):
         socket.receive_json(), socket.receive_json()
         socket.send_json({"do": "end"})
         assert until_end(socket)[0][-1] == {"end": "done", "lines": []}
+
+
+def test_he_answers_only_once_he_gets_sound(call):
+    client, reporter = call(waits)
+
+    async def shy(line):
+        reporter.got.append(json.loads(await line.recv()))
+        reporter.got.append(json.loads(await line.recv()))
+        await line.send(json.dumps({"type": "server.action.interaction_connected"}))
+        await line.wait_closed()
+
+    reporter.answer = shy
+    with client, client.websocket_connect("/api/press/call") as socket:
+        socket.send_json(START)
+        for _ in range(20):
+            socket.send_bytes(VOICE)
+            time.sleep(0.02)
+        assert "on" in socket.receive_json()
+        socket.send_json({"do": "end"})
+        assert until_end(socket)[0][-1]["end"] == "done"
+
+
+def test_no_answer(call, monkeypatch):
+    monkeypatch.setattr("backend.press.CONNECT_SECONDS", 0.4)
+    client, reporter = call(waits)
+
+    async def silent(line):
+        reporter.got.append(json.loads(await line.recv()))
+        await line.wait_closed()
+
+    reporter.answer = silent
+    with client, client.websocket_connect("/api/press/call") as socket:
+        socket.send_json(START)
+        assert until_end(socket)[0] == [{"end": "failed", "lines": []}]
 
 
 async def says_nothing(line, reporter):

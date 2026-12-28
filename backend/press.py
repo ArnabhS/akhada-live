@@ -7,10 +7,12 @@ what the reporter is told stay on the server, and the call ends in time whatever
 import asyncio
 import base64
 import json
+import logging
 import os
 import re
 import secrets
 import time
+from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 from typing import Literal
@@ -30,8 +32,11 @@ from .stadium import CONTACT
 
 # Sarvam bills whole minutes, about 3.50 rupees each, so a call costs at most two.
 CALL_SECONDS = 90
-CONNECT_SECONDS = 9  # the app gives up after 10 and shows the questions in writing
+CONNECT_SECONDS = 20  # the app gives up a little later and shows the questions in writing
+START_SECONDS = 9
 ANSWER_SECONDS = 6
+# Only the kinds of messages are logged, never a word of what was said.
+log = logging.getLogger("uvicorn.error")
 RATE = 16_000  # samples a second, both ways
 MAX_FRAME = 16_000
 MAX_TURNS = 40
@@ -109,6 +114,12 @@ def sound(chunk: bytes) -> bytes:
     if chunk[:4] == b"RIFF" and (at := chunk.find(b"data", 12)) > 0:
         chunk = chunk[at + 8 :]
     return chunk[: len(chunk) // 2 * 2]
+
+
+# Any of these means he has picked up.
+ANSWERS = {
+    "server.action.interaction_connected", "server.media.audio_chunk", "server.media.audio", "server.event.transcription",
+}
 
 
 class Talk:
@@ -229,7 +240,7 @@ class Press:
         return await self._client.call_address(ids["key"], ids["org"], ids["workspace"], ids["app"])
 
     async def _reach(self, start: Start) -> ClientConnection:
-        """Calls the reporter and waits until he is on the line."""
+        """Opens the line and says who is calling. He has picked up once he answers."""
         address = httpx.URL(await self.address()).copy_merge_params(
             {
                 # A new one for each call, so calls cannot be tied to one person.
@@ -249,12 +260,7 @@ class Press:
                 initial_language_name=LANGUAGES[start.language].name,
                 initial_bot_message=greeting(start),
             )
-            while True:
-                message = json.loads(await line.recv())
-                if message.get("type") == "server.action.interaction_connected":
-                    return line
-                if message.get("type") == "server.system.ping":
-                    await _pong(line, message)
+            return line
         except BaseException:
             await line.close()
             raise
@@ -263,7 +269,7 @@ class Press:
         """One call. It ends with {"end": why}, where why is done, failed, full or pain."""
         await socket.accept()
         try:
-            async with asyncio.timeout(CONNECT_SECONDS):
+            async with asyncio.timeout(START_SECONDS):
                 start = Start.model_validate_json(await socket.receive_text())
         except (ValidationError, WebSocketDisconnect, KeyError, TimeoutError):
             return await _close(socket, "failed")
@@ -315,15 +321,22 @@ class Press:
     ) -> str:
         """Passes the reporter on to the player, until the interview or the time is over."""
         line = None
+        picked_up = False
+        kinds: Counter[str] = Counter()
+        why = ""
         try:
-            async with asyncio.timeout(CONNECT_SECONDS):
+            async with asyncio.timeout(CONNECT_SECONDS) as limit:
                 line = await self._reach(start)
-            reporter.set_result(line)
-            async with asyncio.timeout(self._seconds):
-                await socket.send_json({"on": True, "seconds": int(self._seconds)})
+                # The player's sound goes out at once, as in Sarvam's own SDK. He may only answer when he gets some.
+                reporter.set_result(line)
                 async for raw in line:
                     message = json.loads(raw)
-                    kind = message.get("type")
+                    kind = str(message.get("type"))
+                    kinds[kind] += 1
+                    if not picked_up and kind in ANSWERS:
+                        picked_up = True
+                        limit.reschedule(asyncio.get_running_loop().time() + self._seconds)
+                        await socket.send_json({"on": True, "seconds": int(self._seconds)})
                     if kind in ("server.media.audio_chunk", "server.media.audio"):
                         await socket.send_bytes(sound(base64.b64decode(message.get("audio_base64") or "")))
                     elif kind == "server.event.transcription":
@@ -338,12 +351,16 @@ class Press:
                         await _pong(line, message)
                     elif kind == "server.action.interaction_end":
                         return "done"
+            why = f"he hung up, {line.close_code} {line.close_reason}"
             return "done" if talk.said else "failed"
         except TimeoutError:
-            return "done" if line else "failed"
-        except (SarvamError, WebSocketException, WebSocketDisconnect, OSError, RuntimeError, ValueError):
+            why = "time is over" if picked_up else "no answer" if line else "the line did not open"
+            return "done" if picked_up else "failed"
+        except (SarvamError, WebSocketException, WebSocketDisconnect, OSError, RuntimeError, ValueError) as error:
+            why = error.message if isinstance(error, SarvamError) else type(error).__name__
             return "done" if talk.said else "failed"
         finally:
+            log.info("press call in %s: %s; got %s", start.language, why or "ended", dict(kinds))
             if line:
                 await _hang_up(line)
 

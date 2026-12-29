@@ -5,7 +5,7 @@ services:
   - type: web
     name: akhada-live-api
     runtime: docker
-    plan: free
+    plan: 0.5c-512mb
     region: singapore
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
@@ -53,7 +53,7 @@ services:
   - type: web
     name: akhada-live
     runtime: docker
-    plan: free
+    plan: 0.5c-512mb
     region: singapore
     dockerfilePath: ./frontend/Dockerfile
     dockerContext: ./frontend

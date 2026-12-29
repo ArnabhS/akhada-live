@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://youtu.be/8-jNmiPL1Qw"><img src="docs/images/banner.jpg" width="100%" alt="Akhada Live: your workout, called live like cricket. Two phones show a squat being counted with Hindi commentary, and Drona the coach correcting a squat."></a>
+  <a href="https://youtu.be/VMlULJopNHY"><img src="docs/images/banner.jpg" width="100%" alt="Akhada Live: your workout, called live like cricket. Two phones show a squat being counted with Hindi commentary, and Drona the coach correcting a squat."></a>
 </p>
 
 <h1 align="center">Akhada Live</h1>
@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://akhada-live.onrender.com"><b>Open the app</b></a> &nbsp;|&nbsp;
-  <a href="https://youtu.be/8-jNmiPL1Qw"><b>Watch the demo video</b></a> &nbsp;|&nbsp;
+  <a href="https://youtu.be/VMlULJopNHY"><b>Watch the demo video</b></a> &nbsp;|&nbsp;
   <a href="https://akhada-live.onrender.com/match?sample=1"><b>Try it without a camera</b></a>
 </p>
 

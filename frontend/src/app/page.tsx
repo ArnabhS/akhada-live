@@ -10,7 +10,7 @@ import { Logo } from "@/components/logo";
 import { LANGUAGES, webLanguage, type LanguageCode } from "@/lib/languages";
 import { HERO_LINES } from "@/match/hero-lines";
 
-const VIDEO = "https://youtu.be/8-jNmiPL1Qw";
+const VIDEO = "https://youtu.be/VMlULJopNHY";
 const REP_MS = 2400; // one squat of the figure
 const REPS_PER_LINE = 2;
 const REPS_SHOWN = 10;

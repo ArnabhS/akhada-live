@@ -1,4 +1,4 @@
-"""The five-day tournament: names and scores in MongoDB. Everything here is optional for the rest of the app."""
+"""The week-long tournament: names and scores in MongoDB. Everything here is optional for the rest of the app."""
 
 import hashlib
 import os
@@ -15,7 +15,7 @@ from .names import BadName, Names, skeleton
 
 INDIA = timezone(timedelta(hours=5, minutes=30))  # no daylight saving, so a fixed offset is right
 FIRST_DAY = datetime(2026, 12, 25, tzinfo=INDIA)  # a new tournament starts every CUP_DAYS from here
-CUP_DAYS = 5
+CUP_DAYS = 7
 SHOWN = 10
 CHAMPIONS = 3
 FASTEST_REP = 0.5  # seconds; the app itself ignores anything under 0.4

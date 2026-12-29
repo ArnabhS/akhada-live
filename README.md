@@ -86,7 +86,7 @@ The match screens are from the sample match, so a drawn player stands in for the
 - **It remembers how you felt.** Say how the match went, and Drona offers one change to the next one.
 - **Your video stays on your phone.** Body tracking runs in the browser.
 
-There is also a rival ladder with three bots, a ghost of your own best run, a five-day tournament, streaks and a share card.
+There is also a rival ladder with three bots, a ghost of your own best run, a week-long tournament, streaks and a share card.
 [Everything it does](docs/features.md).
 
 ## How Sarvam runs the match

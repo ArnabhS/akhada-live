@@ -60,9 +60,9 @@
   commentator gets louder. A bad rep ends the run.
 - **Rival ladder.** Beat Chhotu Chela, Bijli Bai and Rustam in order. They are bots, and each beaten
   one opens the next. Points also raise your rank, from Chela to Hind Kesari.
-- **Five-day tournament.** Join from the scorecard with a ready-made wrestler name such as "Toofani Tiger 42",
-  or type your own. See the top 10 and your place, for all five days and for today. The first one runs from 25 to
-  29 December, India time. A new one starts every five days, and the last top 3 stay on show.
+- **Week-long tournament.** Join from the scorecard with a ready-made wrestler name such as "Toofani Tiger 42",
+  or type your own. See the top 10 and your place, for all seven days and for today. The first one runs from 25 to
+  31 December, India time. A new one starts every seven days, and the last top 3 stay on show.
 - **Akhada Samachar.** A morning paper at the top of the tournament page, about yesterday's real results, written by [an agent](morning-paper.md).
   Every text is checked against the board before it is shown. A player can also give it their headline from the press conference.
 - **Press conference.** After a match, or the sample match, tap "Face the press". A reporter, an AI voice made with Sarvam Voice Agents, asks three questions

@@ -53,7 +53,7 @@ export function timeLeft(seconds: number): { days: number; hours: number } {
 
 // The same calendar as CUP_DAYS and FIRST_DAY in backend/tournament.py, so Today can show it without a request.
 const FIRST_DAY = Date.parse("2026-12-25T00:00:00+05:30");
-const CUP_SECONDS = 5 * 86_400;
+const CUP_SECONDS = 7 * 86_400;
 
 export function cupSecondsLeft(now: number): number {
   const gone = Math.floor((now - FIRST_DAY) / 1000) % CUP_SECONDS;

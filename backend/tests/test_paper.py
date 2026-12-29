@@ -35,9 +35,9 @@ def test_the_facts_are_yesterday_on_the_board(paper):
     assert (facts["players_yesterday"], facts["matches_yesterday"], facts["clean_reps_yesterday"]) == (2, 2, 16)
     assert facts["best_yesterday"][0] == {"place": 1, "name": "Toofani Tiger", "points": 100, "clean_reps": 10}
     assert facts["favourite_exercise_yesterday"] == "squats" and not facts["tournament_ended_yesterday"]
-    app.clock.wait(days=4)
+    app.clock.wait(days=6)
     facts = app.get("/api/paper/facts", headers=KEY).json()
-    assert facts["day_of_the_tournament"] == 5 and facts["tournament_ended_yesterday"]
+    assert facts["day_of_the_tournament"] == 7 and facts["tournament_ended_yesterday"]
     # Nobody played yesterday, and it says so.
     assert facts["players_yesterday"] == 0 and facts["best_yesterday"] == [] and len(facts["tournament_so_far"]) == 2
 

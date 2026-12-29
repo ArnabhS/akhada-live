@@ -109,7 +109,7 @@ export default function TodayPage() {
       </Link>
 
       <div className="mt-3 grid grid-cols-2 gap-3">
-        <EventCard href="/tournament" className="bg-white" badge={<Medal metal="gold" place={1} className="h-14 w-14" />} title={t("fiveDayTournament")}>
+        <EventCard href="/tournament" className="bg-white" badge={<Medal metal="gold" place={1} className="h-14 w-14" />} title={t("weekTournament")}>
           {secondsLeft !== null && t("endsIn", timeLeft(secondsLeft))}
         </EventCard>
         <EventCard

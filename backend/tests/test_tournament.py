@@ -106,20 +106,20 @@ def test_a_player_outside_the_top_ten_still_sees_their_place(cup):
     assert len(board(app)["all"]) == 10
 
 
-def test_a_tournament_lasts_five_days_in_india(cup):
+def test_a_tournament_lasts_seven_days_in_india(cup):
     app = cup()
     join(app, A, "Toofani Tiger")
     app.clock.now = datetime(2026, 12, 24, 18, 30, tzinfo=timezone.utc)  # the first minute of 25 December in India
     play(app, A)
-    assert board(app)["secondsLeft"] == 5 * 86400 - 180
+    assert board(app)["secondsLeft"] == 7 * 86400 - 180
     app.clock.wait(days=1)
     assert names(board(app)["all"]) == ["Toofani Tiger"] and board(app)["today"] == []
-    app.clock.now = datetime(2026, 12, 29, 18, 29, tzinfo=timezone.utc)  # 23:59 on 29 December in India
+    app.clock.now = datetime(2026, 12, 31, 18, 29, tzinfo=timezone.utc)  # 23:59 on 31 December in India
     assert names(board(app)["all"]) == ["Toofani Tiger"] and board(app)["secondsLeft"] == 60
     app.clock.wait(minutes=1)
     fresh = board(app)
     assert fresh["all"] == [] and names(fresh["champions"]) == ["Toofani Tiger"]
-    assert cup_of(app.clock.now)[0] == "2026-12-30"
+    assert cup_of(app.clock.now)[0] == "2027-01-01"
 
 
 def test_impossible_scores_are_refused(cup):

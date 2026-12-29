@@ -33,10 +33,10 @@ test("the countdown never says zero", () => {
   assert.deepEqual(timeLeft(5), { days: 0, hours: 1 });
 });
 
-test("the calendar matches the server: 25 to 29 December in India, then again", () => {
-  assert.equal(cupSecondsLeft(Date.parse("2026-12-24T18:30:00Z")), 5 * 86400);
-  assert.equal(cupSecondsLeft(Date.parse("2026-12-29T18:29:00Z")), 60);
-  assert.equal(cupSecondsLeft(Date.parse("2026-12-29T18:30:00Z")), 5 * 86400);
+test("the calendar matches the server: 25 to 31 December in India, then again", () => {
+  assert.equal(cupSecondsLeft(Date.parse("2026-12-24T18:30:00Z")), 7 * 86400);
+  assert.equal(cupSecondsLeft(Date.parse("2026-12-31T18:29:00Z")), 60);
+  assert.equal(cupSecondsLeft(Date.parse("2026-12-31T18:30:00Z")), 7 * 86400);
 });
 
 test("a damaged entry counts as not joined", () => {

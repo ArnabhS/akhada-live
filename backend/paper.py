@@ -25,7 +25,7 @@ from .stadium import CONTACT
 from .tournament import CUP_DAYS, INDIA, Device, Refused, Tournament, cup_of
 
 TOP = 3
-FRESH_DAYS = 2  # an older paper is not news any more
+FRESH_DAYS = 14  # the latest paper stays until there is a new one, and always shows its date
 QUOTES = 2
 A_DAY = 80  # texts the agent may send in a day; each one is checked by Prism
 # A ready-made nickname such as "Toofani Tiger 42". One that is not on the board was made up.

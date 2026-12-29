@@ -17,10 +17,9 @@ from uuid import uuid4
 import httpx
 
 from .languages import LANGUAGES
+from .sarvam import EDITOR as NAME, EDITORS_URL as BASE
 
-BASE = "https://chat.sarvamclaw.sarvam.ai"
 HOST = os.environ.get("PAPER_HOST", "akhada-live.onrender.com")
-NAME = "akhada-samachar-editor"
 MORNING = "0 6 * * *"
 PROMPT = "Write and send today's paper."
 
@@ -39,6 +38,7 @@ Work in the sandbox. The website is https://{HOST}. Its key is added to your req
 5. Answer with one line: which languages were printed.
 
 The languages: {", ".join(f"{language.name} ({code})" for code, language in LANGUAGES.items())}.
+In Tamil the akhada is அகாடா.
 Write each one fresh, in its own script, the way people there talk over tea. Never translate the English sentence by sentence: keep the facts and
 the joke, and say them the way that language would. End sentences with "।" only in Hindi, Bengali, Punjabi and Odia. The others use a full stop.
 

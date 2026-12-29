@@ -28,7 +28,7 @@ from .duel import Duels, Times
 from .languages import DRONA, LANGUAGES, LanguageCode, Voice, assumes_gender, calling, written_in
 from .limits import Limits
 from .names import BLOCKED, RUDE, BadName, Names, skeleton
-from .sarvam import Sarvam, SarvamError
+from .sarvam import EDITOR, Sarvam, SarvamError
 from .pain import Sore
 from .press import AGENT as REPORTER
 from .press import Press
@@ -561,6 +561,7 @@ def create_app(sarvam: Sarvam | None = None, tournament: Tournament | None = Non
             check("Document AI", "sarvam-vision-v1", read_sample()),
             check("Token Factory", DRILL_MODEL, ask_for_drill([habit])),
             *(check("Voice Agents", name, reach(agent)) for name, agent in agents.items() if settings(agent)),
+            *([check("Managed Agents", "morning paper", client.find_editor(EDITOR))] if os.environ.get("PAPER_KEY", "").strip() else []),
         )
         results = [chat[0], *voices, translated[0], decided[0], read[0], opened[0], *(result for result, _ in agent)]
         if all(result["ok"] for result in results):

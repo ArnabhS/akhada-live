@@ -12,7 +12,7 @@ from pymongo import MongoClient
 from backend.main import create_app
 from backend.names import Names
 from backend.sarvam import Sarvam
-from backend.tournament import Tournament, cup_of
+from backend.tournament import Score, Tournament, cup_of
 
 URI = os.environ.get("LOCAL_MONGODB_URI", "")
 A, B, C = ("a" * 32, "b" * 32, "c" * 32)
@@ -135,6 +135,12 @@ def test_impossible_scores_are_refused(cup):
     app.clock.wait(minutes=-3, seconds=-175)
     assert play(app, A, clean=20).status_code == 409  # 20 reps in 5 seconds
     assert board(app)["all"][0]["points"] == 200
+
+
+def test_exercises_swapped_half_way_still_count():
+    """A plan of 8 rounds becomes 9 when one is swapped after its first rep."""
+    rounds = [{"exercise": "squats", "reps": 3, "clean": 0}] * 9
+    assert len(Score(device="a" * 32, match="2026-12-25T06:30:00.000Z", points=0, rounds=rounds).rounds) == 9
 
 
 def test_scores_sent_at_the_same_moment_count_once(cup):

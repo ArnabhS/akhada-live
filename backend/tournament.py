@@ -50,7 +50,8 @@ class Score(BaseModel):
     device: Device
     match: str = Field(pattern=r"^[0-9TZ:.\-]{20,30}$")  # when it ended, which also stops a repeat
     points: int = Field(ge=0)
-    rounds: list[Played] = Field(min_length=1, max_length=8)
+    # A plan has at most 8 rounds, and each exercise swapped half way adds one.
+    rounds: list[Played] = Field(min_length=1, max_length=16)
 
     @model_validator(mode="after")
     def possible(self) -> "Score":

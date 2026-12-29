@@ -37,7 +37,7 @@ export default function StatusPage() {
         {problem && <p className="mt-5 font-bold text-clay">{problem}</p>}
         <ul className="mt-4 divide-y divide-line">
           {results.map(({ product, model, ok, detail, ms }) => (
-            <li key={product} className="py-4">
+            <li key={`${product} ${model}`} className="py-4">
               <div className="flex items-center justify-between gap-3">
                 <p>
                   <span className="font-bold">{product}</span> <span className="text-muted">{model}</span>

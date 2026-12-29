@@ -62,7 +62,8 @@ def test_a_paper_is_printed_and_gets_old(paper):
     hindi = {"headline": "Toofani Tiger का जलवा", "story": "Toofani Tiger ने १० साफ़ रेप किए और 100 अंक पाए। Bijli Falcon ने 6 किए और फ़र्श को दोष दिया। फ़र्श चुप है।"}
     assert app.submit(language="hi-IN", **hindi).status_code == 200
     assert app.read("hi-IN")["story"] == hindi["story"]
-    app.clock.wait(days=1)
+    # It stays, with its own date, while nobody writes a new one: also when the next tournament has started.
+    app.clock.wait(days=13)
     assert app.read()["day"] == "2026-12-26"
     app.clock.wait(days=1)
     assert app.read() == {}

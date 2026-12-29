@@ -12,6 +12,8 @@ from .languages import Voice, scripts_in
 
 BASE_URL = "https://api.sarvam.ai"
 AGENTS_URL = "https://apps.sarvam.ai/api/app-runtime"  # Voice Agents, which has its own address and its own key
+EDITORS_URL = "https://chat.sarvamclaw.sarvam.ai"  # Managed Agents, which takes the normal key
+EDITOR = "akhada-samachar-editor"
 READ_SECONDS = 40  # a photo of one page took 5 to 9 seconds in tests
 
 
@@ -51,6 +53,14 @@ class Sarvam:
         if not isinstance(url, str) or not url:
             raise SarvamError(502, "Sarvam sent no address for the call.")
         return url
+
+    async def find_editor(self, name: str) -> str:
+        """Looks up the agent of the morning paper on Managed Agents. This starts no run and costs nothing."""
+        key = os.environ.get("SARVAM_API_KEY", "").strip()
+        rows = (await self._ask("GET", f"{EDITORS_URL}/v2/agents", {"Authorization": f"Bearer {key}", "X-Panja-Origin": "managed_agents"})).get("data")
+        if not any(isinstance(row, dict) and row.get("name") == name for row in rows or []):
+            raise SarvamError(502, "The agent was not found.")
+        return "Ready. No run was started."
 
     async def _ask(self, method: str, path: str, headers: dict[str, str], **body) -> dict:
         try:

@@ -123,6 +123,15 @@ def test_status_covers_every_product(sent):
     assert [r["ok"] for r in results] == [True, True, True, True, False, True, True, True]
 
 
+def test_status_looks_up_the_paper_agent_without_starting_it(sent, monkeypatch):
+    monkeypatch.setenv("PAPER_KEY", "editor")
+    for names, ok in ((["akhada-samachar-editor"], True), (["another"], False)):
+        sent.clear()
+        found = make_client(sent, {"/v2/agents": {"data": [{"name": name} for name in names]}}).post("/api/status").json()[-1]
+        assert (found["product"], found["ok"]) == ("Managed Agents", ok)
+        assert [(r.method, r.url.path) for r in sent if "sarvamclaw" in r.url.host] == [("GET", "/v2/agents")]
+
+
 def test_direct_calls_are_refused_when_the_frontend_is_required(sent, monkeypatch):
     shared = uuid4().hex
     monkeypatch.setenv("PROXY_SECRET", shared)

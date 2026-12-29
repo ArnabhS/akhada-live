@@ -73,6 +73,21 @@ export default function TournamentPage() {
   const rows = board[view];
   const mine = rows.find(({ me }) => me);
   const rest = rows.filter(({ rank }) => rank > 3 && rank <= 10);
+  // On the first day of a new tournament the board is empty, so the last one's winners come first.
+  const champions = board.champions.length > 0 && (
+    <section className="rounded-[22px] border border-line px-4 py-3">
+      <h2 className="font-extrabold">{t("lastTop")}</h2>
+      <ol className="mt-1 divide-y divide-line">
+        {board.champions.map((row) => (
+          <li key={row.rank} className="flex items-center gap-3 py-2 leading-tight">
+            <Medal metal={placeMetal(row.rank)} place={row.rank} className="h-9 w-9 shrink-0" />
+            <span className="min-w-0 flex-1 font-bold">{row.name}</span>
+            <span className="text-muted tabular-nums">{row.points}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
   return (
     <div className="flex flex-1 flex-col gap-3.5">
       <MorningPaper />
@@ -107,6 +122,8 @@ export default function TournamentPage() {
         )}
         <Podium key={view} rows={rows} />
       </Poster>
+
+      {!board.all.length && champions}
 
       {board.name && !renaming ? (
         <section className="flex flex-col gap-2">
@@ -143,20 +160,7 @@ export default function TournamentPage() {
         </ol>
       )}
 
-      {board.champions.length > 0 && (
-        <section className="rounded-[22px] border border-line px-4 py-3">
-          <h2 className="font-extrabold">{t("lastTop")}</h2>
-          <ol className="mt-1 divide-y divide-line">
-            {board.champions.map((row) => (
-              <li key={row.rank} className="flex items-center gap-3 py-2 leading-tight">
-                <Medal metal={placeMetal(row.rank)} place={row.rank} className="h-9 w-9 shrink-0" />
-                <span className="min-w-0 flex-1 font-bold">{row.name}</span>
-                <span className="text-muted tabular-nums">{row.points}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
+      {board.all.length > 0 && champions}
 
       {board.name && !renaming && <Manage onRename={() => setRenaming(true)} onLeft={refresh} />}
       <p className="text-center text-sm leading-snug text-muted">{t("casualBoard")}</p>

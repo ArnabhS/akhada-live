@@ -545,15 +545,22 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
     if (!ticking || !("wakeLock" in navigator)) return;
     let lock: WakeLockSentinel | null = null;
     let over = false;
-    navigator.wakeLock.request("screen").then(
-      (granted) => {
-        if (over) void granted.release();
-        else lock = granted;
-      },
-      () => {},
-    );
+    // The browser drops it when the player looks at another app, so ask again when they are back.
+    const stayAwake = () => {
+      if (document.visibilityState !== "visible") return;
+      navigator.wakeLock.request("screen").then(
+        (granted) => {
+          if (over) void granted.release();
+          else lock = granted;
+        },
+        () => {},
+      );
+    };
+    stayAwake();
+    document.addEventListener("visibilitychange", stayAwake);
     return () => {
       over = true;
+      document.removeEventListener("visibilitychange", stayAwake);
       void lock?.release();
     };
   }, [ticking]);

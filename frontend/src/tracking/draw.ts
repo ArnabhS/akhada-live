@@ -32,8 +32,11 @@ const OUTLINE = "#f6e7d3";
 const INK = "#2b1608";
 const CLAY = "#a3361a";
 
-/** `bar` is the side of the picture where the bar goes, if there is one. */
-export type Marks = { wrong?: Check[]; progress?: Progress; bar?: "left" | "right" };
+/** Where the bar goes. In a duel, `half` is a narrow picture and `low` is a short, wide one for push-ups. */
+export type Bar = "left" | "right" | "half" | "low";
+
+/** There is no bar without `bar`. */
+export type Marks = { wrong?: Check[]; progress?: Progress; bar?: Bar };
 
 type Picture = { videoWidth: number; videoHeight: number };
 
@@ -163,15 +166,26 @@ export function drawBody(
   context.fillText(label, left + 8, y + 1);
 }
 
+/** A place for the bar that is clear of everything written over the picture. */
+function barPlace(canvas: HTMLCanvasElement, width: number, height: number, side: Bar) {
+  if (side === "half") {
+    // Under the clean reps, which start above the picture if it does not fill the half. "Not counted" goes below.
+    const top = Math.max(20, 100 - (canvas.parentElement?.offsetTop ?? 0));
+    return { left: 16, top, tall: Math.min(200, height - top - 78), wide: 14, radius: 13 };
+  }
+  // Beside the clock.
+  if (side === "low") return { left: width - 112, top: 20, tall: Math.min(160, height - 44), wide: 14, radius: 13 };
+  const large = { wide: 20, radius: 17 };
+  // In practice there is a message below.
+  if (side === "left") return { ...large, left: 24, top: 32, tall: Math.min(260, height - 32 - 136) };
+  // Under the combo badge, clear of the form chips, and of the umpire's note if there is room.
+  const room = height - 104;
+  return { ...large, left: width - 44, top: 104, tall: Math.min(260, room - (room >= 270 ? 160 : 80)) };
+}
+
 /** How much further to go. It fills the way the body moves, and turns green when the range is enough. */
-function drawBar(context: CanvasRenderingContext2D, width: number, height: number, { filled, enough, down }: Progress, side: "left" | "right") {
-  const wide = 20;
-  const left = side === "left" ? 24 : width - 24 - wide;
-  // On the right it hangs under the combo badge.
-  const top = side === "left" ? 32 : 104;
-  // Clear of what is written below: the message in practice, the form chips, and the umpire's note if there is room.
-  const room = height - top;
-  const tall = Math.min(260, room - (side === "left" ? 136 : room >= 270 ? 160 : 80));
+function drawBar(context: CanvasRenderingContext2D, width: number, height: number, { filled, enough, down }: Progress, side: Bar) {
+  const { left, top, tall, wide, radius } = barPlace(context.canvas, width, height, side);
   // A small screen has no room for it. The angle is still shown.
   if (tall < 60) return;
   const goal = down ? top + tall : top;
@@ -191,7 +205,7 @@ function drawBar(context: CanvasRenderingContext2D, width: number, height: numbe
   // The goal, with a tick once it is reached, so that colour is not the only sign.
   const x = left + wide / 2;
   context.beginPath();
-  context.arc(x, goal, 17, 0, 2 * Math.PI);
+  context.arc(x, goal, radius, 0, 2 * Math.PI);
   context.fillStyle = enough ? BONE : OUTLINE;
   context.fill();
   context.lineWidth = 4;

@@ -2,7 +2,7 @@
 
 import type { PoseLandmarker } from "@mediapipe/tasks-vision";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { drawBody } from "./draw";
+import { drawBody, type Bar } from "./draw";
 import type { BuiltIn, Check } from "./exercises";
 import { mainAngle, RepCounter, visibleSides, type Counted, type Landmark, type Rep } from "./rep-counter";
 import { SAMPLE_PICTURE, sampleBody, sampleEffort, sampleRepSeconds, toPicture } from "./sample";
@@ -63,7 +63,7 @@ export function useTracker({
   /** Follow the sample player instead of the camera. Says how far the next rep goes. */
   samplePeak?: () => number;
   /** Show how much further the rep has to go. */
-  bar?: "left" | "right";
+  bar?: Bar;
   /** The mistakes in the last rep. A new list turns that part of the body red for a moment. */
   wrong?: Check[];
 }) {

@@ -92,7 +92,7 @@ Mobile-first, single column, max width about 480px and centered on desktop. A to
     - Match strip: round, exercise name, timer.
     - Camera view with a joint overlay and a large rep counter.
     - Form chips for the current exercise (for squats: depth, back, knees).
-    - A bar for how much further the rep has to go, green once the range is enough, and the part that went wrong in red (`drawBar` and `AT_FAULT` in `draw.ts`, `progress` in `rep-counter.ts`). A new check needs its body part in `AT_FAULT`.
+    - A bar for how much further the rep has to go, green once the range is enough, and the part that went wrong in red (`drawBar` and `AT_FAULT` in `draw.ts`, `progress` in `rep-counter.ts`). A new check needs its body part in `AT_FAULT`. Duels and ghost races show both on the player's own half; `barPlace` keeps the bar clear of the score and the clock.
     - Commentary card: the current line as text, with audio playing.
     - Actions: "Ask Drona" (opens the talk screen) and "Pause".
     - Third umpire strip: shows the verdict on a borderline rep.

@@ -60,7 +60,9 @@ function Duel() {
   const [copied, setCopied] = useState(false);
   // This player's reps in this race, and the second each one landed. `clean` is null until the umpire has decided.
   const [reps, setReps] = useState<{ clean: boolean | null; at: number }[]>([]);
-  const [fault, setFault] = useState<Check | null>(null);
+  // What went wrong in the last rep. Always a new list, so the same mistake twice shows red twice.
+  const [wrong, setWrong] = useState<Check[]>([]);
+  const fault = wrong[0] ?? null;
   const [umpire, setUmpire] = useState(() => new Umpire());
   const [now, setNow] = useState(0);
 
@@ -93,6 +95,8 @@ function Duel() {
     onRep: handleRep,
     onBody: duel.pose,
     whole: room?.exercise === "pushups",
+    bar: phase !== "live" ? undefined : room?.exercise === "pushups" ? "low" : "half",
+    wrong,
   });
 
   function handleRep({ faults: found, closeCall: close }: Rep) {
@@ -101,17 +105,17 @@ function Duel() {
     const closeCall = umpire.isDone ? null : close;
     const faults = close && !closeCall ? [close.check] : found;
     const n = reps.length + 1;
-    const settle = (clean: boolean, found: Check | null) => {
+    const settle = (clean: boolean, found: Check[]) => {
       setReps((all) => all.map((rep, i) => (i === n - 1 ? { ...rep, clean } : rep)));
-      setFault(found);
-      duel.rep(n, clean, found);
+      setWrong(found);
+      duel.rep(n, clean, found[0] ?? null);
     };
     const at = Math.max(0, Math.min(DUEL_SECONDS, DUEL_SECONDS - (room!.endsAt - Date.now()) / 1000));
     setReps([...reps, { at, clean: closeCall ? null : faults.length === 0 }]);
-    if (!closeCall) return settle(faults.length === 0, faults[0] ?? null);
+    if (!closeCall) return settle(faults.length === 0, faults);
     umpire.rule(() => askUmpire({ ...closeCall, exercise: room!.exercise, rep: n })).then(
-      (verdict) => settle(!!verdict?.clean, verdict?.clean ? null : closeCall.check),
-      () => settle(false, closeCall.check),
+      (verdict) => settle(!!verdict?.clean, verdict?.clean ? [] : [closeCall.check]),
+      () => settle(false, [closeCall.check]),
     );
   }
 
@@ -135,7 +139,7 @@ function Duel() {
     setRacePhase(phase);
     if (phase === "countdown" || phase === "ready") {
       setReps([]);
-      setFault(null);
+      setWrong([]);
       setUmpire(new Umpire());
     }
   }

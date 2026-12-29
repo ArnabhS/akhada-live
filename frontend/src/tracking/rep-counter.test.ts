@@ -174,3 +174,25 @@ test("push-ups are counted from the side", () => {
 test("bending the arms while standing is not a push-up", () => {
   assert.deepEqual(playPushups(75, 3, 176, 10), []);
 });
+
+test("the bar is green exactly when the rep has the range, and never for one that is too small", () => {
+  const furthest = (knee: number, shin?: number) => {
+    const counter = new RepCounter("squats");
+    let [most, green, rep] = [0, false, null as Rep | null];
+    for (let frame = 0; frame <= 70; frame += 1) {
+      const t = frame > 60 ? 0 : (1 - Math.cos((frame / 60) * 2 * Math.PI)) / 2;
+      const points = body({ knee: 175 + (knee - 175) * t, ...(shin === undefined ? {} : { shin: shin * t }) });
+      rep = counter.update(points, visibleSides("squats", points)!, frame * 33) ?? rep;
+      most = Math.max(most, counter.progress.filled);
+      green ||= counter.progress.enough;
+    }
+    assert.equal(counter.progress.enough, false);
+    assert.ok(counter.progress.filled < 0.1 && counter.progress.down);
+    return { most, green, clean: rep?.faults.length === 0 && !rep.closeCall };
+  };
+  assert.deepEqual(furthest(SQUAT.knee - 10), { most: 1, green: true, clean: true });
+  const short = furthest(SQUAT.knee + 20);
+  assert.ok(!short.green && !short.clean && short.most > 0.6 && short.most < 0.94);
+  // Bent knees with the hips still high, from pushing the knees far forward.
+  assert.deepEqual(furthest(SQUAT.knee - 5, 50), { most: 0.94, green: false, clean: false });
+});

@@ -4,6 +4,8 @@
 
 - **A first page that shows the idea.** A figure does squats, the count goes up, and the commentary changes language as you watch.
   "Hear it" plays the real recorded voice.
+- **A bar that shows how much further to go.** It fills as you move and turns green, with a tick, when the range is enough. After a mistake, that part of the
+  body turns red for a moment. Both use the same numbers as the rep counter, on the phone.
 - **Rep counting and form checks** from the camera. The usual match goes squats, jumping jacks, shoulder circles, then push-ups. For push-ups, put the phone low, at your side.
 - **A demo before every exercise.** The figure shows the move while Drona, the coach, explains it.
   Then you practise with it: Continue unlocks once a rep has the right form, and a wrong rep tells

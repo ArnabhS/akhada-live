@@ -1,5 +1,6 @@
-import { mainJoint, POINTS, type Counted, type Landmark } from "./rep-counter";
-import type { BuiltIn } from "./exercises";
+import { mainJoint, POINTS, type Counted, type Landmark, type Progress } from "./rep-counter";
+import type { BuiltIn, Check } from "./exercises";
+import type { Part } from "./moves";
 import { METRE } from "./sample";
 
 const BONES = [
@@ -9,10 +10,30 @@ const BONES = [
 ] as const;
 const JOINTS = Object.values(POINTS).flat();
 
+const ARM: [Part, Part][] = [["shoulder", "elbow"], ["elbow", "wrist"]];
+const TORSO: [Part, Part][] = [["shoulder", "hip"]];
+const THIGH: [Part, Part][] = [["hip", "knee"]];
+const SHIN: [Part, Part][] = [["knee", "ankle"]];
+/** The part of the body each mistake is about. */
+const AT_FAULT: Record<Exclude<Check, "fullRange">, [Part, Part][]> = {
+  depth: THIGH, lungeDeep: THIGH, kneeHigh: THIGH,
+  knees: [...THIGH, ...SHIN], legHigh: [...THIGH, ...SHIN], legsStraight: [...THIGH, ...SHIN],
+  feet: SHIN,
+  back: TORSO, tall: TORSO, reachLow: TORSO, bendMore: TORSO,
+  hips: [...TORSO, ...THIGH],
+  hands: ARM, height: ARM, elbows: ARM, chest: ARM, curlFull: ARM,
+  elbowsUp: [["shoulder", "elbow"]], handsOnShoulders: [["elbow", "wrist"]],
+};
+/** Every bone, for a mistake in an exercise of the player's own: those next to the joint it is counted by. */
+const NEXT_TO = (part: Part) => [...ARM, ...TORSO, ...THIGH, ...SHIN].filter((bone) => bone.includes(part));
+
 const BONE = "#14584a";
 const OUTLINE = "#f6e7d3";
 const INK = "#2b1608";
 const CLAY = "#a3361a";
+
+/** `bar` is the side of the picture where the bar goes, if there is one. */
+export type Marks = { wrong?: Check[]; progress?: Progress; bar?: "left" | "right" };
 
 type Picture = { videoWidth: number; videoHeight: number };
 
@@ -62,6 +83,7 @@ export function drawBody(
   angleAt: (side: 0 | 1) => number,
   sample = false,
   whole = sample,
+  { wrong = [], progress, bar }: Marks = {},
 ) {
   const surface = clear(canvas);
   if (!surface || !points || !video.videoWidth) return;
@@ -92,6 +114,23 @@ export function drawBody(
     }
     context.stroke();
   }
+  // What went wrong in the last rep, thicker and in red.
+  const faulty = wrong.flatMap((check) => (check === "fullRange" ? NEXT_TO(mainJoint(exercise)) : AT_FAULT[check]));
+  for (const [color, thickness] of [[OUTLINE, 19], [CLAY, 13]] as const) {
+    context.strokeStyle = color;
+    context.lineWidth = thickness;
+    context.beginPath();
+    for (const [a, b] of faulty) {
+      for (const side of [0, 1] as const) {
+        const [one, other] = [POINTS[a][side], POINTS[b][side]];
+        if (!seen(one) || !seen(other)) continue;
+        const [from, to] = [place(one), place(other)];
+        context.moveTo(from.x, from.y);
+        context.lineTo(to.x, to.y);
+      }
+    }
+    context.stroke();
+  }
   for (const index of JOINTS) {
     if (!seen(index)) continue;
     const { x, y } = place(index);
@@ -104,6 +143,8 @@ export function drawBody(
     context.stroke();
   }
 
+  if (progress && bar) drawBar(context, width, height, progress, bar);
+
   // The angle that decides the rep, written next to its joint.
   const joint = POINTS[mainJoint(exercise)];
   const side = (points[joint[0]]?.visibility ?? 0) >= (points[joint[1]]?.visibility ?? 0) ? 0 : 1;
@@ -112,7 +153,7 @@ export function drawBody(
   const label = `${Math.round(angleAt(side))}°`;
   context.font = "700 17px system-ui, sans-serif";
   const labelWidth = context.measureText(label).width + 16;
-  const left = Math.min(width - labelWidth - 8, Math.max(8, x + 14));
+  const left = Math.min(width - labelWidth - (bar === "right" ? 56 : 8), Math.max(8, x + 14));
   context.fillStyle = INK;
   context.beginPath();
   context.roundRect(left, y - 14, labelWidth, 28, 8);
@@ -120,6 +161,48 @@ export function drawBody(
   context.fillStyle = "white";
   context.textBaseline = "middle";
   context.fillText(label, left + 8, y + 1);
+}
+
+/** How much further to go. It fills the way the body moves, and turns green when the range is enough. */
+function drawBar(context: CanvasRenderingContext2D, width: number, height: number, { filled, enough, down }: Progress, side: "left" | "right") {
+  const wide = 20;
+  const left = side === "left" ? 24 : width - 24 - wide;
+  // On the right it hangs under the combo badge.
+  const top = side === "left" ? 32 : 104;
+  // Clear of what is written below: the message in practice, the form chips, and the umpire's note if there is room.
+  const room = height - top;
+  const tall = Math.min(260, room - (side === "left" ? 136 : room >= 270 ? 160 : 80));
+  // A small screen has no room for it. The angle is still shown.
+  if (tall < 60) return;
+  const goal = down ? top + tall : top;
+  context.fillStyle = OUTLINE;
+  context.beginPath();
+  context.roundRect(left - 4, top - 4, wide + 8, tall + 8, 14);
+  context.fill();
+  context.fillStyle = "#d9be97";
+  context.beginPath();
+  context.roundRect(left, top, wide, tall, 10);
+  context.fill();
+  context.save();
+  context.clip();
+  context.fillStyle = enough ? BONE : INK;
+  context.fillRect(left, down ? top : top + tall * (1 - filled), wide, tall * filled);
+  context.restore();
+  // The goal, with a tick once it is reached, so that colour is not the only sign.
+  const x = left + wide / 2;
+  context.beginPath();
+  context.arc(x, goal, 17, 0, 2 * Math.PI);
+  context.fillStyle = enough ? BONE : OUTLINE;
+  context.fill();
+  context.lineWidth = 4;
+  context.strokeStyle = enough ? OUTLINE : BONE;
+  context.stroke();
+  if (!enough) return;
+  context.beginPath();
+  context.moveTo(x - 7, goal);
+  context.lineTo(x - 2, goal + 5);
+  context.lineTo(x + 7, goal - 5);
+  context.stroke();
 }
 
 /** The pehelwan from the exercise demos, in the pose of the sample player or a friend. `metre` is in pixels. */

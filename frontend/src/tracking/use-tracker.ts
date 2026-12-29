@@ -3,9 +3,12 @@
 import type { PoseLandmarker } from "@mediapipe/tasks-vision";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { drawBody } from "./draw";
-import type { BuiltIn } from "./exercises";
+import type { BuiltIn, Check } from "./exercises";
 import { mainAngle, RepCounter, visibleSides, type Counted, type Landmark, type Rep } from "./rep-counter";
 import { SAMPLE_PICTURE, sampleBody, sampleEffort, sampleRepSeconds, toPicture } from "./sample";
+
+// How long the part that went wrong stays red. Short enough to be gone in the next rep.
+const RED_MS = 1800;
 
 let loading: Promise<PoseLandmarker> | null = null;
 
@@ -44,6 +47,8 @@ export function useTracker({
   onBody,
   whole = false,
   samplePeak,
+  bar,
+  wrong,
 }: {
   video: React.RefObject<HTMLVideoElement | null>;
   canvas: React.RefObject<HTMLCanvasElement | null>;
@@ -57,6 +62,10 @@ export function useTracker({
   whole?: boolean;
   /** Follow the sample player instead of the camera. Says how far the next rep goes. */
   samplePeak?: () => number;
+  /** Show how much further the rep has to go. */
+  bar?: "left" | "right";
+  /** The mistakes in the last rep. A new list turns that part of the body red for a moment. */
+  wrong?: Check[];
 }) {
   const [inView, setInView] = useState(true);
   // Unlike `inView`, false until the whole body has been found.
@@ -66,6 +75,7 @@ export function useTracker({
   const reportRep = useEffectEvent(onRep);
   const reportBody = useEffectEvent((body: Landmark[]) => onBody?.(body));
   const sampled = samplePeak !== undefined;
+  const latest = useEffectEvent(() => ({ bar, wrong }));
   const nextPeak = useEffectEvent(() => samplePeak?.() ?? 0);
 
   useEffect(() => {
@@ -76,6 +86,17 @@ export function useTracker({
     let stopped = false;
     let lastTime = -1;
     let lastSeen = performance.now();
+    // A mistake from before a pause is old news.
+    let known = latest().wrong;
+    let redUntil = 0;
+    const marks = (now: number) => {
+      const { bar, wrong } = latest();
+      if (wrong !== known) {
+        known = wrong;
+        redUntil = now + RED_MS;
+      }
+      return { bar, progress: counter.progress, wrong: now < redUntil ? wrong : undefined };
+    };
     const stop = () => {
       stopped = true;
       cancelAnimationFrame(frame);
@@ -94,7 +115,9 @@ export function useTracker({
         }
         if (now >= from) peak ??= nextPeak();
         const body = sampleBody(exercise as BuiltIn, sampleEffort(exercise as BuiltIn, peak ?? 0, Math.max(0, now - from) / 1000));
-        if (canvas.current) drawBody(canvas.current, SAMPLE_PICTURE, toPicture(exercise as BuiltIn, body), exercise, (side) => mainAngle(exercise, body, side), true);
+        if (canvas.current) {
+          drawBody(canvas.current, SAMPLE_PICTURE, toPicture(exercise as BuiltIn, body), exercise, (side) => mainAngle(exercise, body, side), true, true, marks(now));
+        }
         reportBody(body);
         const rep = counter.update(body, visibleSides(exercise, body)!, now);
         if (rep) reportRep(rep);
@@ -127,7 +150,7 @@ export function useTracker({
             ...point,
             visibility: picture?.[index]?.visibility ?? point.visibility,
           }));
-          drawBody(surface, source, picture, exercise, (side) => mainAngle(exercise, world, side), false, whole);
+          drawBody(surface, source, picture, exercise, (side) => mainAngle(exercise, world, side), false, whole, marks(now));
 
           const sides = world ? visibleSides(exercise, world) : null;
           if (sides) {

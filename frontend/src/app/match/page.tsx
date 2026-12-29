@@ -200,6 +200,9 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
     running: tracking,
     onRep: handleRep,
     onBody: show.pose,
+    // In practice the figure to follow is on the right.
+    bar: phase === "together" ? "left" : "right",
+    wrong: phase === "together" ? practice ?? undefined : lastRep?.faults,
     // In practice the sample player always gets it right.
     samplePeak: sample
       ? () => (slip ? sampleRest(round.exercise as BuiltIn) : samplePeak(round.exercise as BuiltIn, phase === "playing" ? reps.length : Infinity))

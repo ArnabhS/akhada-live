@@ -111,6 +111,9 @@ export function visibleSides(what: Counted, points: Landmark[]): Side[] | null {
   return sides.length >= (needed === "both" ? 2 : 1) ? sides : null;
 }
 
+/** How far into the rep the body is: 0 at rest, 1 where the range is good enough. `enough` stays true until the rep is over. */
+export type Progress = { filled: number; enough: boolean; down: boolean };
+
 type Frame = {
   /** How far into the movement the body is, in degrees. */
   effort: number;
@@ -179,6 +182,20 @@ export class RepCounter {
     this.smoothed = null;
     this.smoothedSides = [];
     this.moving = null;
+  }
+
+  /** For the bar on the screen. It goes by the same numbers as the ruling, so it is never green for a rep that is too small. */
+  get progress(): Progress {
+    const { signal, lying, rest, full, thigh } = this.move;
+    const peak = this.moving?.peak;
+    const enough = !!peak && peak.effort >= full && (thigh === undefined || peak.thigh <= thigh);
+    const filled = Math.min(1, Math.max(0, ((this.smoothed ?? rest) - rest) / (full - rest)));
+    return {
+      // Almost full is not full: a bent knee with the hips still high needs a little more.
+      filled: enough ? filled : Math.min(0.94, filled),
+      enough,
+      down: signal === "kneeBend" || signal === "hipHinge" || signal === "sideBend" || !!lying,
+    };
   }
 
   /** Feed one video frame. Returns a rep when one has just been completed. */

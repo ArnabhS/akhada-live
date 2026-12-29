@@ -36,13 +36,11 @@ steps in when your form slips, and someone to beat. It speaks your language, and
 6. **Pick up the phone:** a rival calls once a day when you open "Today". Tease them back.
 7. **Say something to Drona:** tap "Ask Drona" and try "my knee hurts" in any of the languages.
 
-The site runs on free hosting. If nobody has used it for a while, the first live reply can take about a minute.
-
 ## What it looks like
 
-| Every rep called live | Drona steps in | Drona ends the set in time | Five clean reps in a row | Scorecard |
-| --- | --- | --- | --- | --- |
-| <img src="docs/images/match-hindi.jpg" width="200" alt="Rep 3 of 8 squats with Hindi commentary, form checks and a third umpire verdict"> | <img src="docs/images/drona-steps-in.jpg" width="200" alt="Same mistake twice. Drona shows the right squat over the wrong one"> | <img src="docs/images/dronas-eye.jpg" width="200" alt="Jumping jacks in Tamil: form is slipping, range 177 degrees, now 159, with buttons to carry on or stop at 5"> | <img src="docs/images/combo.jpg" width="200" alt="Jumping jacks with points counting double after five clean reps"> | <img src="docs/images/scorecard.jpg" width="200" alt="Scorecard: 85 percent clean form, 17 clean reps, and a note from Drona"> |
+| Every rep called live | What went wrong turns red | Drona steps in | Drona ends the set in time | Five clean reps in a row | Scorecard |
+| --- | --- | --- | --- | --- | --- |
+| <img src="docs/images/match-hindi.jpg" width="165" alt="A deep squat with Hindi commentary: the bar beside the player is full and green, and the third umpire says rep 2 is clean, 96 percent sure"> | <img src="docs/images/red-part.jpg" width="165" alt="After a squat that was not deep enough: the thigh is red, Depth is crossed, and the commentator says to sit lower"> | <img src="docs/images/drona-steps-in.jpg" width="165" alt="Same mistake twice. Drona shows the right squat over the wrong one"> | <img src="docs/images/dronas-eye.jpg" width="165" alt="Jumping jacks in Tamil: form is slipping, range 177 degrees, now 159, with buttons to carry on or stop at 5"> | <img src="docs/images/combo.jpg" width="165" alt="Jumping jacks with points counting double after five clean reps"> | <img src="docs/images/scorecard.jpg" width="165" alt="Scorecard: 89 percent clean form, 17 clean reps, Face the press, and what Drona noticed"> |
 
 | First page | Today | Race a friend | Ready-made workouts |
 | --- | --- | --- | --- |
@@ -60,7 +58,7 @@ The match screens are from the sample match, so a drawn player stands in for the
 
 | The player, in Tamil | Dadi, in Hindi |
 | --- | --- |
-| <img src="docs/images/stadium-player.jpg" width="200" alt="Sample match in Tamil with a spoken cheer from Paatti shown over the camera view"> | <img src="docs/images/stadium-viewer.jpg" width="200" alt="The watch page in Hindi: a moving figure, clean reps, commentary and cheer buttons"> |
+| <img src="docs/images/stadium-player.jpg" width="200" alt="Sample match in Tamil: Paatti cheers Shabash, and the commentator says it"> | <img src="docs/images/stadium-viewer.jpg" width="200" alt="The watch page in Hindi: a moving figure, clean reps, commentary and cheer buttons"> |
 
 ## What makes it different
 
@@ -75,6 +73,8 @@ The match screens are from the sample match, so a drawn player stands in for the
 
 - **One race, two languages.** Send a friend a link and race for 60 seconds. One commentator calls both of you, and each hears it in
   their own language. Only clean reps score.
+- **You see how deep to go.** A bar fills as you move and turns green when the range is enough, also in a live 1v1. After a mistake, that part of the body
+  turns red.
 - **A coach who stops you.** Make the same mistake twice and Drona pauses the count, shows the right position over yours, and asks for
   one good rep before you go on.
 - **He knows when to stop.** The camera compares each rep with your own first three. If two in a row are clearly smaller, slower or uneven, Drona says so
@@ -122,7 +122,7 @@ Languages: Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam,
 and English.
 
 Common lines, such as a clean rep or one rep to go, were written by Sarvam-105B and recorded with Bulbul beforehand, so they play with
-no wait. The special moments are written live.
+no wait. Drona's corrections are written by hand and recorded the same way. The special moments are written live.
 
 ## Run it
 
@@ -177,8 +177,8 @@ cluster on MongoDB Atlas, allow access from anywhere (Render's address can chang
 string as `MONGODB_URI` on the `akhada-live-api` service. Without it the tournament page says it is not
 open, and everything else works.
 
-On the free plan each service sleeps after 15 minutes without visits and takes about a minute to
-wake. The first commentary line after a sleep can be late.
+`render.yaml` asks for the smallest paid plan. With `plan: free` it works too, but each service sleeps after 15 minutes without visits
+and takes about a minute to wake.
 
 ## Privacy
 

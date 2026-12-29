@@ -19,6 +19,9 @@ const now = () => Date.now();
 /** A line comes with its voice if it was prepared, or with an id to get it spoken. */
 type Written = { text: string; language?: LanguageCode } & ({ id: string } | { clip: Blob });
 
+/** A cheer in a friend's own words, spoken by the server, or a prepared one. */
+export type SpokenCheer = { text: string } & ({ id: string } | { clip: Blob });
+
 /** `coach` is a line said by Drona, not the commentator. */
 export type Line = { text: string; language: LanguageCode; coach: boolean };
 
@@ -103,7 +106,7 @@ export function useCommentator(language: LanguageCode, exercises: Exercise[], on
   }
 
   /** Says a cheer if nobody is talking. The pause after a line is the place for it. Returns whether it could. */
-  function interject(ready: { id: string; text: string }): boolean {
+  function interject(ready: SpokenCheer): boolean {
     if (busyRef.current) return false;
     void present(async () => ready, false);
     return true;

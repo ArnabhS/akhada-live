@@ -22,6 +22,7 @@ import { ScoreCard } from "@/components/score-card";
 import { PageTitle } from "@/components/top-bar";
 import { askUmpire } from "@/lib/api";
 import { clap, unlockClap } from "@/lib/clap";
+import { preparedLine } from "@/match/bank";
 import { applyChange, MAX_ROUNDS } from "@/match/changes";
 import { COMBO_AT, tally } from "@/match/combo";
 import { isOpen } from "@/match/diary";
@@ -32,7 +33,7 @@ import type { Cheer } from "@/match/stadium";
 import { useCheers } from "@/match/use-cheers";
 import { Umpire } from "@/match/umpire";
 import { useShow } from "@/match/use-show";
-import { useCommentator } from "@/match/use-commentator";
+import { useCommentator, type SpokenCheer } from "@/match/use-commentator";
 import { useDemoSetting } from "@/match/use-demo-setting";
 import { useLatestNote, useNextRounds } from "@/match/use-diary";
 import { saveMatch, useMatches } from "@/match/use-matches";
@@ -56,6 +57,8 @@ const DEMO_SECONDS = { least: 6, most: 18 };
 const CONTINUE_SECONDS = 5;
 // A spoken cheer that has waited this long is old news.
 const CHEER_WAITS_MS = 15_000;
+// Tapping is free and quick, so only some taps are said aloud. The commentary needs its turn.
+const TAP_SAID_MS = 12_000;
 // How long the player has to carry on before Drona ends the set, and the reps that mean they are.
 const SLIP_SECONDS = 9;
 const SLIP_REPS = 2;
@@ -170,7 +173,8 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
   const rounds = plan ?? planned;
   // Friends watching, if the player lets them. Their spoken cheers wait here for a quiet moment.
   const { cheers, add: addCheer } = useCheers();
-  const [spokenCheer, setSpokenCheer] = useState<{ id: string; text: string } | null>(null);
+  const [spokenCheer, setSpokenCheer] = useState<SpokenCheer | null>(null);
+  const tapSaidRef = useRef(-TAP_SAID_MS);
   const show = useShow({ language, onCheer: hearCheer });
   const commentator = useCommentator(language, rounds.map(({ exercise }) => exercise), show.said);
   const round = rounds[roundIndex];
@@ -229,8 +233,18 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
     addCheer(cheer);
     // The microphone may be on while the player talks to Drona.
     if (askingRef.current) return;
-    if ("tap" in cheer) clap();
-    else if (cheer.id) setSpokenCheer({ id: cheer.id, text: `${t(`who_${cheer.who}`)}: ${cheer.text}` });
+    const from = t(`who_${cheer.who}`);
+    if (!("tap" in cheer)) {
+      if (cheer.id) setSpokenCheer({ id: cheer.id, text: `${from}: ${cheer.text}` });
+      return;
+    }
+    clap();
+    const now = performance.now();
+    if (cheer.tap === "clap" || now - tapSaidRef.current < TAP_SAID_MS) return;
+    tapSaidRef.current = now;
+    const text = `${from}: ${t(`cheer_${cheer.tap}`)}`;
+    // A cheer in a friend's own words goes first.
+    void preparedLine(language, `cheer-${cheer.tap}`).then((ready) => ready && setSpokenCheer((waiting) => waiting ?? { clip: ready.clip, text }));
   }
 
   async function begin() {
@@ -983,7 +997,7 @@ function LiveMatch({ sample, onAgain }: { sample: boolean; onAgain: () => void }
           <button
             type="button"
             onClick={broken ? () => location.reload() : togglePause}
-            className="press min-h-15 w-32 shrink-0 rounded-[20px] border border-line bg-sand px-2 text-[1.05rem] leading-tight font-bold"
+            className="press min-h-15 w-28 shrink-0 rounded-[20px] border border-line bg-sand px-2 text-[1.05rem] leading-tight font-bold"
           >
             {t(broken ? "tryAgain" : paused ? "resume" : "pause")}
           </button>

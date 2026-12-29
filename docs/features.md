@@ -51,7 +51,7 @@
   its connection, it joins again and no rep is lost. Ask for a rematch at the end.
 - **Stadium: friends watch and cheer.** Turn on "Let friends watch" before a match and send the link. Up to 20 people see you as a drawn figure
   with your clean reps, run and round, and hear the commentary in their own language. They can tap "Clap", "One more!" or "Shabash!", or say a
-  cheer. A spoken cheer is translated, and the commentator says it to you between two calls: "Dadi: Shabash!". You see how many are watching and can stop
+  cheer. The commentator says some of the taps aloud, at most one every 12 seconds, so the commentary keeps its turn. A spoken cheer is translated, and the commentator says it to you between two calls: "Dadi: Shabash!". You see how many are watching and can stop
   it at any time. It works in the sample match too. What you say to Drona, and his answers, stay private.
 - **Ghost mode.** No friend around? Race your own best 60 seconds: the ghost scores exactly when you did. Until you have a
   run of your own, you race the bot rival Chhotu Chela.

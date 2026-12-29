@@ -6,6 +6,8 @@ Run it once, and again after changing a prompt or a voice. It only makes what is
         -v "$PWD/frontend/src/i18n:/screens" backend python -m backend.make_lines /lines /raw /screens
     frontend/scripts/pack-lines.sh /tmp/raw frontend/public/lines
 
+Add `-e ONLY=eye,cheer` to make only the lines whose names start like that.
+
 Each language gets a JSON file, {moment: [{"text", "file"}]}. To replace a line, delete it there and run this again, or write your own over it.
 Read the new demos before you ship them: some of these were corrected by hand.
 Lines hold no numbers, because the same one is used at any point of a match.
@@ -64,7 +66,8 @@ UNWANTED = {
     "pa-IN": "ਰਿਹਾ|ਟਿਕਿਆ|ਤੇਜ਼ੀ|ਵੀਰ|ਯਾਰ", "od-IN": "ଜଲ୍ଦି|ଜଲଦି|ଭାଇ", "en-IN": r"\b(fast|quick|mate|bro|buddy)|, you[,!]",
 }
 assert set(UNWANTED) == set(LANGUAGES)
-LOUD = {"double", "fire"}
+CHEERS = ("more", "shabash")  # what a tap from the stands says; a clap is only a sound
+LOUD = {"double", "fire", *(f"cheer-{tap}" for tap in CHEERS)}
 SHAPE = {
     "type": "json_schema",
     "json_schema": {
@@ -75,6 +78,7 @@ SHAPE = {
         },
     },
 }
+ONLY = tuple(filter(None, os.environ.get("ONLY", "").split(",")))
 TEXT_ONLY = bool(os.environ.get("TEXT_ONLY"))  # to read the lines before paying for the voices
 GOOD_TIP = 0.6  # Prism's score that a tip says the right thing
 HEARD = 0.7  # how much of the text Saaras must hear back in the voice
@@ -86,21 +90,27 @@ def wanted() -> dict[str, int]:
         **{f"fix-{check}": 1 for check in FAULTS},
         **{f"fault-{check}": 2 if check in COMMON else 1 for check in FAULTS},
         **{f"eye-{line}": 1 for line in EYE["en-IN"]},
+        **{f"cheer-{tap}": 1 for tap in CHEERS},
         **{key: count for key, (count, _) in MOMENTS.items()},
     }
 
 
 def tips(language: str, screens: Path) -> dict[str, str]:
-    """The advice shown on screen for each check."""
+    """The advice shown on screen for each check, and the words on the cheer buttons."""
     code = language.split("-")[0]
-    found = dict(re.findall(r'^  advice_(\w+): (".*"),$', (screens / f"{code}.ts").read_text(), re.M))
-    return {check: json.loads(found[check]) for check in FAULTS}
+    found = dict(re.findall(r'^  (\w+): (".*"),$', (screens / f"{code}.ts").read_text(), re.M))
+    return {
+        **{check: json.loads(found[f"advice_{check}"]) for check in FAULTS},
+        **{f"cheer_{tap}": json.loads(found[f"cheer_{tap}"]) for tap in CHEERS},
+    }
 
 
 def composed(key: str, count: int, language: str, advice: dict[str, str]) -> list[str]:
     kind, _, check = key.partition("-")
     if kind == "eye":
         return [EYE[language][check]]
+    if kind == "cheer":
+        return [advice[f"cheer_{check}"]]
     first, second, again = OPENERS[language]
     return [f"{advice[check]} {again}"] if kind == "fix" else [f"{opener} {advice[check]}" for opener in (first, second)[:count]]
 
@@ -219,17 +229,20 @@ async def main(out: Path, raw: Path, screens: Path) -> None:
         path = out / f"{language}.json"
         bank = json.loads(path.read_text()) if path.exists() else {}
         bank = {key: bank.get(key, []) for key in wanted()}
+        todo = {key: count for key, count in wanted().items() if key.startswith(ONLY or "")}
         for key, lines in bank.items():
+            if key not in todo:
+                continue
             bank[key] = [line for line in lines if not problem(key, language, line["text"])]
-        for key, count in wanted().items():
-            if key.startswith(("fix", "fault", "eye")):
+        for key, count in todo.items():
+            if key.startswith(("fix", "fault", "eye", "cheer")):
                 bank[key] = [{"text": text} for text in composed(key, count, language, advice)]
-        await asyncio.gather(*(write(key, count, language, bank) for key, count in wanted().items()))
+        await asyncio.gather(*(write(key, count, language, bank) for key, count in todo.items()))
         save = lambda: path.write_text(json.dumps(bank, ensure_ascii=False, indent=1) + "\n")
         save()
         if TEXT_ONLY:
             return print("written", language, flush=True)
-        await asyncio.gather(*(say(key, language, line) for key, lines in bank.items() for line in lines))
+        await asyncio.gather(*(say(key, language, line) for key in todo for line in bank[key]))
         save()
         print("done", language, sum(map(len, bank.values())), "lines", sum(len(line["text"]) for lines in bank.values() for line in lines), "letters", flush=True)
 

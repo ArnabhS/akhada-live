@@ -45,9 +45,7 @@ test("every language has every line, with its voice", () => {
   assert.equal(banks.length, 11);
   for (const name of banks) {
     const bank = JSON.parse(readFileSync(new URL(name, FOLDER), "utf8"));
-    for (const key of neededFor(ALL)) {
-      // Not recorded yet: the server has the same words and speaks them live.
-      if (key.startsWith("eye-") && !bank[key]) continue;
+    for (const key of [...neededFor(ALL), "cheer-more", "cheer-shabash"]) {
       assert.ok(bank[key]?.length, `${name} ${key}`);
       for (const { text, file } of bank[key]) {
         assert.ok(text && !/\d/.test(text), `${name} ${key}: ${text}`);

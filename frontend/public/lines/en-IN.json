@@ -379,6 +379,66 @@
    "file": "fault-fullRange-b0a4ad33.m4a"
   }
  ],
+ "eye-smaller": [
+  {
+   "text": "It looks like your reps are getting smaller. Stop here, that is a good set. Or carry on if you feel strong.",
+   "file": "eye-smaller-e097ca80.m4a"
+  }
+ ],
+ "eye-slower": [
+  {
+   "text": "It looks like each rep is taking longer now. Stop here, that is a good set. Or carry on if you feel strong.",
+   "file": "eye-slower-7213ac84.m4a"
+  }
+ ],
+ "eye-uneven": [
+  {
+   "text": "It looks like one arm is falling behind the other. Stop here, that is a good set. Or carry on if you feel strong.",
+   "file": "eye-uneven-8d2e9f71.m4a"
+  }
+ ],
+ "eye-fading": [
+  {
+   "text": "It looks like your last reps were smaller. Next time, do fewer and keep each one full.",
+   "file": "eye-fading-6b7d84eb.m4a"
+  }
+ ],
+ "eye-left": [
+  {
+   "text": "It looks like your left arm stays lower than your right. Try to lift both together.",
+   "file": "eye-left-65d0a5df.m4a"
+  }
+ ],
+ "eye-right": [
+  {
+   "text": "It looks like your right arm stays lower than your left. Try to lift both together.",
+   "file": "eye-right-276e8525.m4a"
+  }
+ ],
+ "eye-knees": [
+  {
+   "text": "It looks like your knees drift inwards late in the set. Push them out, in line with your toes.",
+   "file": "eye-knees-a7f9d6b8.m4a"
+  }
+ ],
+ "eye-rushing": [
+  {
+   "text": "It looks like you drop down fast. Next time, go down slowly and stay in control.",
+   "file": "eye-rushing-f4434cd4.m4a"
+  }
+ ],
+ "cheer-more": [
+  {
+   "text": "One more!",
+   "file": "cheer-more-1ab1943d.m4a"
+  }
+ ],
+ "cheer-shabash": [
+  {
+   "text": "Shabash!",
+   "file": "cheer-shabash-b768373b.m4a"
+  }
+ ],
  "clean": [
   {
    "text": "What a clean finish, you are on fire!",

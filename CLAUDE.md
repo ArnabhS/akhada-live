@@ -201,9 +201,9 @@ Code: `backend/stadium.py` (the crowd, a part of the rooms in `duel.py`), `/api/
 - A viewer picks a language and who they are from a list ("Dadi", "Coach"). Nobody types a name. The words in `NAMES` in `stadium.py` and `who_…` in the language files must match.
 - Viewers get joint positions, the state of the match and the key of each prepared line, which their browser plays in their own language. Live lines are written once for each language, for at most 3 languages.
 - Drona's answers and anything about pain are never sent to viewers. Only lines from `say()` in `use-commentator.ts` are.
-- **Tap cheers** are free. **Voice cheers** (about ₹0.20 each): Saaras, a word list and Prism, Sarvam-105B to translate (Mayura as the backup), Prism again on the translated words, then Bulbul. 3 for each viewer, 6 in a match, one every 10 seconds. The player hears one only when nobody else is talking.
+- **Tap cheers** are free. "One more!" and "Shabash!" are recorded (`cheer-…` in the bank) and said between two calls, at most one every 12 seconds. **Voice cheers** (about ₹0.20 each): Saaras, a word list and Prism, Sarvam-105B to translate (Mayura as the backup), Prism again on the translated words, then Bulbul. 3 for each viewer, 6 in a match, one every 10 seconds. The player hears one only when nobody else is talking.
 - **Never send the camera picture.** Any change to what viewers see must be added to `docs/privacy.md`.
-- **To do, only when the user asks:** watching a duel, where both players must agree; and recording the tap cheers with `backend/make_lines.py` (about ₹1, ask first).
+- **To do, only when the user asks:** watching a duel, where both players must agree.
 
 ## Drona's eye: a trainer's view of every rep (built, except the first check)
 
@@ -212,10 +212,10 @@ Code: `frontend/src/tracking/eye.ts` (all the judging, with tests), `rep-counter
 - **Ends the set in time:** each rep is compared with the player's own first three clean ones. Two in a row that are 15 degrees smaller, 1.6 times slower, or 15 degrees more uneven: Drona says so, and the set ends after 9 seconds. A tap or two more reps means carry on. Once a round, never in a race or duel, never after pain.
 - **One pattern after a round:** `PATTERNS` in `eye.ts`. The last round's shows only on the scorecard.
 - **Progress:** `measured` in each saved round. Compare only the same exercise and camera view, and call a change under 8 degrees "the same".
-- The code decides, never a model. The lines are written by hand, say "it looks like", and are in the language files as `eye_…` and in `backend/eye.json`. A test checks that they match, so change both.
+- The code decides, never a model. The lines are written by hand, say "it looks like", and are in the language files as `eye_…` and in `backend/eye.json`. A test checks that they match, so change both. They are recorded: after a change, run `backend/make_lines.py` with `ONLY=eye` (about ₹0.25 a line, ask first).
 - Never diagnose, never promise to prevent injury, never comment on weight or looks. Pain rules always come first.
 - In the sample match, jumping jacks fade after three reps and one arm stays lower in the arm raises, so judges see both.
-- **To do, only when the user asks:** recording these lines with `backend/make_lines.py` (88 lines, about ₹20, ask first; until then they are spoken live, about ₹0.17 each), tuning the limits on real people, and a first check: 5 squats, 5 arm raises and 3 push-ups, then two strengths, one thing to work on and a plan for it.
+- **To do, only when the user asks:** tuning the limits on real people, and a first check: 5 squats, 5 arm raises and 3 push-ups, then two strengths, one thing to work on and a plan for it.
 
 ## Drona's drill (built)
 
